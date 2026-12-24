@@ -1,0 +1,206 @@
+import { getU8Decoder, type Address } from '@solana/kit';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import * as core from '../../src/core/fetch.js';
+import { addressOf, FakeAccounts } from '../support/fake-accounts.js';
+
+const OWNER = addressOf(1);
+const A = addressOf(2);
+const B = addressOf(3);
+const NONE = addressOf(4);
+const KIND = 9;
+
+let fake: FakeAccounts;
+let reader: core.AccountReader<number>;
+
+/** An account of the kind of these tests: its discriminator, then the value. */
+const data = (value: number, ...rest: readonly number[]): Uint8Array => Uint8Array.of(KIND, value, ...rest);
+
+beforeEach(() => {
+  fake = new FakeAccounts();
+  reader = readerOf(2);
+});
+
+function readerOf(size: number, commitment?: 'finalized'): core.AccountReader<number> {
+  const decoder = getU8Decoder();
+  return new core.AccountReader(
+    { commitment, programId: OWNER, rpc: fake.rpc },
+    {
+      decoder: { ...decoder, decode: (bytes, offset = 0) => decoder.decode(bytes, offset + 1) },
+      discriminator: Uint8Array.of(KIND),
+      name: 'test',
+      size,
+    },
+  );
+}
+
+const valuesOf = (accounts: readonly core.Keyed<number>[]): readonly (readonly [Address, number])[] =>
+  accounts.map(({ address, value }) => [address, value]);
+
+describe('T1/core-fetch', () => {
+  it('gives the value, the address and the slot', async () => {
+    fake.set(A, OWNER, data(7));
+    fake.slot = 42;
+    expect(await reader.fetch(A)).toEqual({ address: A, slot: 42n, value: 7 });
+  });
+
+  it('asks for the commitment it was made with', async () => {
+    fake.set(A, OWNER, data(7));
+    for (const each of [reader, readerOf(2, 'finalized')]) {
+      await each.fetch(A);
+      await each.fetchBatch([A]);
+      await each.find();
+    }
+    // Kit asks for "confirmed" by itself, and leaves out "finalized", which is what a server takes without a word.
+    const commitments = fake.requests.map(({ config }) => config.commitment);
+    expect(commitments).toEqual(['confirmed', 'confirmed', 'confirmed', undefined, undefined, undefined]);
+  });
+
+  it('tells a missing account, a foreign one and one of another kind apart', async () => {
+    fake.set(A, NONE, data(7));
+    fake.set(B, OWNER, Uint8Array.of(KIND + 1, 7));
+    await expect(reader.fetch(NONE)).rejects.toThrow(core.AccountNotFoundError);
+    await expect(reader.fetch(A)).rejects.toThrow(core.OwnerMismatchError);
+    await expect(reader.fetch(B)).rejects.toThrow(core.InvalidAccountError);
+    fake.set(B, OWNER, Uint8Array.of(KIND));
+    await expect(reader.fetch(B)).rejects.toThrow(core.InvalidAccountError);
+  });
+
+  it.each(['getAccountInfo', 'getMultipleAccounts', 'getProgramAccounts'])(
+    'never takes a failed %s for a missing account',
+    async (method) => {
+      const cause = new Error('no answer');
+      fake.fault = () => cause;
+      const reads: Record<string, () => Promise<unknown>> = {
+        getAccountInfo: () => reader.fetch(A),
+        getMultipleAccounts: () => reader.fetchMaybeBatch([A]),
+        getProgramAccounts: () => reader.find(),
+      };
+      const error: unknown = await reads[method]?.().catch((reason: unknown) => reason);
+      expect(error).toMatchObject({ cause });
+      expect((error as Error).message).toMatch(/^(fetching|finding) .*: no answer$/);
+      expect(fake.requests.map((request) => request.method)).toEqual([method]);
+    },
+  );
+
+  it('gives up with the signal', async () => {
+    fake.set(A, OWNER, data(7));
+    const signal = AbortSignal.abort(new Error('enough'));
+    await expect(reader.fetch(A, { signal })).rejects.toThrow('enough');
+    await expect(reader.fetchBatch([A], { signal })).rejects.toThrow('enough');
+    await expect(reader.find([], { signal })).rejects.toThrow('enough');
+  });
+});
+
+describe('T1/batch-101-addresses', () => {
+  it('needs two calls and keeps the order', async () => {
+    const addresses = Array.from({ length: 101 }, (_, i) => addressOf(200 - i, 1));
+    addresses.forEach((address, i) => {
+      fake.set(address, OWNER, data(i));
+    });
+    expect(valuesOf(await reader.fetchBatch(addresses))).toEqual(addresses.map((address, i) => [address, i]));
+    expect(fake.requests.map(({ target }) => target.length)).toEqual([100, 1]);
+
+    await reader.fetchBatch(addresses.slice(0, 100));
+    expect(fake.requests).toHaveLength(3);
+    expect(await reader.fetchBatch([])).toEqual([]);
+    expect(fake.requests).toHaveLength(3);
+  });
+
+  it('gives nothing when only the second call fails', async () => {
+    const addresses = Array.from({ length: 150 }, (_, i) => addressOf(i + 1, 1));
+    for (const address of addresses) fake.set(address, OWNER, data(1));
+    fake.fault = () => (fake.requests.length === 2 ? new Error('second call lost') : undefined);
+    await expect(reader.fetchBatch(addresses)).rejects.toThrow('fetching 50 accounts: second call lost');
+    fake.requests.length = 0;
+    await expect(reader.fetchMaybeBatch(addresses)).rejects.toThrow('second call lost');
+    fake.fault = () =>
+      fake.requests.length === 2 ? { result: { context: { slot: 99 }, value: Array(50).fill(null) } } : undefined;
+    fake.requests.length = 0;
+    await expect(reader.fetchMaybeBatch(addresses, { minContextSlot: 100n })).rejects.toThrow(core.ServerBehindError);
+  });
+
+  it('refuses an answer with another number of accounts', async () => {
+    fake.fault = () => ({ result: { context: { slot: 1 }, value: [null] } });
+    await expect(reader.fetchMaybeBatch([A, B])).rejects.toThrow('expected 2 accounts, got 1');
+  });
+});
+
+describe('T1/batch-one-missing', () => {
+  it('fails as a whole, or has a null in its place', async () => {
+    fake.set(A, OWNER, data(1));
+    fake.set(B, OWNER, data(2));
+    await expect(reader.fetchBatch([A, NONE, B])).rejects.toThrow(core.AccountNotFoundError);
+    const found = await reader.fetchMaybeBatch([A, NONE, B]);
+    expect(found.map((account) => account?.value ?? null)).toEqual([1, null, 2]);
+  });
+
+  it('does not hide a foreign account', async () => {
+    fake.set(A, NONE, data(1));
+    await expect(reader.fetchMaybeBatch([A])).rejects.toThrow(core.OwnerMismatchError);
+  });
+});
+
+describe('T4/size-filter-on-wire', () => {
+  const filter = (offset: number, value: number): core.Memcmp => ({ bytes: Uint8Array.of(value), offset });
+
+  it('sends the kind and the size', async () => {
+    fake.set(A, OWNER, data(5));
+    fake.set(B, OWNER, data(6));
+    fake.set(NONE, OWNER, data(5, 0));
+    fake.slot = 42;
+    expect(await reader.find([filter(1, 5)])).toEqual([{ address: A, slot: 42n, value: 5 }]);
+    expect(fake.requests[0]?.config.filters).toEqual([
+      { memcmp: { bytes: 'A', encoding: 'base58', offset: 0 } },
+      { memcmp: { bytes: '6', encoding: 'base58', offset: 1 } },
+      { dataSize: 2 },
+    ]);
+  });
+
+  it('sends at most four filters and checks the rest itself', async () => {
+    fake.set(A, OWNER, data(1, 2, 3, 4, 5));
+    fake.set(B, OWNER, data(1, 2, 3, 9, 5));
+    fake.set(NONE, OWNER, data(1, 2, 3, 4, 5, 6));
+    const filters = [filter(1, 1), filter(2, 2), filter(3, 3), filter(4, 4)];
+    expect(valuesOf(await readerOf(6).find(filters))).toEqual([[A, 1]]);
+    expect(fake.requests[0]?.config.filters).toHaveLength(4);
+    expect(fake.requests[0]?.config.filters?.every(({ memcmp }) => memcmp !== undefined)).toBe(true);
+
+    await readerOf(6).find(filters.slice(0, 2));
+    expect(fake.requests[1]?.config.filters?.at(-1)).toEqual({ dataSize: 6 });
+  });
+
+  it('does not rely on the server', async () => {
+    fake.ignoresFilters = true;
+    fake.set(A, OWNER, data(5));
+    fake.set(B, OWNER, data(6));
+    fake.set(NONE, OWNER, Uint8Array.of(KIND + 1, 5));
+    expect(valuesOf(await reader.find([filter(1, 5)]))).toEqual([[A, 5]]);
+    expect(valuesOf(await reader.find())).toHaveLength(2);
+  });
+});
+
+describe('T4/answer-from-older-slot', () => {
+  const reads: readonly (readonly [string, (options: core.FetchOptions) => Promise<unknown>])[] = [
+    ['fetch', (options) => reader.fetch(A, options)],
+    ['fetchBatch', (options) => reader.fetchBatch([A], options)],
+    ['fetchMaybeBatch', (options) => reader.fetchMaybeBatch([A], options)],
+    ['find', (options) => reader.find([], options)],
+  ];
+
+  it.each(reads)('%s: is an error, never a state', async (_, read) => {
+    fake.set(A, OWNER, data(5));
+    fake.slot = 99;
+    await expect(read({ minContextSlot: 100n })).rejects.toThrow(core.ServerBehindError);
+    expect(fake.requests[0]?.config.minContextSlot).toBe(100);
+
+    fake.slot = 100;
+    await expect(read({ minContextSlot: 100n })).resolves.toBeDefined();
+    await read({});
+    expect(fake.requests[2]?.config).not.toHaveProperty('minContextSlot');
+  });
+
+  it('is told before "there is none"', async () => {
+    await expect(reader.fetch(A, { minContextSlot: 101n })).rejects.toThrow(core.ServerBehindError);
+  });
+});

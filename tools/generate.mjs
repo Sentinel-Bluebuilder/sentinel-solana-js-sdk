@@ -1,7 +1,7 @@
 // Writes src/generated/ from the program interfaces in idl/.
 // Usage: node tools/generate.mjs [--check]   --check fails when src/generated/ differs from the generator's output.
 
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -9,6 +9,8 @@ import { join, relative } from 'node:path';
 import { rootNodeFromAnchor } from '@codama/nodes-from-anchor';
 import { renderVisitor } from '@codama/renderers-js';
 import { createFromRoot } from 'codama';
+
+import { renderFilters } from './generate-filters.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const TARGET = join(ROOT, 'src', 'generated');
@@ -43,6 +45,36 @@ function keepMessages(source) {
   if (kept.includes('process.env')) throw new Error('the generated error table has a new form');
   return kept;
 }
+
+// The generator names an event but does not decode "any event". This makes one function that does, for the logs.
+function eventParser(name, events) {
+  const program = name[0].toUpperCase() + name.slice(1);
+  const constant = (event) => `${event.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()}_EVENT_DISCRIMINATOR`;
+  const names = events.map((event) => event.name);
+  const imports = names.flatMap((event) => [constant(event), `get${event}EventDecoder`, `type ${event}Event`]);
+  return [
+    '// Written by tools/generate.mjs. Do not edit.',
+    "import { containsBytes, type ReadonlyUint8Array } from '@solana/kit';",
+    '',
+    `import {\n${imports.map((item) => `  ${item},`).join('\n')}\n} from './events/index.js';`,
+    '',
+    '/** An event of the program, with its name. */',
+    `export type Parsed${program}Event =`,
+    `${names.map((event) => `  | { readonly data: ${event}Event; readonly name: '${event}' }`).join('\n')};`,
+    '',
+    '/** Decodes the bytes of any event; undefined for one that this version does not know. */',
+    `export function parse${program}Event(data: ReadonlyUint8Array): Parsed${program}Event | undefined {`,
+    ...names.flatMap((event) => [
+      `  if (containsBytes(data, ${constant(event)}, 0)) {`,
+      `    return { data: get${event}EventDecoder().decode(data), name: '${event}' };`,
+      '  }',
+    ]),
+    '  return undefined;',
+    '}',
+    '',
+  ].join('\n');
+}
+
 function files(folder) {
   if (!existsSync(folder)) return [];
   return readdirSync(folder, { recursive: true, withFileTypes: true })
@@ -75,6 +107,12 @@ async function render(name, folder) {
   }
   const errors = join(folder, 'generated', name, 'errors', `${name}.ts`);
   writeFileSync(errors, keepMessages(readFileSync(errors, 'utf8')));
+  const filters = join(folder, 'generated', name, 'filters');
+  mkdirSync(filters);
+  for (const [file, text] of renderFilters(idl).files) writeFileSync(join(filters, file), text);
+  writeFileSync(join(folder, 'generated', name, 'logs.ts'), eventParser(name, idl.events));
+  const index = join(folder, 'generated', name, 'index.ts');
+  writeFileSync(index, `${readFileSync(index, 'utf8').trimEnd()}\nexport * from './logs.js';\n`);
   const plugin = join(folder, 'generated', name, 'programs', `${name}.ts`);
   writeFileSync(plugin, UNCHECKED + readFileSync(plugin, 'utf8'));
 }

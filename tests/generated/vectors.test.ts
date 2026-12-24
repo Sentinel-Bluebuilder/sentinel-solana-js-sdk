@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { address, createNoopSigner, type Address, type Instruction } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
+import { findAssociatedTokenAddress, findProgramDataAddress } from '../../src/core/pda.js';
 import * as distributor from '../../src/generated/distributor/index.js';
 import * as dvpn from '../../src/generated/dvpn/index.js';
 import { fromHex, readVectors, toHex } from '../vectors.js';
@@ -60,6 +61,7 @@ const PROGRAMS = [
   ['distributor', distributor],
   ['dvpn', dvpn],
 ] as const;
+const NO_ADDRESS = address('11111111111111111111111111111111');
 const SIGNER_ROLE = 2;
 const WRITABLE_ROLE = 1;
 // In the account list of open_subscription.
@@ -87,12 +89,14 @@ const FINDERS: Readonly<Record<string, readonly [unknown, ...string[]]>> = {
   'dvpn.FindSubscriptionAddress': [dvpn.findSubscriptionPda, 'owner', 'plan'],
   'dvpn.FindUserAddress': [dvpn.findUserPda, 'owner'],
 };
-// Associated token accounts and the program data address have no finder in the generated client.
-const WITHOUT_FINDER = [
-  'core.FindProgramDataAddress',
-  'distributor.FindBeneficiaryTokenAddress',
-  'dvpn.FindVaultAddress',
-];
+// These have their finder in src/core/pda.ts.
+const CORE_FINDERS: Readonly<Record<string, (...args: readonly Address[]) => Promise<readonly [Address, number?]>>> = {
+  'core.FindProgramDataAddress': async (programId = NO_ADDRESS) => [await findProgramDataAddress(programId)],
+  'distributor.FindBeneficiaryTokenAddress': (owner = NO_ADDRESS, tokenProgram = NO_ADDRESS, mint = NO_ADDRESS) =>
+    findAssociatedTokenAddress({ mint, owner, tokenProgram }),
+  'dvpn.FindVaultAddress': (owner = NO_ADDRESS, tokenProgram = NO_ADDRESS, mint = NO_ADDRESS) =>
+    findAssociatedTokenAddress({ mint, owner, tokenProgram }),
+};
 
 /** Turns the values of the Go vectors into those of the generated client, by the types in the IDL. */
 class Reader {
@@ -184,7 +188,7 @@ describe('T2 addresses', () => {
 
   it('knows every Go function', () => {
     const functions = new Set(vectors.map((vector) => vector.function));
-    expect([...functions].sort()).toEqual([...Object.keys(FINDERS), ...WITHOUT_FINDER].sort());
+    expect([...functions].sort()).toEqual([...Object.keys(FINDERS), ...Object.keys(CORE_FINDERS)].sort());
   });
 
   it.each(Object.entries(FINDERS))('T2/%s/address', async (name, [finder, ...seeds]) => {
@@ -196,6 +200,15 @@ describe('T2 addresses', () => {
       const input = Object.fromEntries(seeds.map((seed, i) => [seed, seedOf(seed, values[i])]));
       const found = await (seeds.length === 0 ? (finder as Finder)(config) : (finder as SeededFinder)(input, config));
       expect(found).toEqual([want, bump]);
+    }
+  });
+
+  it.each(Object.entries(CORE_FINDERS))('T2/%s/address', async (name, find) => {
+    const own = vectors.filter((vector) => vector.function === name);
+    expect(own).toHaveLength(20);
+    for (const { address: want, args, bump } of own) {
+      const [found, foundBump] = await find(...args.map((arg) => address(arg as string)));
+      expect([found, foundBump]).toEqual([want, bump]);
     }
   });
 });
