@@ -20,7 +20,9 @@ const { cert, fingerprint, key } = newCertificate();
 async function listen(server: Server, host: string): Promise<{ readonly port: number; readonly sockets: Socket[] }> {
   const sockets: Socket[] = [];
   server.on('connection', (socket: Socket) => sockets.push(socket));
-  await new Promise<void>((resolve) => server.listen(0, host, resolve));
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject).listen(0, host, resolve);
+  });
   onTestFinished(() => {
     for (const socket of sockets) socket.destroy();
     server.close();
@@ -41,9 +43,9 @@ const newNode = (): Server => createHttps({ cert, key }, (_, response) => respon
 
 describe('T8/node-several-addresses', () => {
   it('passes a dead address over', async () => {
-    // Nothing listens on the first one.
-    const { port, sockets } = await listen(newNode(), '127.0.0.2');
-    const lookup = (): Promise<string[]> => Promise.resolve(['127.0.0.1', '127.0.0.2']);
+    // Nothing listens on the first one. macOS has no other address of its own than these two.
+    const { port, sockets } = await listen(newNode(), '::1');
+    const lookup = (): Promise<string[]> => Promise.resolve(['127.0.0.1', '::1']);
     const transport = newNodeTransport({ allowPrivateAddress: true, lookup });
     expect((await transport(requestTo(port))).status).toBe(204);
     expect(sockets).toHaveLength(1);

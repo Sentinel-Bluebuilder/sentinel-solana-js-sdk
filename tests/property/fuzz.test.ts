@@ -491,7 +491,8 @@ describe('T9/fuzz-queue', () => {
     vi.useRealTimers();
   });
 
-  it('every call gets its turn, and the server never has to refuse one', async () => {
+  // Each step of the fake clock is a turn of the event loop. An endless wait still fails: `run` counts the steps.
+  it('every call gets its turn, and the server never has to refuse one', { timeout: 60_000 }, async () => {
     let waited = 0;
     await fc.assert(
       fc.property(calls, fc.nat(LIMIT_PERIOD_MS - 1), async (all, phaseMs) => {
