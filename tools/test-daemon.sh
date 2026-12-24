@@ -13,6 +13,7 @@ ns=sentinel-lab
 net=10.219.7
 client_ns=sentinel-lab-client
 client_net=10.219.8
+MOST_SECONDS=900 # counts from the moment the network is ours
 
 export SENTINEL_LIVE_KEY="$key"
 . "$here/may-run.sh"
@@ -36,10 +37,13 @@ clean() {
   iptables -t nat -D POSTROUTING -s "$net.0/24" -o "$out" -j MASQUERADE 2>/dev/null || true
   iptables -D FORWARD -s "$net.0/24" -j ACCEPT 2>/dev/null || true
   iptables -D FORWARD -d "$net.0/24" -j ACCEPT 2>/dev/null || true
-  echo "$forward" > /proc/sys/net/ipv4/ip_forward
+  [ -z "${forward:-}" ] || echo "$forward" > /proc/sys/net/ipv4/ip_forward
   rm -rf "/etc/netns/$ns" "/etc/netns/$client_ns" "/root/$ns"
 }
 trap clean EXIT
+trap 'exit 143' HUP INT TERM
+# A run that was killed may have left something. No other run of ours has the network now.
+clean
 
 ip netns add "$ns"
 ip link add lab-out type veth peer name lab-in
@@ -73,4 +77,4 @@ ip netns exec "$ns" iptables -t nat -A POSTROUTING -s "$client_net.0/24" -o lab-
 install -m 700 "$program" "/root/$ns/sentinel-dvpnd"
 SENTINEL_DVPND="/root/$ns/sentinel-dvpnd" \
   SENTINEL_LAB_HOST="$client_net.1" SENTINEL_LAB_CLIENT="$client_ns" \
-  ip netns exec "$ns" bash "$here/test-linux.sh" "$copy" tests/live/daemon.test.ts --no-file-parallelism
+  timeout -s TERM "$MOST_SECONDS" ip netns exec "$ns" bash "$here/test-linux.sh" "$copy" tests/live/daemon.test.ts --no-file-parallelism

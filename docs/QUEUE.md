@@ -23,9 +23,9 @@ Every task of the plan. A row is never deleted. States: queued / in work / done 
 | Q17 | `generated/*`, `lane`, `door`, `version`, errors | 2 | worker A (lane, door), lead (rest) | done (6463069; red proofs recorded) |
 | Q18 | `tx`, `paymaster` | 2 | lead | done (add583a and later; 25 + 20 red proofs); live on devnet 2026-12-24, versions 0 and 1 (tests/live/grant.test.ts) |
 | Q19 | `voucher`, `auth`, `key`, `session` | 3 | worker B | done; left: SignMetadata fixtures with Q22 |
-| Q20 | `program`, audience namespaces, events, watch, distributor | 3 | worker B (program, T3), lead (`sdk/`, entry points) | code done, 36 red proofs for `sdk/`; T3 done for the dVPN program (47 instructions, 49 events, 50 of 51 errors); left: distributor in T3 (worker B) |
-| Q21 | Consumer check: provider and plan flows as an example | 3 | lead | in work: `examples/open-session.ts` ran on devnet; left: provider and plan flows |
-| Q22 | `api`, `nodeapi`, `providerapi` with event streams | 4 | worker A | code done, live session with a real node 2026-12-24; live with a real node and a real provider (tests/live/daemon.test.ts); left: the three lease calls of the node API live, error texts that Go has (worker A) |
+| Q20 | `program`, audience namespaces, events, watch, distributor | 3 | worker B (program, T3), lead (`sdk/`, entry points) | done: 324 tests on the two real programs (47 instructions, 49 events, 50 of 51 errors, distributor 32); left: red proofs of single methods |
+| Q21 | Consumer check: provider and plan flows as an example | 3 | lead | done: `examples/open-session.ts` and `examples/sell-a-plan.ts` ran on devnet |
+| Q22 | `api`, `nodeapi`, `providerapi` with event streams | 4 | worker A | code done, live session with a real node 2026-12-24; live with a real node and a real provider (tests/live/daemon.test.ts); lease calls live and error texts as in Go: done; left: red proofs |
 | Q23 | `./daemon` client, pinned TLS dialer | 4 | lead | code done, red proofs 6 + 12; T7 with real daemons: 21 of 25 calls answered, 3 only refused, WatchSession not yet (they need a tunnel client) |
 | Q24 | Hardening: mutation, property, fuzz, matrix, soak, security | 5 | both workers | in work: property tests (B), fuzz (A) |
 | Q25 | Docs, example, API reference, STATUS, migration reports | 6 | lead | in work: README, example, API reference and docs tests done; left: STATUS, migration reports |
