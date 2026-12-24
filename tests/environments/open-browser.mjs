@@ -11,11 +11,13 @@ const EDGE = {
   linux: 'microsoft-edge',
   win32: join(process.env['ProgramFiles(x86)'] ?? '', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
 };
+const FIRST_BAD_STATUS = 400;
 const START_MS = 20_000;
 
 /**
  * A browser with a new profile. `open` gives a tab, in which `evaluate` runs an expression and waits for its promise.
- * All tabs share the storage of the profile.
+ * All tabs share the storage of the profile. `complaints` has the errors of the page since it was opened: of its
+ * scripts, of its console and of files that did not come.
  */
 export async function openBrowser(name) {
   if (name === 'edge') return openEdge();
@@ -26,8 +28,17 @@ export async function openBrowser(name) {
   const profile = await browser.newContext();
   const open = async (url) => {
     const page = await profile.newPage();
+    const complaints = [];
+    page.on('pageerror', (error) => complaints.push(String(error?.stack ?? error)));
+    page.on('console', (message) => {
+      if (message.type() === 'error') complaints.push(message.text());
+    });
+    page.on('requestfailed', (request) => complaints.push(`${request.url()}: ${request.failure()?.errorText}`));
+    page.on('response', (response) => {
+      if (response.status() >= FIRST_BAD_STATUS) complaints.push(`${response.url()}: ${response.status()}`);
+    });
     await page.goto(url);
-    return { close: () => page.close(), evaluate: (expression) => page.evaluate(expression) };
+    return { close: () => page.close(), complaints, evaluate: (expression) => page.evaluate(expression) };
   };
   return { close: () => browser.close(), open, version: `${name} ${browser.version()}` };
 }
@@ -58,14 +69,25 @@ async function openEdge() {
   const open = async (url) => {
     const made = await fetch(`${base}/new?${encodeURIComponent(url)}`, { method: 'PUT' });
     const { id, webSocketDebuggerUrl: address } = await made.json();
-    const tab = await connect(address);
+    const complaints = [];
+    const tab = await connect(address, ({ method, params }) => {
+      if (method === 'Log.entryAdded' && params.entry.level === 'error') {
+        complaints.push(`${params.entry.url ?? ''}: ${params.entry.text}`);
+      }
+      if (method === 'Runtime.exceptionThrown') {
+        const { exception, text } = params.exceptionDetails;
+        complaints.push(exception?.description ?? text);
+      }
+    });
+    // Both also tell what happened before.
+    await Promise.all([tab.call('Log.enable'), tab.call('Runtime.enable')]);
     const evaluate = async (expression) => {
       const params = { awaitPromise: true, expression, returnByValue: true };
       const { exceptionDetails, result } = await tab.call('Runtime.evaluate', params);
       if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
       return result.value;
     };
-    return { close: () => control.call('Target.closeTarget', { targetId: id }), evaluate };
+    return { close: () => control.call('Target.closeTarget', { targetId: id }), complaints, evaluate };
   };
   const close = async () => {
     // The browser ends before it answers.
@@ -91,7 +113,8 @@ async function portOf(profile) {
   }
 }
 
-async function connect(address) {
+/** `listen` gets what the browser says without being asked. */
+async function connect(address, listen) {
   const socket = new WebSocket(address);
   const waiting = new Map();
   await new Promise((resolve, reject) => {
@@ -99,7 +122,9 @@ async function connect(address) {
     socket.addEventListener('error', () => reject(new Error('no connection to the browser')), { once: true });
   });
   socket.addEventListener('message', ({ data }) => {
-    const { error, id, result } = JSON.parse(data);
+    const message = JSON.parse(data);
+    const { error, id, result } = message;
+    if (id === undefined) listen?.(message);
     const call = waiting.get(id);
     waiting.delete(id);
     if (error) call?.reject(new Error(error.message));

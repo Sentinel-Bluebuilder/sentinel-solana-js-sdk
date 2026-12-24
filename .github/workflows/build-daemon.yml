@@ -1,10 +1,18 @@
 # Builds the public Go daemon, for tests that talk to a real node, a real provider and a real client on one computer.
-# Runs only in the public test repository, by hand. The network that it belongs to is set at build time.
+# Runs only in the public test repository, by hand. The source and the network that it belongs to are given to the run.
 name: build-daemon
 
 on:
   workflow_dispatch:
     inputs:
+      source:
+        description: Public repository of the daemon, owner/name
+        required: true
+        default: sentinel-official/sentinel-solana
+      commit:
+        description: Full hash of the commit
+        required: true
+        default: 26de52407c5b722cfecad1772dcbeefd984ef6d0
       network:
         description: Name of the network
         required: true
@@ -24,16 +32,20 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SOURCE_COMMIT: 26de52407c5b722cfecad1772dcbeefd984ef6d0
+  SOURCE: ${{ inputs.source }}
+  SOURCE_COMMIT: ${{ inputs.commit }}
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
+      # A branch can move; only a full hash names one source.
+      - run: '[[ "$SOURCE" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]'
+        shell: bash
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: sentinel-official/sentinel-solana
+          repository: ${{ env.SOURCE }}
           ref: ${{ env.SOURCE_COMMIT }}
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -61,7 +73,7 @@ jobs:
           set -euo pipefail
           sha256sum sentinel-dvpnd | tee SHA256SUMS
           {
-            echo "source: sentinel-official/sentinel-solana $SOURCE_COMMIT"
+            echo "source: $SOURCE $SOURCE_COMMIT"
             go version
           } | tee BUILD.txt
           cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"

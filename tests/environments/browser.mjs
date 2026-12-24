@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { openBrowser } from './open-browser.mjs';
 import { serve } from './server.mjs';
 
+const MAX_COMPLAINT = 600;
 const WAIT_MS = 60_000;
 /** The page sets the result when its code is loaded; a page that cannot load its code never does. */
 const RESULT = `new Promise((resolve) => {
@@ -69,7 +70,8 @@ async function problemOf(folder) {
     const { error, steps = [] } = await tab.evaluate(RESULT);
     for (const step of steps) console.log(`ok     ${step}`);
     await tab.close();
-    return error;
+    if (error === undefined) return undefined;
+    return [error, ...tab.complaints.map((text) => text.slice(0, MAX_COMPLAINT))].join('\n         ');
   } catch (error) {
     return String(error);
   } finally {
