@@ -1,0 +1,389 @@
+import { createSolanaRpcFromTransport } from '@solana/kit';
+import type {
+  Address,
+  Instruction,
+  RpcSubscriptions,
+  Signature,
+  SignatureNotificationsApi,
+  TransactionSigner,
+} from '@solana/kit';
+
+import { findCause, messageOf, wrapError } from '../core/wrap-error.js';
+import type { DoorTransport } from '../door/door.js';
+import { DISTRIBUTOR_PROGRAM_ADDRESS } from '../generated/distributor/index.js';
+import { withLane } from '../lane/lane.js';
+import { InvalidConfigError } from '../validate/validate.js';
+import type { Network } from '../version/version.js';
+import { abortable, confirm, fetchLandedLogs, present, sleep } from './confirm.js';
+import type { SendContext } from './confirm.js';
+import {
+  BlockhashExpiredError,
+  FailedOnChainError,
+  IndeterminateError,
+  MissingInstructionsError,
+  RetryFailedError,
+  SendError,
+  TransientRpcError,
+  UnsentError,
+} from './errors.js';
+import { settle } from './inflight.js';
+import type { InFlight, Outcome } from './inflight.js';
+import { checkNetwork } from './network.js';
+import { resolvePayer, shouldFallBack, toSelfPaid } from './paymaster.js';
+import type { Paymaster, TokenFee } from './paymaster.js';
+import { prepare } from './prepare.js';
+import type { Job, PreparedTransaction } from './prepare.js';
+import type { PriorityFeeSample } from './priority-fee.js';
+import type { ProgramIds } from './program-error.js';
+import { isRefused, isTransient } from './rpc-failure.js';
+
+const BACKOFF_FACTOR = 2;
+const FEE_CACHE_MS = 60_000;
+const MAX_CACHED_FEES = 100;
+const MAX_PERCENT = 100;
+const MAX_USED_MESSAGES = 1_000;
+const RETRY_JITTER = 0.2;
+
+/** Works for every Sentinel instruction. Give single fields to the `Sender` to change them. */
+export const DEFAULT_TX_CONFIG: TxConfig = {
+  commitment: 'confirmed',
+  computeUnitMarginPercent: 20,
+  confirmTimeoutMs: 60_000,
+  loadedDataLimitBytes: 8_388_608,
+  maxPriorityFeeLamports: 100_000n,
+  maxTransactionBytes: 1_232,
+  priorityFeeLamports: 0n,
+  priorityFeeMode: 'auto',
+  retries: 3,
+  retryDelayMs: 2_000,
+};
+
+export interface Receipt {
+  readonly computeUnitLimit: number;
+  readonly feePayer: Address;
+  readonly logs: readonly string[];
+  /** The server did not give the logs of the landed transaction, so these are from the simulation. */
+  readonly logsSimulated: boolean;
+  readonly signature: Signature;
+  readonly slot: bigint;
+  /** What the paymaster took. */
+  readonly tokenFee: TokenFee | undefined;
+}
+
+export interface SendOptions {
+  /**
+   * Called with every signed transaction just before it is sent. When it fails, nothing is sent. A later call in the
+   * same send means that the transaction before it was refused or has expired, both with proof, so it may be replaced.
+   * Drop the record on an `UnsentError`: `settle` would send it.
+   */
+  readonly beforeSend?: (sent: InFlight) => Promise<void> | void;
+  /** In place of the simulated use with its margin. */
+  readonly computeUnitLimit?: number;
+  /** Names the transaction in errors and in the log. */
+  readonly label?: string;
+  /** Gives up. After the transaction was sent the outcome is then unclear, never "failed". */
+  readonly signal?: AbortSignal;
+  /** Sign too, next to the signers that the instructions carry. */
+  readonly signers?: readonly TransactionSigner[];
+  /** 0 is for a wallet that cannot sign version 1 yet. */
+  readonly version?: 0 | 1;
+}
+
+export interface SenderOptions {
+  /** The client of `newClient` or `connect`. */
+  readonly client: { readonly transport: DoorTransport };
+  readonly config?: Partial<TxConfig>;
+  readonly distributorId?: Address;
+  readonly log?: (message: string) => void;
+  /** The network that the server has to be on: asked once, before the first signature. */
+  readonly network: Network;
+  readonly paymaster?: Paymaster;
+  /** Shows a landed transaction a little earlier; without it the status is asked for every second. */
+  readonly rpcSubscriptions?: RpcSubscriptions<SignatureNotificationsApi>;
+}
+
+export interface TxConfig {
+  readonly commitment: 'confirmed' | 'finalized';
+  readonly computeUnitMarginPercent: number;
+  readonly confirmTimeoutMs: number;
+  readonly loadedDataLimitBytes: number;
+  /** The most that one transaction may pay on top of the base fee. */
+  readonly maxPriorityFeeLamports: bigint;
+  readonly maxTransactionBytes: number;
+  /** For the mode `fixed`. */
+  readonly priorityFeeLamports: bigint;
+  readonly priorityFeeMode: 'auto' | 'fixed' | 'never';
+  readonly retries: number;
+  readonly retryDelayMs: number;
+}
+
+type Result = { readonly error: unknown; readonly sent: boolean } | { readonly receipt: Receipt };
+
+/**
+ * Sends transactions, one receipt or one `SendError` for each. Keep one sender for as long as the app runs: it knows
+ * the network, the recent fees and the transactions that it has sent.
+ */
+export class Sender {
+  readonly config: TxConfig;
+  readonly #fees = new Map<string, { readonly samples: readonly PriorityFeeSample[]; readonly until: number }>();
+  readonly #log: (message: string) => void;
+  #networkChecked = false;
+  readonly #options: SenderOptions;
+  readonly #programIds: ProgramIds;
+  #rentPayer: Address | undefined;
+  readonly #transport: DoorTransport;
+  readonly #used = new Map<string, symbol>();
+
+  constructor(options: SenderOptions) {
+    this.config = { ...DEFAULT_TX_CONFIG, ...options.config };
+    validateTxConfig(this.config);
+    this.#log = options.log ?? ((): void => undefined);
+    this.#options = options;
+    this.#programIds = {
+      distributor: options.distributorId ?? DISTRIBUTOR_PROGRAM_ADDRESS,
+      dvpn: options.network.programId,
+    };
+    this.#transport = withLane(options.client.transport, 'money');
+  }
+
+  /** Gives the address that pays the rent of new accounts: the paymaster, or else the signer. */
+  async rentPayer(signer: Address, signal?: AbortSignal): Promise<Address> {
+    const { paymaster } = this.#options;
+    try {
+      const payer = await resolvePayer(paymaster, signer, signal);
+      if (paymaster !== undefined) this.#rentPayer = payer;
+      return payer;
+    } catch (error) {
+      if (!shouldFallBack(paymaster, error, signal)) throw error;
+      this.#log(`paying rent with the signer: ${messageOf(error)}`);
+      return signer;
+    }
+  }
+
+  /** Signs and sends the instructions as one transaction and waits until it has landed. */
+  async send(
+    signer: TransactionSigner,
+    instructions: readonly Instruction[],
+    options: SendOptions = {},
+  ): Promise<Receipt> {
+    const { label, signal } = options;
+    if (instructions.length === 0) throw new UnsentError(new MissingInstructionsError(), label);
+
+    const context = this.#context(label, signal);
+    try {
+      await this.#checkNetwork(context);
+    } catch (error) {
+      throw new UnsentError(error, label);
+    }
+
+    const id = Symbol('send');
+    const receipt = await sendWithRetries(
+      {
+        computeUnitLimit: options.computeUnitLimit,
+        context,
+        instructions,
+        isOwnMessage: (message) => this.#claim(message, id),
+        paymaster: this.#options.paymaster,
+        readFees: (accounts) => this.#readFees(context, accounts),
+        rentPayer: this.#rentPayer,
+        signers: [signer, ...(options.signers ?? [])],
+        version: options.version ?? 1,
+      },
+      options.beforeSend,
+    );
+    context.log(`transaction confirmed: ${receipt.signature} in slot ${receipt.slot.toString()}`);
+    return receipt;
+  }
+
+  /** Asks once what became of a transaction that was recorded with `beforeSend`. */
+  async settle(sent: InFlight, signal?: AbortSignal): Promise<Outcome> {
+    const context = this.#context(undefined, signal);
+    // Another network does not know the signature either, which would look like an expired payment.
+    await this.#checkNetwork(context);
+    return settle(context, sent);
+  }
+
+  /** Asks once: after a good answer the server is trusted for as long as the sender lives. */
+  async #checkNetwork(context: SendContext): Promise<void> {
+    if (this.#networkChecked) return;
+    await checkNetwork(context.rpc, this.#options.network.name, context.signal);
+    this.#networkChecked = true;
+  }
+
+  /** Remembers which send uses a message. Two sends with the same bytes have one signature, so only one would pay. */
+  #claim(message: string, id: symbol): boolean {
+    const owner = this.#used.get(message);
+    if (owner !== undefined) return owner === id;
+
+    this.#used.set(message, id);
+    const [oldest] = this.#used.keys();
+    if (this.#used.size > MAX_USED_MESSAGES && oldest !== undefined) this.#used.delete(oldest);
+    return true;
+  }
+
+  #context(label: string | undefined, signal: AbortSignal | undefined): SendContext {
+    return {
+      config: this.config,
+      label,
+      log:
+        label === undefined
+          ? this.#log
+          : (message): void => {
+              this.#log(`${label}: ${message}`);
+            },
+      programIds: this.#programIds,
+      rpc: createSolanaRpcFromTransport(this.#transport),
+      rpcSubscriptions: this.#options.rpcSubscriptions,
+      signal,
+      transport: this.#transport,
+    };
+  }
+
+  /** Recent fees change slowly, so one answer serves a minute. A failed read is not kept. */
+  async #readFees({ rpc, signal }: SendContext, accounts: readonly Address[]): Promise<readonly PriorityFeeSample[]> {
+    const key = [...accounts].sort().join();
+    const now = performance.now();
+    const known = this.#fees.get(key);
+    if (known !== undefined && known.until > now) return known.samples;
+
+    const samples = present(await rpc.getRecentPrioritizationFees(accounts).send(abortable(signal)));
+    if (this.#fees.size >= MAX_CACHED_FEES) this.#fees.clear();
+    this.#fees.set(key, { samples, until: now + FEE_CACHE_MS });
+    return samples;
+  }
+}
+
+/** Refuses a configuration that cannot work, with the name of the field. */
+export function validateTxConfig(config: TxConfig): void {
+  const rules: readonly (readonly [boolean, string])[] = [
+    [['confirmed', 'finalized'].includes(config.commitment), 'commitment oneof=confirmed finalized'],
+    [isWithin(config.computeUnitMarginPercent, 0, MAX_PERCENT), 'computeUnitMarginPercent max=100'],
+    [config.confirmTimeoutMs > 0, 'confirmTimeoutMs gt=0'],
+    [isWithin(config.loadedDataLimitBytes, 1), 'loadedDataLimitBytes gt=0'],
+    [config.maxPriorityFeeLamports >= 0n, 'maxPriorityFeeLamports gte=0'],
+    [isWithin(config.maxTransactionBytes, 1), 'maxTransactionBytes gt=0'],
+    [config.priorityFeeLamports >= 0n, 'priorityFeeLamports gte=0'],
+    [['auto', 'fixed', 'never'].includes(config.priorityFeeMode), 'priorityFeeMode oneof=auto fixed never'],
+    [isWithin(config.retries, 0), 'retries gte=0'],
+    [config.retryDelayMs >= 0, 'retryDelayMs gte=0'],
+  ];
+  for (const [holds, rule] of rules) if (!holds) throw new InvalidConfigError(rule);
+}
+
+/** Gives every end of a send one of the five classes that say what happened to the money. */
+function finalError(error: unknown, everSent: boolean, label: string | undefined): SendError {
+  if (!everSent) return new UnsentError(error, label);
+  return error instanceof SendError ? error : new RetryFailedError(error, label);
+}
+
+function isWithin(value: number, least: number, most = Number.MAX_SAFE_INTEGER): boolean {
+  return Number.isSafeInteger(value) && value >= least && value <= most;
+}
+
+function mayRetry(error: unknown, sent: boolean): boolean {
+  if (findCause(error, BlockhashExpiredError) !== undefined) return true;
+  return !sent && findCause(error, TransientRpcError) !== undefined;
+}
+
+async function record(beforeSend: SendOptions['beforeSend'], sent: InFlight): Promise<void> {
+  try {
+    await beforeSend?.(sent);
+  } catch (error) {
+    throw wrapError('recording the transaction before the send', error);
+  }
+}
+
+async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promise<Result> {
+  const { context } = job;
+  const { config, log, rpc, signal } = context;
+
+  let prepared: PreparedTransaction;
+  try {
+    prepared = await prepare(job);
+    const { lastValidBlockHeight, raw, signature } = prepared;
+    signal?.throwIfAborted();
+    await record(beforeSend, { lastValidBlockHeight, raw, signature });
+    signal?.throwIfAborted();
+  } catch (error) {
+    return { error, sent: false };
+  }
+
+  const { raw, signature } = prepared;
+  const options = { encoding: 'base64', preflightCommitment: config.commitment, skipPreflight: true } as const;
+  try {
+    await rpc.sendTransaction(raw, options).send(abortable(signal));
+  } catch (error) {
+    // Refused: nothing was forwarded, so the transaction cannot land and the caller may try again.
+    if (isRefused(error)) {
+      const cause = isTransient(error) ? new TransientRpcError(error) : error;
+      return { error: wrapError('sending transaction', cause), sent: false };
+    }
+    // A lost answer is not a no: the transaction may be on its way, so its signature is followed.
+    log(`no clear answer to the send; following the signature ${signature}: ${messageOf(error)}`);
+  }
+
+  try {
+    const slot = await confirm(context, prepared);
+    const logs = await fetchLandedLogs(context, signature);
+    const { computeUnitLimit, feePayer, simulatedLogs, tokenFee } = prepared;
+    const receipt = {
+      computeUnitLimit,
+      feePayer,
+      logs: logs ?? simulatedLogs,
+      logsSimulated: logs === undefined,
+      signature,
+      slot,
+      tokenFee,
+    };
+    return { receipt };
+  } catch (error) {
+    return { error, sent: true };
+  }
+}
+
+async function sendSelfPaid(job: Job, beforeSend: SendOptions['beforeSend'], paymasterError: unknown): Promise<Result> {
+  const { log } = job.context;
+  let instructions: readonly Instruction[];
+  try {
+    instructions = toSelfPaid(job.instructions, job.signers, job.rentPayer);
+  } catch (error) {
+    log(`not falling back to the signer: ${messageOf(error)}`);
+    const text = `not falling back: ${messageOf(error)}: ${messageOf(paymasterError)}`;
+    return { error: new AggregateError([error, paymasterError], text), sent: false };
+  }
+
+  log(`paying fees and rent with the signer: ${messageOf(paymasterError)}`);
+  const result = await sendOnce({ ...job, instructions, paymaster: undefined }, beforeSend);
+  if ('receipt' in result || result.sent) return result;
+  const text = `${messageOf(paymasterError)}; then: ${messageOf(result.error)}`;
+  return { error: new AggregateError([result.error, paymasterError], text), sent: false };
+}
+
+/**
+ * A new try is made only after proof that the one before cannot land: it was never sent, or it has expired. Every other
+ * end is final, because a second signature could pay twice.
+ */
+async function sendWithRetries(job: Job, beforeSend: SendOptions['beforeSend']): Promise<Receipt> {
+  const { config, label, signal } = job.context;
+  let everSent = false;
+
+  for (let attempt = 0; ; attempt += 1) {
+    let result = await sendOnce(job, beforeSend);
+    if (!('receipt' in result) && !everSent && !result.sent && shouldFallBack(job.paymaster, result.error, signal)) {
+      result = await sendSelfPaid(job, beforeSend, result.error);
+    }
+    if ('receipt' in result) return result.receipt;
+
+    const { error, sent } = result;
+    if (error instanceof FailedOnChainError && everSent) {
+      throw new FailedOnChainError(error.cause, { label, priorIndeterminate: true, signature: error.signature });
+    }
+    everSent ||= sent;
+    if (error instanceof IndeterminateError || attempt >= config.retries || !mayRetry(error, sent)) {
+      throw finalError(error, everSent, label);
+    }
+
+    await sleep(config.retryDelayMs * BACKOFF_FACTOR ** attempt * (1 + Math.random() * RETRY_JITTER), signal);
+    if (signal?.aborted === true) throw finalError(signal.reason, everSent, label);
+  }
+}

@@ -1,0 +1,373 @@
+import {
+  addSignersToTransactionMessage,
+  appendTransactionMessageInstructions,
+  compileTransaction,
+  createTransactionMessage,
+  getBase64Decoder,
+  getBase64EncodedWireTransaction,
+  getCompiledTransactionMessageDecoder,
+  getPublicKeyFromAddress,
+  getSignatureFromTransaction,
+  getTransactionMessageSize,
+  getTransactionMessageSizeLimit,
+  isWritableRole,
+  partiallySignTransactionMessageWithSigners,
+  pipe,
+  setTransactionMessageComputeUnitLimit,
+  setTransactionMessageComputeUnitPrice,
+  setTransactionMessageFeePayer,
+  setTransactionMessageLifetimeUsingBlockhash,
+  setTransactionMessageLoadedAccountsDataSizeLimit,
+  setTransactionMessagePriorityFeeLamports,
+  verifySignature,
+} from '@solana/kit';
+import type {
+  Address,
+  Blockhash,
+  Instruction,
+  Transaction,
+  TransactionMessage,
+  TransactionMessageWithBlockhashLifetime,
+  TransactionMessageWithFeePayer,
+  TransactionSigner,
+} from '@solana/kit';
+
+import { decodeTxError } from '../core/tx-error.js';
+import { messageOf, wrapError } from '../core/wrap-error.js';
+import { abortable, present, sleep } from './confirm.js';
+import type { SendContext, SignedTransaction } from './confirm.js';
+import { BlockhashExpiredError, TooManyAccountsError, TransactionTooLargeError, TransientRpcError } from './errors.js';
+import {
+  blamesPaymaster,
+  FeeTransferMismatchError,
+  markOversizeFailed,
+  markPaymasterFailed,
+  PaymasterFailedError,
+  PaymasterMessageChangedError,
+  PaymasterSignatureError,
+  resolveFeeTransfer,
+  resolvePayer,
+} from './paymaster.js';
+import type { FeeTransfer, Paymaster, TokenFee } from './paymaster.js';
+import { estimatePriorityFee } from './priority-fee.js';
+import type { PriorityFeeSample } from './priority-fee.js';
+import { programError } from './program-error.js';
+import { isTransient, namesBlockhash } from './rpc-failure.js';
+
+const FRESH_BLOCKHASH_ATTEMPTS = 20;
+const FRESH_BLOCKHASH_INTERVAL_MS = 500;
+const MAX_ACCOUNTS_V1 = 64;
+const MAX_COMPUTE_UNITS = 1_400_000;
+const MICRO_LAMPORTS_PER_LAMPORT = 1_000_000n;
+const MIN_COMPUTE_UNITS = 5_000;
+const PERCENT = 100;
+
+// Stands in for a blockhash while the transaction is only simulated: the server puts its own there.
+const NO_BLOCKHASH = { blockhash: '11111111111111111111111111111111' as Blockhash, lastValidBlockHeight: 0n };
+
+/** Everything that stays the same between the tries of one send. */
+export interface Job {
+  readonly computeUnitLimit: number | undefined;
+  readonly context: SendContext;
+  readonly instructions: readonly Instruction[];
+  /** False when another send has already used exactly this message: it would get the same signature and pay once. */
+  readonly isOwnMessage: (message: string) => boolean;
+  readonly paymaster: Paymaster | undefined;
+  readonly readFees: (accounts: readonly Address[]) => Promise<readonly PriorityFeeSample[]>;
+  readonly rentPayer: Address | undefined;
+  readonly signers: readonly [TransactionSigner, ...TransactionSigner[]];
+  readonly version: 0 | 1;
+}
+
+export interface PreparedTransaction extends SignedTransaction {
+  readonly computeUnitLimit: number;
+  readonly feePayer: Address;
+  readonly simulatedLogs: readonly string[];
+  readonly tokenFee: TokenFee | undefined;
+}
+
+interface Draft {
+  readonly instructions: readonly Instruction[];
+  readonly job: Job;
+  readonly payer: Address;
+}
+
+interface Limits {
+  readonly fee: bigint;
+  readonly lifetime: TransactionMessageWithBlockhashLifetime['lifetimeConstraint'];
+  readonly units: number;
+}
+
+type Message = TransactionMessage & TransactionMessageWithBlockhashLifetime & TransactionMessageWithFeePayer;
+
+/** Simulates, prices, builds and signs a transaction. Nothing is sent. */
+export async function prepare(job: Job): Promise<PreparedTransaction> {
+  const { context, paymaster } = job;
+  const { signal } = context;
+  signal?.throwIfAborted();
+
+  const [signer] = job.signers;
+  const payer = await resolvePayer(paymaster, signer.address, signal);
+  const feeTransfer = await resolveFeeTransfer(paymaster, signer.address, signal);
+  const draft: Draft = { instructions: [...job.instructions, ...(feeTransfer?.instructions ?? [])], job, payer };
+
+  const { logs, units } = await simulate(draft);
+  const fee = await resolvePriorityFee(draft, units);
+  const { message, tokenFee } = await buildFresh(draft, { fee, units }, feeTransfer);
+  const transaction = await sign(message, draft);
+
+  return {
+    computeUnitLimit: units,
+    feePayer: payer,
+    // A wallet may have changed the message; Kit then sets a height that is never reached, so nothing "expires".
+    lastValidBlockHeight: lastValidHeight(transaction, message),
+    programs: readPrograms(transaction),
+    raw: getBase64EncodedWireTransaction(transaction),
+    signature: getSignatureFromTransaction(transaction),
+    simulatedLogs: logs,
+    tokenFee,
+  };
+}
+
+/** The accounts whose fees count: the payer first, then every written account once. */
+export function writableAccounts(instructions: readonly Instruction[], payer: Address): readonly Address[] {
+  const accounts = new Set<Address>([payer]);
+  for (const instruction of instructions) {
+    for (const { address, role } of instruction.accounts ?? []) {
+      if (isWritableRole(role)) accounts.add(address);
+    }
+  }
+  return [...accounts];
+}
+
+function build({ instructions, job, payer }: Draft, { fee, lifetime, units }: Limits): Message {
+  const { config } = job.context;
+  const limited = <T extends TransactionMessage>(message: T): T =>
+    setTransactionMessageLoadedAccountsDataSizeLimit(
+      config.loadedDataLimitBytes,
+      setTransactionMessageComputeUnitLimit(units, message),
+    );
+  const filled = (empty: TransactionMessage): Message => {
+    const message = pipe(
+      empty,
+      (message) => setTransactionMessageFeePayer(payer, message),
+      (message) => setTransactionMessageLifetimeUsingBlockhash(lifetime, message),
+      (message) => appendTransactionMessageInstructions(instructions, message),
+    );
+    return addSignersToTransactionMessage([...job.signers], message);
+  };
+
+  let message: Message;
+  if (job.version === 1) {
+    const empty = limited(createTransactionMessage({ version: 1 }));
+    message = filled(fee === 0n ? empty : setTransactionMessagePriorityFeeLamports(fee, empty));
+    checkAccounts(instructions, payer);
+  } else {
+    const empty = limited(createTransactionMessage({ version: 0 }));
+    // Version 0 names a price per unit. Rounded down, so the fee never passes the cap.
+    const price = (fee * MICRO_LAMPORTS_PER_LAMPORT) / BigInt(units);
+    message = filled(price === 0n ? empty : setTransactionMessageComputeUnitPrice(price, empty));
+  }
+
+  const bytes = getTransactionMessageSize(message);
+  const limit = Math.min(config.maxTransactionBytes, getTransactionMessageSizeLimit(message));
+  if (bytes > limit) throw new TransactionTooLargeError(bytes, limit);
+  return message;
+}
+
+/**
+ * Builds with a new blockhash, read just before the signature so the transaction can live as long as possible. When
+ * another send has used exactly the same message, it waits for the next blockhash: the chain takes a signature once.
+ */
+async function buildFresh(
+  draft: Draft,
+  limits: Omit<Limits, 'lifetime'>,
+  feeTransfer: FeeTransfer | undefined,
+): Promise<{ readonly message: Message; readonly tokenFee: TokenFee | undefined }> {
+  const { context, isOwnMessage, paymaster } = draft.job;
+  const { config, rpc, signal } = context;
+
+  for (let attempt = 1; attempt <= FRESH_BLOCKHASH_ATTEMPTS; attempt += 1) {
+    signal?.throwIfAborted();
+    const lifetime = await read('fetching latest blockhash', async () => {
+      const answer = await rpc.getLatestBlockhash({ commitment: config.commitment }).send(abortable(signal));
+      return present(present(answer).value);
+    });
+    const built = await buildWithFeeTransfer(draft, { ...limits, lifetime }, feeTransfer).catch((error: unknown) => {
+      throw markOversizeFailed(paymaster, error);
+    });
+    if (isOwnMessage(getBase64Decoder().decode(compileTransaction(built.message).messageBytes))) return built;
+
+    context.log('an equal transaction was sent with this blockhash; waiting for the next one');
+    await sleep(FRESH_BLOCKHASH_INTERVAL_MS, signal);
+  }
+  throw new Error('an equal transaction was sent before, and the rpc server gives no newer blockhash');
+}
+
+async function buildWithFeeTransfer(
+  draft: Draft,
+  limits: Limits,
+  feeTransfer: FeeTransfer | undefined,
+): Promise<{ readonly message: Message; readonly tokenFee: TokenFee | undefined }> {
+  const message = build(draft, limits);
+  if (feeTransfer === undefined) return { message, tokenFee: undefined };
+
+  const placeholders = feeTransfer.instructions.length;
+  let quote;
+  try {
+    quote = await feeTransfer.quote(compileTransaction(message), draft.job.context.signal);
+  } catch (error) {
+    throw new PaymasterFailedError(wrapError('quoting fee transfer', error));
+  }
+  if (quote.instructions.length !== placeholders) {
+    throw new PaymasterFailedError(new FeeTransferMismatchError(quote.instructions.length, placeholders));
+  }
+
+  const instructions = [...draft.job.instructions, ...quote.instructions];
+  return { message: build({ ...draft, instructions }, limits), tokenFee: quote.fee };
+}
+
+function checkAccounts(instructions: readonly Instruction[], payer: Address): void {
+  const accounts = new Set<Address>([payer]);
+  for (const { accounts: named = [], programAddress } of instructions) {
+    accounts.add(programAddress);
+    for (const { address } of named) accounts.add(address);
+  }
+  if (accounts.size > MAX_ACCOUNTS_V1) throw new TooManyAccountsError(accounts.size, MAX_ACCOUNTS_V1);
+}
+
+/**
+ * Names a failed read before a send. Only here may the text of an error say that the blockhash is gone, because nothing
+ * is in flight and a new one costs nothing.
+ */
+function classifyPreparation(error: unknown): unknown {
+  if (namesBlockhash(error)) return new BlockhashExpiredError({ cause: error });
+  return isTransient(error) ? new TransientRpcError(error) : error;
+}
+
+function lastValidHeight(transaction: Transaction, message: Message): bigint {
+  if (!('lifetimeConstraint' in transaction)) return message.lifetimeConstraint.lastValidBlockHeight;
+  const { lastValidBlockHeight } = transaction.lifetimeConstraint as { readonly lastValidBlockHeight: bigint };
+  return lastValidBlockHeight;
+}
+
+/** Runs a read before the send; an error says what was being read and whether it may work later. */
+async function read<T>(doing: string, call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    throw wrapError(doing, classifyPreparation(error));
+  }
+}
+
+/** The program of each instruction, from the signed bytes, as a wallet may have added some. */
+function readPrograms({ messageBytes }: Transaction): readonly Address[] {
+  const message = getCompiledTransactionMessageDecoder().decode(messageBytes);
+  const indexes =
+    message.version === 1
+      ? message.instructionHeaders.map(({ programAccountIndex }) => programAccountIndex)
+      : message.instructions.map(({ programAddressIndex }) => programAddressIndex);
+  return indexes.map((index) => message.staticAccounts[index]).filter((program) => program !== undefined);
+}
+
+/** A failed read of the fees gives 0: nothing is signed yet, and the transaction can land without a priority fee. */
+async function resolvePriorityFee({ instructions, job, payer }: Draft, units: number): Promise<bigint> {
+  const { config, log } = job.context;
+  switch (config.priorityFeeMode) {
+    case 'auto':
+      try {
+        const samples = await job.readFees(writableAccounts(instructions, payer));
+        return estimatePriorityFee(samples, units, config.maxPriorityFeeLamports);
+      } catch (error) {
+        log(`no priority fee, as the recent ones cannot be read: ${messageOf(error)}`);
+        return 0n;
+      }
+    case 'fixed':
+      return config.priorityFeeLamports;
+    case 'never':
+      return 0n;
+  }
+}
+
+async function sign(message: Message, draft: Draft): Promise<Transaction> {
+  const { context, paymaster, rentPayer } = draft.job;
+  let signed: Transaction;
+  try {
+    signed = await partiallySignTransactionMessageWithSigners(message, abortable(context.signal));
+  } catch (error) {
+    throw wrapError('signing', error);
+  }
+
+  for (const [address, signature] of Object.entries(signed.signatures)) {
+    if (signature !== null || (paymaster !== undefined && address === draft.payer)) continue;
+    const missing = new Error(`signing: signer key ${address} not found`);
+    throw address === rentPayer ? markPaymasterFailed(paymaster, missing) : missing;
+  }
+  return paymaster === undefined ? signed : signWithPaymaster(signed, paymaster, context.signal);
+}
+
+async function signWithPaymaster(
+  transaction: Transaction,
+  paymaster: Paymaster,
+  signal: AbortSignal | undefined,
+): Promise<Transaction> {
+  let signed: Transaction;
+  try {
+    signed = await paymaster.sign(transaction, signal);
+  } catch (error) {
+    throw new PaymasterFailedError(wrapError('signing', error));
+  }
+
+  const decoder = getBase64Decoder();
+  if (decoder.decode(signed.messageBytes) !== decoder.decode(transaction.messageBytes)) {
+    throw new PaymasterFailedError(new PaymasterMessageChangedError());
+  }
+  for (const address of Object.keys(transaction.signatures) as Address[]) {
+    const signature = signed.signatures[address];
+    const valid =
+      signature !== undefined &&
+      signature !== null &&
+      (await verifySignature(await getPublicKeyFromAddress(address), signature, signed.messageBytes));
+    if (!valid) throw new PaymasterFailedError(new PaymasterSignatureError(address));
+  }
+  return { ...transaction, signatures: signed.signatures };
+}
+
+async function simulate(draft: Draft): Promise<{ readonly logs: readonly string[]; readonly units: number }> {
+  const { job } = draft;
+  const { config, programIds, rpc, signal } = job.context;
+
+  let probe: Message;
+  try {
+    probe = build(draft, { fee: 0n, lifetime: NO_BLOCKHASH, units: MAX_COMPUTE_UNITS });
+  } catch (error) {
+    throw markOversizeFailed(job.paymaster, error);
+  }
+  const transaction = compileTransaction(probe);
+  const result = await read('simulating', async () => {
+    const options = { commitment: config.commitment, encoding: 'base64', replaceRecentBlockhash: true } as const;
+    const raw = getBase64EncodedWireTransaction(transaction);
+    return present(present(await rpc.simulateTransaction(raw, options).send(abortable(signal))).value);
+  });
+
+  const logs = result.logs ?? [];
+  const txError: unknown = result.err;
+  if (txError !== null && txError !== undefined) {
+    const decoded = decodeTxError(txError, logs, readPrograms(transaction));
+    const failed = wrapError('simulation failed', programError(decoded, programIds));
+    // Version 0 puts its limits in front, as instructions of their own.
+    const added = probe.instructions.length - draft.instructions.length;
+    const blamed = blamesPaymaster(txError, {
+      firstFeeTransfer: added + job.instructions.length,
+      instructions: probe.instructions,
+      payer: draft.payer,
+      rentPayer: job.rentPayer,
+    });
+    throw blamed ? markPaymasterFailed(job.paymaster, failed) : failed;
+  }
+
+  if (job.computeUnitLimit !== undefined) return { logs, units: job.computeUnitLimit };
+  const consumed = Math.max(MIN_COMPUTE_UNITS, Number(result.unitsConsumed ?? 0n));
+  const withMargin = consumed + Math.floor((consumed * config.computeUnitMarginPercent) / PERCENT);
+  return { logs, units: Math.min(withMargin, MAX_COMPUTE_UNITS) };
+}

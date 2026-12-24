@@ -1,0 +1,66 @@
+import type { Base64EncodedWireTransaction, Signature } from '@solana/kit';
+
+import { wrapError } from '../core/wrap-error.js';
+import { abortable, isExpired, present, signatureStatus } from './confirm.js';
+import type { SendContext } from './confirm.js';
+
+/**
+ * A signed transaction whose outcome may be asked for later, also by another process: what a caller keeps before the
+ * send, so that a crash cannot make it pay twice.
+ */
+export interface InFlight {
+  readonly lastValidBlockHeight: bigint;
+  /** The signed bytes in base64. Without them the transaction cannot be sent again. */
+  readonly raw?: Base64EncodedWireTransaction;
+  readonly signature: Signature;
+}
+
+/** Outcome of a transaction. State that is read at `slot` or later shows its full effect. */
+export type Outcome =
+  { readonly slot: bigint; readonly state: 'expired' | 'failed' | 'landed' } | { readonly state: 'unknown' };
+
+/**
+ * - `unknown`: the transaction may still land.
+ * - `landed`: it succeeded on chain.
+ * - `failed`: it landed and changed nothing.
+ * - `expired`: it can never land any more. A server that keeps a short history may also say this of one that landed
+ *   long ago, so read the account it changes at `slot` or later before paying again.
+ */
+export type OutcomeState = Outcome['state'];
+
+/**
+ * Asks once what became of a transaction. Only an answer from the chain settles it: a read that fails is an error, and
+ * a server that has not seen the expiry yet leaves it unknown. While it can still land it is sent again: the same
+ * signed bytes land once only, and the first copy may never have left.
+ */
+export async function settle(context: SendContext, sent: InFlight): Promise<Outcome> {
+  const { rpc, signal } = context;
+  const { commitment } = context.config;
+  const { lastValidBlockHeight, raw, signature } = sent;
+
+  // The height is read first: the status must come from a server at least as far as this.
+  const height = await doing(`reading the block height for ${signature}`, async () =>
+    present(await rpc.getEpochInfo({ commitment }).send(abortable(signal))),
+  );
+  const status = await doing(`reading the status of ${signature}`, () =>
+    signatureStatus(rpc, signature, { commitment, searchHistory: true, signal }),
+  );
+
+  if (status.state === 'landed' || status.state === 'failed') return { slot: status.slot, state: status.state };
+  if (isExpired(height, lastValidBlockHeight, status)) return { slot: height.absoluteSlot, state: 'expired' };
+  if (status.state === 'pending' || height.blockHeight > lastValidBlockHeight || raw === undefined) {
+    return { state: 'unknown' };
+  }
+
+  const options = { encoding: 'base64', preflightCommitment: commitment, skipPreflight: true } as const;
+  await doing(`sending ${signature} again`, () => rpc.sendTransaction(raw, options).send(abortable(signal)));
+  return { state: 'unknown' };
+}
+
+async function doing<T>(what: string, call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    throw wrapError(what, error);
+  }
+}

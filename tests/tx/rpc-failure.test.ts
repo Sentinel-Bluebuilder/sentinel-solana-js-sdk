@@ -1,0 +1,140 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+import { createSolanaRpc } from '@solana/kit';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { RpcError, RpcLostError } from '../../src/door/rpc-error.js';
+import { checkNetwork, WrongNetworkError } from '../../src/tx/network.js';
+import { isRefused, isTransient } from '../../src/tx/rpc-failure.js';
+import { UnknownNetworkError } from '../../src/version/version.js';
+
+type Answer = { readonly body: object } | { readonly reset: true } | { readonly status: number };
+
+// eslint-disable-next-line sentinel/no-address -- names the network
+const DEVNET = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
+// eslint-disable-next-line sentinel/no-address -- names the network
+const MAINNET = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
+
+const servers: Server[] = [];
+let asked = 0;
+
+afterEach(() => {
+  asked = 0;
+  for (const server of servers.splice(0)) {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
+async function serve(answer: Answer): Promise<string> {
+  const server = createServer((request, response) => {
+    asked += 1;
+    if ('reset' in answer) {
+      request.socket.destroy();
+      return;
+    }
+    response.statusCode = 'status' in answer ? answer.status : 200;
+    response.setHeader('content-type', 'application/json');
+    response.end(JSON.stringify('body' in answer ? { id: 1, jsonrpc: '2.0', ...answer.body } : {}));
+  });
+  servers.push(server);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+}
+
+async function closedPort(): Promise<string> {
+  const url = await serve({ status: 200 });
+  await new Promise((resolve) => servers.pop()?.close(resolve));
+  return url;
+}
+
+async function failure(url: string): Promise<unknown> {
+  return createSolanaRpc(url)
+    .getGenesisHash()
+    .send()
+    .then(
+      () => expect.fail('the call should have failed'),
+      (error: unknown) => error,
+    );
+}
+
+const code = (value: number): Answer => ({ body: { error: { code: value, message: 'blockhash not found' } } });
+
+describe('failures of real calls', () => {
+  it.each([
+    ['HTTP 429', { status: 429 }, true, true],
+    ['HTTP 503', { status: 503 }, false, true],
+    ['HTTP 402', { status: 402 }, false, false],
+    ['code 429 inside a 200', code(429), true, true],
+    ['-32429 inside a 200', code(-32429), false, false],
+    ['-32602', code(-32602), true, false],
+    ['-32600', code(-32600), true, false],
+    ['-32601', code(-32601), true, false],
+    ['-32003', code(-32003), true, false],
+    ['-32002', code(-32002), false, false],
+    ['-32005', code(-32005), false, true],
+    ['-32603', code(-32603), false, false],
+    ['a connection cut after the request', { reset: true }, false, true],
+  ] satisfies [string, Answer, boolean, boolean][])(
+    '%s: refused and transient',
+    async (_, answer, refused, transient) => {
+      const error = await failure(await serve(answer));
+      expect({ refused: isRefused(error), transient: isTransient(error) }).toEqual({ refused, transient });
+    },
+  );
+
+  it('a closed port proves that nothing was sent', async () => {
+    const error = await failure(await closedPort());
+    expect({ refused: isRefused(error), transient: isTransient(error) }).toEqual({ refused: true, transient: true });
+  });
+
+  it('sees through a wrapped error', async () => {
+    const error = new Error('sending', { cause: await failure(await serve({ status: 429 })) });
+    expect(isRefused(error)).toBe(true);
+  });
+});
+
+describe('failures from the door', () => {
+  it('lets the code count before the status, as Go does', () => {
+    expect(isRefused(new RpcError('no', { code: -1, status: 429 }))).toBe(false);
+    expect(isRefused(new RpcError('no', { status: 429 }))).toBe(true);
+  });
+
+  it('tells a lost answer from a connection that never was', () => {
+    expect(isRefused(new RpcLostError('lost', { neverConnected: false }))).toBe(false);
+    expect(isRefused(new RpcLostError('lost', { neverConnected: true }))).toBe(true);
+  });
+
+  it.each([new Error('test error'), 'text', undefined, null])('proves nothing with %s', (error) => {
+    expect({ refused: isRefused(error), transient: isTransient(error) }).toEqual({ refused: false, transient: false });
+  });
+});
+
+describe('checkNetwork', () => {
+  const check = async (network: string, answer: Answer): Promise<void> => {
+    await checkNetwork(createSolanaRpc(await serve(answer)), network);
+  };
+
+  it('accepts the right network', async () => {
+    await expect(check('devnet', { body: { result: DEVNET } })).resolves.toBeUndefined();
+    await expect(check('mainnet', { body: { result: MAINNET } })).resolves.toBeUndefined();
+  });
+
+  it('refuses the wrong one', async () => {
+    await expect(check('devnet', { body: { result: MAINNET } })).rejects.toThrow(WrongNetworkError);
+    await expect(check('mainnet', { body: { result: DEVNET } })).rejects.toThrow(WrongNetworkError);
+  });
+
+  it('takes a failed read as an error, but not a server that does not offer the question', async () => {
+    await expect(check('devnet', code(-32603))).rejects.toThrow('asking the rpc server for its network');
+    await expect(check('devnet', code(-32601))).resolves.toBeUndefined();
+  });
+
+  it('asks nothing for a local network or a wrong name', async () => {
+    await expect(check('localnet', { status: 500 })).resolves.toBeUndefined();
+    await expect(check('', { status: 500 })).rejects.toThrow(UnknownNetworkError);
+    await expect(check('main', { body: { result: MAINNET } })).rejects.toThrow(UnknownNetworkError);
+    expect(asked).toBe(0);
+  });
+});

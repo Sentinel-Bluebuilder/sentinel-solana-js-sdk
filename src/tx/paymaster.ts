@@ -1,0 +1,189 @@
+import { isSignerRole } from '@solana/kit';
+import type { AccountMeta, AccountSignerMeta, Address, Instruction, Transaction, TransactionSigner } from '@solana/kit';
+
+import { findCause, messageOf, wrapError } from '../core/wrap-error.js';
+import { TransactionTooLargeError } from './errors.js';
+
+const FEE_PAYER_ERRORS: readonly unknown[] = ['AccountNotFound', 'InsufficientFundsForFee', 'InvalidAccountForFee'];
+
+/** The paymaster quoted another number of instructions than it had announced. */
+export class FeeTransferMismatchError extends Error {
+  override readonly name = 'FeeTransferMismatchError';
+
+  constructor(quoted: number, placeholders: number) {
+    super(
+      `fee transfer instruction count mismatch: quoted ${quoted.toString()} for ${placeholders.toString()} placeholders`,
+    );
+  }
+}
+
+/** The paymaster could not do its part. Nothing was sent. */
+export class PaymasterFailedError extends Error {
+  override readonly name = 'PaymasterFailedError';
+
+  constructor(cause: unknown) {
+    super(`paymaster failed: ${messageOf(cause)}`, { cause });
+  }
+}
+
+/** The paymaster gave back another transaction than the one that the user signed. */
+export class PaymasterMessageChangedError extends Error {
+  override readonly name = 'PaymasterMessageChangedError';
+
+  constructor() {
+    super('paymaster message changed');
+  }
+}
+
+/** A signature is missing or wrong after the paymaster signed. */
+export class PaymasterSignatureError extends Error {
+  override readonly name = 'PaymasterSignatureError';
+
+  constructor(address: Address) {
+    super(`paymaster signature mismatch: ${address}`);
+  }
+}
+
+/** An instruction needs the signature of a key that nobody here has. */
+export class UnknownSignerError extends Error {
+  override readonly name = 'UnknownSignerError';
+
+  constructor(address: Address) {
+    super(`unknown signer ${address}`);
+  }
+}
+
+/** How a paymaster is paid back in tokens. */
+export interface FeeTransfer {
+  /** Stand in for the real transfer until it is quoted. */
+  readonly instructions: readonly Instruction[];
+  quote(transaction: Transaction, signal?: AbortSignal): Promise<FeeQuote>;
+}
+
+export interface FeeQuote {
+  readonly fee: TokenFee;
+  readonly instructions: readonly Instruction[];
+}
+
+/** Pays the network fee, and the rent of new accounts, in place of the user. */
+export interface Paymaster {
+  /** The user pays when the paymaster fails. */
+  readonly fallsBack: boolean;
+  address(signal?: AbortSignal): Promise<Address>;
+  /** Undefined when the paymaster asks for nothing. */
+  feeTransfer(signer: Address, signal?: AbortSignal): Promise<FeeTransfer | undefined>;
+  sign(transaction: Transaction, signal?: AbortSignal): Promise<Transaction>;
+}
+
+export interface TokenFee {
+  readonly baseUnits: bigint;
+  readonly feeToken: Address;
+}
+
+/** What `blamesPaymaster` has to know about the simulated transaction. */
+export interface ProbedInstructions {
+  /** The first instruction that pays the paymaster back. */
+  readonly firstFeeTransfer: number;
+  readonly instructions: readonly Instruction[];
+  readonly payer: Address;
+  readonly rentPayer: Address | undefined;
+}
+
+type SignerMeta = AccountMeta | AccountSignerMeta;
+
+/** Tells whether the paymaster is the reason why a simulation failed. */
+export function blamesPaymaster(txError: unknown, probe: ProbedInstructions): boolean {
+  if (FEE_PAYER_ERRORS.includes(txError)) return true;
+  if (typeof txError !== 'object' || txError === null) return false;
+
+  if ('InsufficientFundsForRent' in txError) {
+    const rent = txError.InsufficientFundsForRent as { readonly account_index?: unknown } | null;
+    return Number(rent?.account_index ?? -1) === 0;
+  }
+  if (!('InstructionError' in txError) || !Array.isArray(txError.InstructionError)) return false;
+
+  const index = Number(txError.InstructionError[0]);
+  const instruction = probe.instructions[index];
+  if (instruction === undefined) return false;
+  return index >= probe.firstFeeTransfer || isSignedBy(probe, instruction);
+}
+
+/** Marks an error as the paymaster's when its part made the transaction too large. */
+export function markOversizeFailed(paymaster: Paymaster | undefined, error: unknown): unknown {
+  return findCause(error, TransactionTooLargeError) === undefined ? error : markPaymasterFailed(paymaster, error);
+}
+
+/** Marks an error as the paymaster's, when there is one. */
+export function markPaymasterFailed(paymaster: Paymaster | undefined, error: unknown): unknown {
+  return paymaster === undefined ? error : new PaymasterFailedError(error);
+}
+
+/** Asks how the paymaster wants to be paid back. */
+export async function resolveFeeTransfer(
+  paymaster: Paymaster | undefined,
+  signer: Address,
+  signal?: AbortSignal,
+): Promise<FeeTransfer | undefined> {
+  try {
+    return await paymaster?.feeTransfer(signer, signal);
+  } catch (error) {
+    throw new PaymasterFailedError(wrapError('fetching fee transfer', error));
+  }
+}
+
+/** Gives the address that pays the network fee. */
+export async function resolvePayer(
+  paymaster: Paymaster | undefined,
+  signer: Address,
+  signal?: AbortSignal,
+): Promise<Address> {
+  if (paymaster === undefined) return signer;
+  try {
+    return await paymaster.address(signal);
+  } catch (error) {
+    throw new PaymasterFailedError(wrapError('fetching address', error));
+  }
+}
+
+/** Tells whether the user may pay instead. After an abort nobody pays. */
+export function shouldFallBack(paymaster: Paymaster | undefined, error: unknown, signal?: AbortSignal): boolean {
+  return (
+    paymaster?.fallsBack === true && signal?.aborted !== true && findCause(error, PaymasterFailedError) !== undefined
+  );
+}
+
+/** The same instructions with the user in the place of the paymaster. */
+export function toSelfPaid(
+  instructions: readonly Instruction[],
+  signers: readonly [TransactionSigner, ...TransactionSigner[]],
+  rentPayer: Address | undefined,
+): readonly Instruction[] {
+  const [signer] = signers;
+  const held = new Set<Address>(signers.map(({ address }) => address));
+
+  const replace = (account: SignerMeta): SignerMeta => {
+    if (!isSignerRole(account.role) || held.has(account.address) || 'signer' in account) return account;
+    if (account.address !== rentPayer) throw new UnknownSignerError(account.address);
+    return { ...account, address: signer.address };
+  };
+  return instructions.map((instruction) =>
+    instruction.accounts === undefined
+      ? instruction
+      : {
+          ...instruction,
+          accounts: instruction.accounts.map((account) =>
+            'lookupTableAddress' in account ? account : replace(account),
+          ),
+        },
+  );
+}
+
+/** The paymaster signs the whole transaction, so a failure of any instruction that names it is its failure. */
+function isSignedBy({ instructions, payer, rentPayer }: ProbedInstructions, instruction: Instruction): boolean {
+  if (rentPayer === undefined) return false;
+  const names = instruction.accounts?.some(({ address }) => address === rentPayer) === true;
+  const signs = instructions.some(({ accounts }) =>
+    accounts?.some(({ address, role }) => address === rentPayer && isSignerRole(role)),
+  );
+  return names && (signs || payer === rentPayer);
+}
