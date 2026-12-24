@@ -62,6 +62,12 @@ export async function create(path: string, signer: KeyPairSigner): Promise<void>
     throw wrapError('creating key file', error);
   }
   await writeAndClose({ content, file, path });
+  try {
+    await syncDirectory(path);
+  } catch (error) {
+    await rm(path, { force: true });
+    throw error;
+  }
 }
 
 /** Reads a key file of `solana-keygen`. The key cannot be read out of the signer again. */
@@ -105,6 +111,7 @@ export async function save(path: string, signer: KeyPairSigner): Promise<void> {
     await rm(temporary, { force: true });
     throw wrapError('renaming key file', error);
   }
+  await syncDirectory(path);
 }
 
 async function encode({ keyPair }: KeyPairSigner): Promise<string> {
@@ -133,6 +140,24 @@ function parseBytes(text: string): Uint8Array {
     throw new KeyInvalidError(`the file is not a list of ${String(KEY_BYTES)} bytes`);
   }
   return Uint8Array.from(numbers);
+}
+
+/** Puts the name of the file on the disk. Without it a power cut can take a file away that was written in full. */
+async function syncDirectory(path: string): Promise<void> {
+  if (process.platform === 'win32') return; // it cannot sync a folder
+
+  try {
+    const directory = await open(dirname(path), 'r');
+    try {
+      await directory.sync();
+    } finally {
+      await directory.close();
+    }
+  } catch (error) {
+    // Some file systems cannot do it either.
+    if (error instanceof Error && 'code' in error && (error.code === 'EINVAL' || error.code === 'ENOTSUP')) return;
+    throw wrapError('syncing key directory', error);
+  }
 }
 
 /** Leaves either the whole file or none. */

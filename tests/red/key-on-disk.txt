@@ -1,0 +1,7 @@
+the folder of a saved key is not synced|src/key/key.ts|s/(renaming key file', error\);\n  \}\n)  await syncDirectory\(path\);\n/$1/|tests/key/key-on-disk.test.ts
+the folder of a new key is not synced|src/key/key.ts|s/    await syncDirectory\(path\);\n  \} catch/    await Promise.resolve();\n  } catch/|tests/key/key-on-disk.test.ts
+the file itself is not synced|src/key/key.ts|s/      await file.sync\(\);\n//|tests/key/key-on-disk.test.ts
+a failed sync of the folder is not told|src/key/key.ts|s/    throw wrapError\('syncing key directory', error\);\n//|tests/key/key-on-disk.test.ts
+a file system without that sync is an error|src/key/key.ts|s/error.code === 'EINVAL'(.*?)error.code === 'ENOTSUP'/error.code === 'NONE'$1error.code === 'NONE'/|tests/key/key-on-disk.test.ts
+a new key stays when its folder fails|src/key/key.ts|s/(await syncDirectory\(path\);\n  \} catch \(error\) \{\n)    await rm\(path, \{ force: true \}\);\n/$1/|tests/key/key-on-disk.test.ts
+a key is written over the old one in place|src/key/key.ts|s/await open\(temporary, 'wx', FILE_MODE\)/await open(path, 'w', FILE_MODE)/|tests/key/key-on-disk.test.ts

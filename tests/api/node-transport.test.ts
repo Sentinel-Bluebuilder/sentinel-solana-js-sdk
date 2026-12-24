@@ -57,7 +57,9 @@ describe('T1/go/api/transport/TestNewPinnedHTTPClient', () => {
 
   it('sends nothing to a server with another one', async () => {
     const body = new TextEncoder().encode('secret');
-    const wrong = request({ body, fingerprint: `00${fingerprint.slice(2)}`, method: 'POST' });
+    // One certificate in 256 begins with 00.
+    const other = `${fingerprint.startsWith('00') ? '01' : '00'}${fingerprint.slice(2)}`;
+    const wrong = request({ body, fingerprint: other, method: 'POST' });
     await expect(local(wrong)).rejects.toThrow(FingerprintMismatchError);
     expect(requests).toEqual([]);
   });

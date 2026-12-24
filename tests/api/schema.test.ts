@@ -56,7 +56,7 @@ describe('T1/go/api/validator/TestValidateJSON', () => {
   });
 });
 
-describe('T1/go/api/repeated/TestValidateJSON_ANameGivenTwice', () => {
+describe('T1/go/api/repeated/TestValidateJSON_RepeatedName', () => {
   it('refuses a name that is given twice, also one that it does not know', () => {
     expect(decodeJson(part(integer), bytes('{"part":1}'))).toEqual({ part: 1n });
     expect(() => decodeJson(part(integer), bytes('{"part":1,"part":2}'))).toThrow('property "part" is given twice');
