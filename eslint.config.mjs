@@ -3,6 +3,20 @@ import tseslint from 'typescript-eslint';
 
 import sentinel from './tools/eslint-rules.mjs';
 
+const NO_AIRDROP = {
+  selector: ':matches(Identifier[name=/^(requestAirdrop|airdropFactory)$/], Literal[value="requestAirdrop"])',
+  message: 'the public faucet refuses most calls; test funds come from the test wallet',
+};
+const NO_BROWSER_STORAGE = {
+  selector: ':matches(Identifier[name=/^(localStorage|sessionStorage)$/], '
+    + 'MemberExpression[object.name="document"][property.name="cookie"])',
+  message: 'an open payment belongs in IndexedDB; this storage is not safe between tabs',
+};
+const NO_RENT_NUMBER = {
+  selector: 'Literal[raw=/^(890_?880|2_?039_?280|3_?480|6_?960)n?$/]',
+  message: 'rent changes; read it from the chain',
+};
+
 export default tseslint.config(
   { ignores: ['dist/', 'coverage/', 'src/generated/', '.work/'] },
   js.configs.recommended,
@@ -21,6 +35,7 @@ export default tseslint.config(
       'max-params': ['error', 3],
       'no-console': 'error',
       'no-empty': ['error', { allowEmptyCatch: false }],
+      'no-restricted-syntax': ['error', NO_AIRDROP, NO_BROWSER_STORAGE, NO_RENT_NUMBER],
       'sentinel/no-address': 'error',
     },
   },

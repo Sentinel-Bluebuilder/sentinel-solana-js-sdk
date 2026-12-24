@@ -16,12 +16,12 @@ Every task of the plan. A row is never deleted. States: queued / in work / done 
 | Q10 | `tools/standards.mjs`, `docs/STANDARDS.md` | 0 | worker B | done (257 rows, 0 unmapped, 25 controls) |
 | Q11 | `docs/TEST-PLAN.md` with case ids | 0 | lead | done (862 cases, self-test) |
 | Q12 | `docs/CODE-STANDARD.md`, lint config, review checklist | 0 | lead | done (`tools/lint-selftest.mjs`, 10 of 10 controls) |
-| Q13 | Gate G0 report; both ratings redone | 0 | lead | in work |
+| Q13 | Gate G0 report; both ratings redone | 0 | lead | done, gate passed 2026-12-24 |
 | Q14 | Toolchain spike: Codama on the IDL, v1 and v0 transaction on devnet, LiteSVM, size budget | 1 | lead | done (`tools/generate.mjs`; paid v0 and v1 landed) |
 | Q15 | Public test repo, mirror tool with self-test, push job | 1 | worker A | in work |
 | Q16 | Vectors job from the public upstream Go code | 1 | worker B | in work |
-| Q17 | `generated/*`, `lane`, `door`, `version`, errors | 2 | - | queued |
-| Q18 | `tx`, `paymaster` | 2 | - | queued |
+| Q17 | `generated/*`, `lane`, `door`, `version`, errors | 2 | worker A (lane, door), lead (rest) | in work |
+| Q18 | `tx`, `paymaster` | 2 | lead | in work |
 | Q19 | `voucher`, `auth`, `key`, `session` | 3 | - | queued |
 | Q20 | `program`, audience namespaces, events, watch, distributor | 3 | - | queued |
 | Q21 | Consumer check: provider and plan flows as an example | 3 | - | queued |

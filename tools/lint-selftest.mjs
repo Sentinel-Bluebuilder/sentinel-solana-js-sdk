@@ -46,6 +46,12 @@ const SAMPLES = [
   ['empty catch', 'no-empty', 'export function a(b: () => void): void {\n  try {\n    b();\n  } catch {}\n}\n'],
   ['plain JSON.parse', 'no-restricted-properties',
     'export function a(b: string): unknown {\n  return JSON.parse(b);\n}\n'],
+  ['airdrop call', 'no-restricted-syntax',
+    'export function a(rpc: { requestAirdrop: () => string }): string {\n  return rpc.requestAirdrop();\n}\n', /faucet/],
+  ['browser storage', 'no-restricted-syntax',
+    'export function a(): string | null {\n  return globalThis.localStorage.getItem("a");\n}\n', /IndexedDB/],
+  ['cookie', 'no-restricted-syntax', 'export function a(): string {\n  return document.cookie;\n}\n', /IndexedDB/],
+  ['rent number', 'no-restricted-syntax', 'export const RENT = 2_039_280n;\n', /rent changes/],
 ];
 
 mkdirSync(FOLDER, { recursive: true });
@@ -57,12 +63,20 @@ try {
   });
   const results = await new ESLint({ cwd: ROOT }).lintFiles(files);
   let failed = 0;
-  SAMPLES.forEach(([name, rule], index) => {
-    const found = results.find(({ filePath }) => filePath === files[index]).messages.map(({ ruleId }) => ruleId);
+  SAMPLES.forEach(([name, rule, , text], index) => {
+    const found = results.find(({ filePath }) => filePath === files[index]).messages
+      .filter(({ message }) => rule === undefined || !text || text.test(message)).map(({ ruleId }) => ruleId);
     const passed = rule === undefined ? found.length === 0 : found.includes(rule);
     if (!passed) failed += 1;
     console.log(`${passed ? 'ok    ' : 'FAILED'} ${name}${passed ? '' : ` (found: ${found.join(', ') || 'nothing'})`}`);
   });
+  // The samples lie in src/; the same bans must also hold where tests and examples live.
+  const eslint = new ESLint({ cwd: ROOT });
+  const [inSource, ...others] = await Promise.all(['src', 'tests', 'examples'].map(async (folder) =>
+    JSON.stringify((await eslint.calculateConfigForFile(join(ROOT, folder, 'a.ts'))).rules['no-restricted-syntax'])));
+  const same = inSource !== undefined && others.every((rules) => rules === inSource);
+  if (!same) failed += 1;
+  console.log(`${same ? 'ok    ' : 'FAILED'} the same bans in tests and examples`);
   process.exitCode = failed === 0 ? 0 : 1;
 } finally {
   rmSync(FOLDER, { recursive: true });
