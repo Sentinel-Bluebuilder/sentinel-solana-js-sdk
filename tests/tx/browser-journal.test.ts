@@ -1,17 +1,20 @@
 // The example that keeps the record of a payment in the browser: when may it drop the record?
 import type { Base64EncodedWireTransaction, Signature } from '@solana/kit';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { BrowserJournal } from '../../examples/browser-journal.js';
 import {
   BlockhashExpiredError,
   FailedOnChainError,
   IndeterminateError,
   RetryFailedError,
   UnsentError,
-} from 'sentinel-solana-js-sdk';
-import type { InFlight, Sender } from 'sentinel-solana-js-sdk';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { BrowserJournal } from '../../examples/browser-journal.js';
+} from '../../src/index.js';
+import type { InFlight, Sender } from '../../src/index.js';
 import { failure, setUp, transfer } from '../support/sender.js';
+
+// The example names the package, which is built only for the release.
+vi.mock('sentinel-solana-js-sdk', () => import('../../src/index.js'));
 
 const SIGNATURE = 'signature' as Signature;
 const SENT: InFlight = { lastValidBlockHeight: 250n, raw: 'raw' as Base64EncodedWireTransaction, signature: SIGNATURE };
