@@ -2,7 +2,12 @@ import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createKeyPairSignerFromBytes, generateKeyPairSigner, type KeyPairSigner } from '@solana/kit';
+import {
+  createKeyPairSignerFromBytes,
+  createKeyPairSignerFromPrivateKeyBytes,
+  generateKeyPairSigner,
+  type KeyPairSigner,
+} from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import * as key from '../../src/key/key.js';
@@ -103,6 +108,13 @@ describe('T1/key-file-keygen-form', () => {
     expect(await readFile(path, 'utf8')).toBe(text);
   });
 
+  it('takes every value of a byte, also 255', async () => {
+    const signer = await createKeyPairSignerFromPrivateKeyBytes(new Uint8Array(32).fill(255), true);
+    await key.create(path, signer);
+    expect(await readFile(path, 'utf8')).toMatch(/^\[255,/);
+    expect((await key.load(path)).address).toBe(signer.address);
+  });
+
   it('refuses a signer whose key cannot be read out, before any file is made', async () => {
     const signer = await generateKeyPairSigner();
     await expect(key.create(path, signer)).rejects.toThrow(key.KeyInvalidError);
@@ -123,6 +135,9 @@ describe('T1/key-file-never-shown', () => {
     ['one byte short', (text) => text.replace(/,\d+\]$/, ']')],
     ['a value above 255 that would be right when cut to a byte', (text) => text.replace(/^\[157/, '[413')],
     ['a negative value', (text) => text.replace(/^\[\d+/, '[-1')],
+    ['a space inside a value', (text) => text.replace(/^\[157/, '[1 57')],
+    ['something before the list', (text) => `[${text}`],
+    ['something after the list', (text) => `${text}1`],
     ['a missing value', (text) => text.replace(/^\[\d+/, '[')],
     ['no end', (text) => text.slice(0, -1)],
     ['a wrong public half', (text) => text.replace(/\d+\]$/, (last) => (last === '1]' ? '2]' : '1]'))],

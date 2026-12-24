@@ -7,6 +7,11 @@ export class InvalidConfigError extends Error {
   }
 }
 
+/** Refuses what is no SHA-256: a transport that gets none takes any certificate. */
+export function checkFingerprint(fingerprint: string): void {
+  if (!/^[0-9a-f]{64}$/.test(fingerprint)) throw new InvalidConfigError('fingerprint is not 64 small hex digits');
+}
+
 /** Refuses a name that is not known, which in plain JavaScript would take a limit away without a word. */
 export function checkNames(config: object, known: object): void {
   const unknown = Object.keys(config).find((name) => !Object.hasOwn(known, name));

@@ -1,7 +1,10 @@
 import { getBase64Encoder } from '@solana/kit';
 import type { Address, LogsNotificationsApi, ReadonlyUint8Array, RpcSubscriptions, Signature } from '@solana/kit';
 
+import { checkNames } from '../validate/validate.js';
 import { subscribe } from './watch.js';
+
+const NAMES: Readonly<Record<keyof StreamOptions, true>> = { commitment: true, signal: true };
 
 const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const DATA_PREFIX = 'Program data: ';
@@ -66,8 +69,10 @@ export function parseEvents<TValue>(
 export async function* streamEvents<TValue>(
   rpcSubscriptions: RpcSubscriptions<LogsNotificationsApi>,
   { parse, programId }: StreamTarget<TValue>,
-  { commitment = 'confirmed', signal }: StreamOptions = {},
+  options: StreamOptions = {},
 ): AsyncGenerator<Event<TValue>, void> {
+  checkNames(options, NAMES);
+  const { commitment = 'confirmed', signal } = options;
   const pending = rpcSubscriptions.logsNotifications({ mentions: [programId] }, { commitment });
   for await (const { context, value } of subscribe(pending, `watching the events of ${programId}`, signal)) {
     if (value.err !== null) continue;

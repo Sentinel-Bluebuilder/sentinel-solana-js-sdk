@@ -242,7 +242,7 @@ describe('T1/go/providerapi/providerapi/TestNewPinnedClient_RejectsInvalidRespon
     const { url } = await serve(jsonReply(`{"nodes":[{"live":true,"node":"${PROVIDER}",${probed}}]}`));
     const client = newPinnedClient(url, {
       allowPrivateAddress: true,
-      fingerprint: '00',
+      fingerprint: '00'.repeat(32),
       transport: plainTransport,
     });
     await expect(client.getNodes()).rejects.toThrow(InvalidResponseError);
@@ -405,5 +405,13 @@ describe('T1/go/providerapi/providerapi/TestVerifyMetadata_FutureAndOverlong', (
       providerAddress: PROVIDER,
     };
     await expect(verifyMetadata(signed, options)).rejects.toThrow(type);
+  });
+});
+
+describe('newPinnedClient', () => {
+  it.each([undefined, '', '00', 'AB'.repeat(32), 'ab'.repeat(33)])('refuses the fingerprint %j', (fingerprint) => {
+    // Without it any certificate would be taken.
+    const options = { fingerprint, transport: plainTransport } as unknown as providerapi.PinnedClientOptions;
+    expect(() => newPinnedClient('https://peer.example', options)).toThrow('invalid configuration: fingerprint ');
   });
 });

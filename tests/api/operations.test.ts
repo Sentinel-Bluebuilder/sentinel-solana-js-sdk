@@ -166,8 +166,10 @@ const PROVIDER_OPERATIONS: Record<string, Operation<ProviderApi>> = {
 
 type Connect<TApi> = (url: string, options: ClientOptions & { fingerprint?: string }) => Promise<TApi>;
 
-const connectNode: Connect<NodeApi> = async (url, { fingerprint = '00', transport = plainTransport, ...options }) =>
-  newPinnedClient(url, { ...options, fingerprint, signer: await generateKeyPairSigner(), transport });
+const connectNode: Connect<NodeApi> = async (
+  url,
+  { fingerprint = '00'.repeat(32), transport = plainTransport, ...options },
+) => newPinnedClient(url, { ...options, fingerprint, signer: await generateKeyPairSigner(), transport });
 const connectProvider: Connect<ProviderApi> = (url, { fingerprint, transport = plainTransport, ...options }) =>
   Promise.resolve(
     fingerprint === undefined

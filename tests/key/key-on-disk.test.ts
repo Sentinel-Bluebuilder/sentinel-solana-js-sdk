@@ -9,7 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as key from '../../src/key/key.js';
 
 /** What reached the disk, in order, and the error that the sync of a folder gives. */
-const disk = vi.hoisted(() => ({ fault: undefined as Error | undefined, folder: '', steps: [] as string[] }));
+const disk = vi.hoisted(() => ({
+  fault: undefined as Error | undefined,
+  folder: '',
+  full: undefined as Error | undefined,
+  steps: [] as string[],
+}));
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const real = await importOriginal<typeof FileSystem>();
@@ -18,6 +23,13 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     open: async (path: string, flags: string, mode?: number) => {
       const file = await real.open(path, flags, mode);
       const sync = file.sync.bind(file);
+      const { full } = disk;
+      if (full) {
+        file.writeFile = async () => {
+          await file.write('[1,2,');
+          throw full;
+        };
+      }
       file.sync = async () => {
         const isFolder = path === disk.folder;
         disk.steps.push(isFolder ? 'folder' : 'file');
@@ -41,7 +53,7 @@ let path: string;
 
 beforeEach(async () => {
   path = join(await mkdtemp(join(tmpdir(), 'key-')), 'key.json');
-  Object.assign(disk, { fault: undefined, folder: dirname(path), steps: [] });
+  Object.assign(disk, { fault: undefined, full: undefined, folder: dirname(path), steps: [] });
 });
 
 afterEach(async () => {
@@ -62,6 +74,23 @@ describe('T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile', () => {
       await old.close();
     }
     expect((await key.load(path)).address).toBe(second.address);
+    expect(await readdir(dirname(path))).toEqual([basename(path)]);
+  });
+});
+
+describe('a disk that is full', () => {
+  it('leaves no part of a new key', async () => {
+    disk.full = faultOf('ENOSPC');
+    await expect(key.create(path, await generateKeyPairSigner(true))).rejects.toThrow(/^writing key file: ENOSPC/);
+    expect(await readdir(dirname(path))).toEqual([]);
+  });
+
+  it('leaves the old key as it was, and no part of the new one', async () => {
+    const old = await generateKeyPairSigner(true);
+    await key.save(path, old);
+    disk.full = faultOf('ENOSPC');
+    await expect(key.save(path, await generateKeyPairSigner(true))).rejects.toThrow(/^writing key file: ENOSPC/);
+    expect((await key.load(path)).address).toBe(old.address);
     expect(await readdir(dirname(path))).toEqual([basename(path)]);
   });
 });

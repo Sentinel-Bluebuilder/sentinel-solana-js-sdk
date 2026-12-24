@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { connectDaemon } from '../../src/daemon/daemon.js';
 import {
   endpointOf,
   InstanceNotFoundError,
@@ -71,5 +72,12 @@ describe('T1/go/daemon/instance/instance/TestStateRoot', () => {
 describe('T1/go/daemon/instance/instance/TestTag', () => {
   it('knows the role', () => {
     expect((['c0', 'n0', 'p1'] as const).map(roleOf)).toEqual(['client', 'node', 'provider']);
+  });
+});
+
+describe('the options of connectDaemon', () => {
+  it('a name that is not known is refused, or a misspelled time limit would be none', () => {
+    const options = { defaultTimeout: 5 } as object;
+    expect(() => connectDaemon('/nowhere', options)).toThrow('invalid configuration: defaultTimeout is not known');
   });
 });

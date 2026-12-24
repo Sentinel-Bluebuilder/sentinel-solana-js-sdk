@@ -1,6 +1,7 @@
 import { generateKeyPairSigner, getBase64Encoder, type Address } from '@solana/kit';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { ApiError } from '../../src/api/error.js';
 import { AddrNotPublicError } from '../../src/api/public-addr.js';
 import { InvalidResponseError, type Schema } from '../../src/api/schema.js';
 import { UnexpectedRedirectError, UnexpectedStatusError } from '../../src/api/transport.js';
@@ -401,4 +402,102 @@ describe('a server in a private network', () => {
       expect(() => new ApiCaller({ baseUrl })).not.toThrow();
     },
   );
+});
+
+describe('what is sent', () => {
+  it.each(['https://node.example/base', 'https://node.example/base/'])('below %s', async (baseUrl) => {
+    const seen: api.HttpRequest[] = [];
+    const transport: api.HttpTransport = (request) => {
+      seen.push(request);
+      return Promise.resolve(new Response('{"name":"x"}', { headers: JSON_TYPE }));
+    };
+    await new ApiCaller({ baseUrl, transport }).call(GET);
+    expect(seen.map(({ url }) => url)).toEqual(['https://node.example/base/v1/thing']);
+    expect(Object.fromEntries(seen[0]?.headers ?? [])).toEqual({ accept: 'application/json, text/event-stream' });
+  });
+});
+
+describe('the form of a refusal', () => {
+  const refusal = (error: object, headers = JSON_TYPE): Reply => ({
+    body: JSON.stringify(error),
+    headers,
+    status: 503,
+  });
+  const good = { code: 'internal', message: 'x' };
+
+  it.each([
+    ['another content type', refusal({ error: good }, { 'content-type': 'text/plain' })],
+    ['a name in other letters', refusal({ Error: good, error: good })],
+    ['a name in other letters inside', refusal({ error: { ...good, Code: 'x' } })],
+    ['a code in another form', refusal({ error: { ...good, code: 'Not A Code' } })],
+    ['a code that is no text', refusal({ error: { ...good, code: 5 } })],
+    ['a control character first', refusal({ error: { ...good, message: '\u001bx' } })],
+    ['a control character last', refusal({ error: { ...good, message: 'x\u001b' } })],
+  ])('%s is refused', async (_, reply) => {
+    const { caller } = await start([reply]);
+    await expect(caller.call(GET)).rejects.toThrow(InvalidResponseError);
+  });
+
+  it('a space before the parameters of the content type is no fault', async () => {
+    const headers = { 'content-type': 'application/json ; charset=utf-8' };
+    const { caller } = await start([{ body: '{"name":"x"}', headers, status: 200 }]);
+    await expect(caller.call(GET)).resolves.toEqual({ name: 'x' });
+  });
+
+  it.each([
+    [300, UnexpectedRedirectError],
+    [399, UnexpectedRedirectError],
+    [400, ApiError],
+  ])('status %i', async (status, type) => {
+    const { caller } = await start([errorReply(status, 'internal')]);
+    await expect(caller.call(GET)).rejects.toThrow(type);
+  });
+
+  it('closes the connection of a redirect that goes on speaking', async () => {
+    const { caller, server } = await start([{ body: 'x', hangs: true, status: 302 }]);
+    await expect(caller.call(GET)).rejects.toThrow(UnexpectedRedirectError);
+    await expect.poll(() => server.closedEarly).toBe(1);
+  });
+});
+
+describe('the waits between the attempts', () => {
+  const limited = (seconds: number): Response =>
+    new Response('{"error":{"code":"rate_limited","message":"x"}}', {
+      headers: { ...JSON_TYPE, 'retry-after': String(seconds) },
+      status: 429,
+    });
+  const count = (seconds: number): { caller: api.ApiCaller; sent: () => number } => {
+    let sent = 0;
+    const transport: api.HttpTransport = () => {
+      sent += 1;
+      return Promise.resolve(limited(seconds));
+    };
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const caller = new ApiCaller({ baseUrl: 'https://node.example', timeoutMs: 60_000, transport });
+    return { caller, sent: () => sent };
+  };
+
+  it('last no longer than 10 seconds together', async () => {
+    const { caller, sent } = count(4);
+    const ended = caller.call(GET).catch((reason: unknown) => reason);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(await ended).toMatchObject({ code: 'rate_limited' });
+    expect(sent()).toBe(3);
+  });
+
+  it('leave no timer when the caller stops', async () => {
+    const { caller, sent } = count(9);
+    const stop = new AbortController();
+    const ended = caller.call(GET, { signal: stop.signal }).catch((reason: unknown) => reason);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    stop.abort(new Error('stopped'));
+    await ended;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(sent()).toBe(1);
+  });
 });

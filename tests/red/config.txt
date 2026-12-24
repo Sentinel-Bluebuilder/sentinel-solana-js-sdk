@@ -13,3 +13,10 @@ the options of a preview are not looked at|src/tx/tx.ts|s/      checkNames\(opti
 the options of a send are not looked at|src/tx/tx.ts|s/      checkNames\(options, SEND_NAMES\);\n(      await)/$1/|tests/tx/tx.test.ts
 the options of a client for calls are not looked at|src/door/rpc.ts|s/  checkNames\(options, OPTION_NAMES\);\n//|tests/door/rpc.test.ts
 the options of a client for reads are not looked at|src/program/client.ts|s/    checkNames\(options, NAMES\);\n//|tests/program/client.test.ts
+a client without a pin is made for a node|src/nodeapi/nodeapi.ts|s/  checkFingerprint\(fingerprint\);\n//|tests/nodeapi/nodeapi.test.ts
+a client without a pin is made for a provider|src/providerapi/providerapi.ts|s/  checkFingerprint\(fingerprint\);\n//|tests/providerapi/providerapi.test.ts
+a pin in capital letters is taken|src/validate/validate.ts|s/\{64\}\$\/\.test/{64}\$\/i.test/|tests/nodeapi/nodeapi.test.ts
+a pin that is too long is taken|src/validate/validate.ts|s/\{64\}\$\/\.test/{64}\/.test/|tests/nodeapi/nodeapi.test.ts
+the options of a daemon are not looked at|src/daemon/daemon.ts|s/  checkNames\(options, NAMES\);\n//|tests/daemon/instance.test.ts
+the options of watch are not looked at|src/core/watch.ts|s/  checkNames\(options, NAMES\);\n//|tests/core/logs.test.ts
+the options of streamEvents are not looked at|src/core/logs.ts|s/  checkNames\(options, NAMES\);\n//|tests/core/logs.test.ts

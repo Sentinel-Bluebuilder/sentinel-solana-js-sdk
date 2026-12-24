@@ -38,6 +38,34 @@ describe('retryDelayMs', () => {
   });
 });
 
+describe('the date of a Retry-After', () => {
+  it('is read in every month', () => {
+    const start = new Date(Date.UTC(2026, 0, 1));
+    for (let month = 0; month < 12; month += 1) {
+      const at = new Date(Date.UTC(2026, month, 15, 1, 2, 3));
+      expect(parseRetryAfter(at.toUTCString(), start)).toBe(at.getTime() - start.getTime());
+    }
+  });
+
+  it.each([
+    ['Tuesday, 31-Dec-68 00:00:00 GMT', Date.UTC(2068, 11, 31)],
+    ['Wednesday, 01-Jan-69 00:00:00 GMT', Date.UTC(1969, 0, 1)],
+    ['Friday, 01-Jan-71 00:00:00 GMT', Date.UTC(1971, 0, 1)],
+  ])('%s has the century that Go gives it', (value, want) => {
+    const now = new Date(Date.UTC(1960, 0, 1));
+    expect(parseRetryAfter(value, now)).toBe(want - now.getTime());
+  });
+
+  it.each(['Tue, 14 Nov 2023 22:13:30 GMT', 'Tuesday, 14-Nov-23 22:13:30 GMT', 'Tue Nov 14 22:13:30 2023'])(
+    'nothing may stand before or after it: %s',
+    (value) => {
+      expect(parseRetryAfter(value, NOW)).toBe(10_000);
+      expect(parseRetryAfter(`1${value}`, NOW)).toBeUndefined();
+      expect(parseRetryAfter(`${value}1`, NOW)).toBeUndefined();
+    },
+  );
+});
+
 describe('T1/go/api/fuzz/FuzzParseRetryAfter', () => {
   it.each([
     ['', undefined],

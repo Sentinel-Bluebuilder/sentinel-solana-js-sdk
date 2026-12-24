@@ -13,6 +13,7 @@ import type { GrantSource, MetadataClaims, SignedMessage } from '../auth/auth.js
 import { inStep } from '../core/wrap-error.js';
 import type { Node } from '../generated/dvpn/accounts/node.js';
 import { nodeUri, PERM_SIGN_NODE_METADATA } from '../program/program.js';
+import { checkFingerprint } from '../validate/validate.js';
 import { metadataSchema, NodeApi, type Metadata } from './api.js';
 
 /** Many times the largest answer of a node. Anybody can run a node, and reading JSON is slow. */
@@ -115,6 +116,7 @@ export function newInsecureClient(baseUrl: string, options: ClientOptions = {}):
  */
 export function newPinnedClient(baseUrl: string, options: PinnedClientOptions): NodeApi {
   const { allowPrivateAddress, fingerprint, signer, timeoutMs, transport } = options;
+  checkFingerprint(fingerprint);
   return new NodeApi(
     new ApiCaller({
       allowPrivateAddress,

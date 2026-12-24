@@ -369,7 +369,7 @@ describe('T1/go/nodeapi/nodeapi/TestNewPinnedClient_RejectsOversizedResponse', (
     const { url } = await serve(jsonReply('{"status":"ok","version":"0.0.0"}'.padEnd(size)));
     const client = newPinnedClient(url, {
       allowPrivateAddress: true,
-      fingerprint: '00',
+      fingerprint: '00'.repeat(32),
       signer: await generateKeyPairSigner(),
       transport: plainTransport,
     });
@@ -498,5 +498,13 @@ describe('T1/go/nodeapi/nodeapi/TestVerifyMetadata_FutureAndOverlong', () => {
       programId: PROGRAM,
     };
     await expect(verifyMetadata(signed, options)).rejects.toThrow(type);
+  });
+});
+
+describe('newPinnedClient', () => {
+  it.each([undefined, '', '00', 'AB'.repeat(32), 'ab'.repeat(33)])('refuses the fingerprint %j', (fingerprint) => {
+    // Without it any certificate would be taken.
+    const options = { fingerprint, signer: {}, transport: plainTransport } as unknown as nodeapi.PinnedClientOptions;
+    expect(() => newPinnedClient('https://peer.example', options)).toThrow('invalid configuration: fingerprint ');
   });
 });

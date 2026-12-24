@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { createDoorTransport, Door } from '../../src/door/door.js';
 import { REST_CREDIT_MS, withRandomPart } from '../../src/door/door-rest.js';
 import { RpcError, RpcRefusedError } from '../../src/door/rpc-error.js';
 import {
@@ -317,5 +318,75 @@ describe('T4/nothing-left-open', () => {
     if (how === 'aborted') controller.abort();
     await run(ended);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('every call on its own, without the shared door', () => {
+  it('waits no longer than 10 seconds together', async () => {
+    const chain = fakeChain(() => busy(4 * SECOND), { off: true });
+    expect(await run(failure(call(chain, READ)))).toMatchObject({ status: 429 });
+    expect(times(chain)).toEqual([0, 4 * SECOND, 8 * SECOND]);
+  });
+
+  it('begins no wait that outlasts the caller', async () => {
+    const chain = fakeChain(() => busy(2 * SECOND), { off: true });
+    const start = performance.now();
+    const error = await run(failure(call(chain, READ, { deadline: start + 3 * SECOND })));
+    expect(error).toMatchObject({ status: 429 });
+    expect(times(chain)).toEqual([0, 2 * SECOND]);
+    expect(performance.now() - start).toBe(2 * SECOND);
+  });
+
+  it('gives the refusal of the server when the caller stops during a wait', async () => {
+    const chain = fakeChain(() => busy(SECOND), { off: true });
+    const controller = new AbortController();
+    const ended = failure(call(chain, SEND, { signal: controller.signal }));
+    await vi.advanceTimersByTimeAsync(10);
+    controller.abort();
+    expect(await run(ended)).toMatchObject({ status: 429 });
+    expect(chain.arrivals).toHaveLength(1);
+  });
+});
+
+describe('T4/door-counts-equal-wire: how a call that the caller ended is counted', () => {
+  it.each([
+    ['stops', 'cancelled'],
+    ['has no more time', 'lost'],
+  ])('the caller %s: %s', async (how, result) => {
+    const chain = fakeChain(() => ({ takesMs: HOUR }));
+    const controller = new AbortController();
+    const options = how === 'stops' ? { signal: controller.signal } : { deadline: performance.now() + SECOND };
+    const ended = failure(call(chain, SEND, options));
+    await vi.advanceTimersByTimeAsync(10);
+    controller.abort();
+    const error = await run(ended);
+    if (result === 'lost') expect(error).toMatchObject({ message: 'the deadline of the call has passed' });
+    expect(chain.door.calls()).toEqual([{ count: 1, method: SEND, result }]);
+  });
+});
+
+describe('answers and calls in an odd form', () => {
+  it('a 429 as the code of an error inside a 200 is a busy server', async () => {
+    const chain = fakeChain((request) => (request === 1 ? inside(429) : GOOD));
+    await run(call(chain, READ));
+    expect(chain.door.calls().map(({ result }) => result)).toEqual(['busy', 'ok']);
+  });
+
+  it.each([null, 'getSlot', {}, { method: 5 }])(
+    'a call without a name is counted all the same: %j',
+    async (payload) => {
+      const door = new Door();
+      const transport = createDoorTransport({ attempt: () => Promise.resolve({ body: 1 }), door });
+      expect(await run(transport({ payload }))).toBe(1);
+      expect(door.calls()).toEqual([{ count: 1, method: '', result: 'ok' }]);
+      expect(door.waiting).toBe(0);
+    },
+  );
+
+  it('an attempt that fails without an error is still a failure', async () => {
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the point
+    const attempt = (): Promise<never> => Promise.reject(undefined);
+    const transport = createDoorTransport({ attempt, door: new Door() });
+    expect(await run(failure(transport({ payload: { method: SEND } })))).toBeInstanceOf(Error);
   });
 });

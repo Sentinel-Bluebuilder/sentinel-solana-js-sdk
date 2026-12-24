@@ -1,8 +1,8 @@
 import { createServer, type Server } from 'node:https';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { Socket, type AddressInfo } from 'node:net';
+import { connect, createServer as createTcpServer, Socket, type AddressInfo } from 'node:net';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 
 import { FingerprintMismatchError, newNodeTransport } from '../../src/api/node-transport.js';
 import { MissingPeerAddrsError, newPeerDialer } from '../../src/api/peer-dialer.js';
@@ -258,5 +258,75 @@ describe('T1/go/api/peer_dialer/TestNewPeerDialer', () => {
     const cause = new Error('no such host');
     const dial = newPeerDialer({ lookup: () => Promise.reject(cause) });
     await expect(dial('peer.example', 443, signal)).rejects.toHaveProperty('cause', cause);
+  });
+});
+
+describe('T6/node-transport: the way to the server', () => {
+  it.each([
+    ['https://8.8.8.8/', ['8.8.8.8', 443]],
+    ['https://8.8.8.8:8443/', ['8.8.8.8', 8443]],
+    ['https://[2606:4700::1111]/', ['2606:4700::1111', 443]],
+  ])('%s', async (url, want) => {
+    const seen: unknown[] = [];
+    const transport = newNodeTransport({
+      dial: (...to) => {
+        seen.push(to.slice(0, 2));
+        return Promise.reject(new Error('far enough'));
+      },
+    });
+    await expect(transport(request({ url }))).rejects.toThrow('far enough');
+    expect(seen).toEqual([want]);
+  });
+
+  it('asks for the certificate of the name, and for none by an address', async () => {
+    const seen: unknown[] = [];
+    answer = ({ headers, socket }, response) => {
+      seen.push(['servername' in socket && socket.servername, headers.connection]);
+      response.writeHead(204).end();
+    };
+    const byName = newNodeTransport({ allowPrivateAddress: true, lookup: () => Promise.resolve(['127.0.0.1']) });
+    await byName(request({ url: `https://node.example:${String(port)}/` }));
+    await local(request());
+    expect(seen).toEqual([
+      ['node.example', 'close'],
+      [false, 'close'],
+    ]);
+  });
+
+  /** A server that takes the connection and never speaks TLS. */
+  const startSilent = async (onSocket: (socket: Socket) => void): Promise<string> => {
+    const silent = createTcpServer(onSocket);
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    onTestFinished(() => {
+      silent.close();
+    });
+    return `https://127.0.0.1:${String((silent.address() as AddressInfo).port)}/`;
+  };
+
+  it('stops while the connection is made secret, and closes it', async () => {
+    const stop = new AbortController();
+    const reason = new Error('the user stopped');
+    let isClosed = false;
+    const url = await startSilent((socket) => {
+      socket.on('error', () => undefined).on('close', () => (isClosed = true));
+      socket.once('data', () => {
+        stop.abort(reason);
+      });
+    });
+    // An app's own way to connect may not look at the signal.
+    const dial = (address: string, to: number): Promise<Socket> => Promise.resolve(connect(to, address));
+    const transport = newNodeTransport({ allowPrivateAddress: true, dial });
+    await expect(transport(request({ signal: stop.signal, url }))).rejects.toMatchObject({
+      cause: reason,
+      message: 'the call has ended',
+    });
+    await expect.poll(() => isClosed).toBe(true);
+  });
+
+  it('a server that hangs up before the connection is secret is an error', async () => {
+    const url = await startSilent((socket) => {
+      socket.on('error', () => undefined).once('data', () => socket.end());
+    });
+    await expect(local(request({ url }))).rejects.toThrow();
   });
 });

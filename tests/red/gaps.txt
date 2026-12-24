@@ -1,0 +1,37 @@
+the errors of a list are not looked at|src/core/wrap-error.ts|s/    if \(current instanceof AggregateError\)[^\n]*\n//|tests/core/wrap-error.test.ts
+a circle of causes is followed without end|src/core/wrap-error.ts|s/MAX_CAUSES = 32/MAX_CAUSES = 1e7/|tests/core/wrap-error.test.ts
+the cause of what is no error is looked at|src/core/wrap-error.ts|s/    if \(!\(current instanceof Error\)\) continue;/    if (typeof current !== "object" \x7c\x7c current === null) continue;/; s/if \(current\.cause !== undefined\) found\.push\(current\.cause\)/if ((current as Error).cause !== undefined) found.push((current as Error).cause)/|tests/core/wrap-error.test.ts
+a part of a new key stays when the disk is full|src/key/key.ts|s/(  \} catch \(error\) \{\n)    await rm\(path, \{ force: true \}\);\n(    throw wrapError\('writing)/$1$2/|tests/key/key-on-disk.test.ts
+two numbers in one value of a key are taken for 0 (the end)|src/key/key.ts|s/\(\/\^\\s\*\\d\{1,3\}\\s\*\$\/\.test/(\/^\\s*\\d{1,3}\\s*\/.test/|tests/key/key.test.ts
+two numbers in one value of a key are taken for 0 (the start)|src/key/key.ts|s/\(\/\^\\s\*\\d\{1,3\}/(\/\\d{1,3}/|tests/key/key.test.ts
+the byte 255 is refused in a key|src/key/key.ts|s/number > MAX_BYTE/number >= MAX_BYTE/|tests/key/key.test.ts
+something after the list of a key is not seen|src/key/key.ts|s/\(\[\\d\\s,\]\*\)\\\]\$\//([\\d\\s,]*)\\]\//|tests/key/key.test.ts
+something before the list of a key is not seen|src/key/key.ts|s/\/\^\\\[\(\[/\/\\[([/|tests/key/key.test.ts
+a stop while the connection is made secret does nothing|src/api/node-transport.ts|s/    signal\.addEventListener\('abort', stop, \{ once: true \}\);\n//|tests/api/node-transport.test.ts
+a stop leaves the connection open|src/api/node-transport.ts|s/      socket\.destroy\(\);\n      fail\(new Error\('the call/      fail(new Error('the call/; s/    \} catch \(error\) \{\n      socket\.destroy\(\);/    } catch (error) {/|tests/api/node-transport.test.ts
+the name of the server is not sent|src/api/node-transport.ts|s/\.\.\.\(isIP\(host\) === 0 && \{ servername: host \}\),//|tests/api/node-transport.test.ts
+an address keeps its brackets|src/api/node-transport.ts|s/url\.hostname\.replace\(\/\^\\\[\x7c\\\]\$\/g, ''\)/url.hostname/|tests/api/node-transport.test.ts
+no port means port 0|src/api/node-transport.ts|s/url\.port === '' \? HTTPS_PORT : Number\(url\.port\)/Number(url.port)/|tests/api/node-transport.test.ts
+June has another name|src/api/transport.ts|s/'jun'/'jux'/|tests/api/transport.test.ts
+the year 69 is 2069|src/api/transport.ts|s/year >= FIRST_YEAR_OF_1900S/year > FIRST_YEAR_OF_1900S/|tests/api/transport.test.ts
+something after a date is not seen|src/api/transport.ts|s/ GMT\$\/i/ GMT\/i/|tests/api/transport.test.ts
+something before a date is not seen|src/api/transport.ts|s/\/\^\[a-z\]\{3\}, /\/[a-z]{3}, /|tests/api/transport.test.ts
+a path below the base is lost|src/api/validated-transport.ts|s/baseUrl\.endsWith\('\/'\) \? baseUrl : `\$\{baseUrl\}\/`/baseUrl/|tests/api/validated-transport.test.ts
+the wanted forms are not named|src/api/validated-transport.ts|s/new Headers\(\{ accept: [^}]*\}, \$\{EVENT_STREAM_MEDIA_TYPE\}` \}\)/new Headers()/|tests/api/validated-transport.test.ts
+a call without a body names the form of one|src/api/validated-transport.ts|s/if \(body\) headers\.set/headers.set/|tests/api/validated-transport.test.ts
+a refusal in any content type is taken|src/api/validated-transport.ts|s/  requireJson\(headers\);\n//|tests/api/validated-transport.test.ts
+a refusal with a name in other letters is taken|src/api/validated-transport.ts|s/isClosed: true/isClosed: false/g|tests/api/validated-transport.test.ts
+any code is taken|src/api/validated-transport.ts|s/\{ pattern: CODE_PATTERN, type/{ type/|tests/api/validated-transport.test.ts
+status 400 is a redirect|src/api/validated-transport.ts|s/status < HTTP_BAD_REQUEST/status <= HTTP_BAD_REQUEST/|tests/api/validated-transport.test.ts
+status 300 is no redirect|src/api/validated-transport.ts|s/status >= HTTP_MULTIPLE_CHOICES/status > HTTP_MULTIPLE_CHOICES/|tests/api/validated-transport.test.ts
+a redirect leaves its connection open|src/api/validated-transport.ts|s/      discard\(response\);\n//|tests/api/validated-transport.test.ts
+a space after the content type is a fault|src/api/validated-transport.ts|s/, ''\)\.trim\(\)\.toLowerCase/, '').toLowerCase/|tests/api/validated-transport.test.ts
+the waits of a node call have no limit together|src/api/validated-transport.ts|s/budgetMs -= delayMs/budgetMs += delayMs/|tests/api/validated-transport.test.ts
+a wait leaves its timer when the caller stops|src/api/validated-transport.ts|s/      clearTimeout\(timer\);\n      signal/      signal/|tests/api/validated-transport.test.ts
+the waits of a call outside the door have no limit together|src/door/door.ts|s/budgetMs -= delayMs/budgetMs += delayMs/|tests/door/door-rest.test.ts
+a call outside the door does not know its deadline|src/door/door.ts|s/caller\.deadline === undefined \? undefined : caller\.deadline - performance\.now\(\)/undefined/; s/if \(!\(await pause\(withRandomPart\(delayMs, parts\.door\.random\), caller\)\)\)/if (!(await pause(withRandomPart(delayMs, parts.door.random), { ...caller, deadline: undefined })))/|tests/door/door-rest.test.ts
+a stop during a wait outside the door hides the refusal|src/door/door.ts|s/if \(!\(await pause\(withRandomPart\(delayMs, parts\.door\.random\), caller\)\)\) return ended;/await pause(withRandomPart(delayMs, parts.door.random), caller);/|tests/door/door-rest.test.ts
+a deadline is counted as a stop of the caller|src/door/door.ts|s/ && !isTimeout\(caller\.signal\?\.reason\)//|tests/door/door-rest.test.ts
+a stop of the caller is counted as lost|src/door/door.ts|s/\? 'cancelled' : 'lost'/? 'lost' : 'lost'/|tests/door/door-rest.test.ts
+the code 429 is a clear no|src/door/door.ts|s/    case HTTP_TOO_MANY_REQUESTS:\n//|tests/door/door-rest.test.ts
+a failure without an error is taken for an answer|src/door/door.ts|s/error \?\? new Error\('unknown'\)/error/|tests/door/door-rest.test.ts

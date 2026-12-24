@@ -36,7 +36,7 @@ export function busy(retryAfterMs = 0, takesMs = 0): ChainAnswer {
 /** A door in front of a pretended server, under the fake clock. The random part of the waits is 0. */
 export function fakeChain(
   answer: (request: number, atMs: number) => ChainAnswer,
-  options: DoorOptions = {},
+  { off = false, ...options }: DoorOptions & { readonly off?: boolean } = {},
 ): FakeChain {
   const start = performance.now();
   const arrivals: { readonly atMs: number; readonly method: string }[] = [];
@@ -63,7 +63,7 @@ export function fakeChain(
     return { body: { result: 42 }, status: 200 };
   };
 
-  return { arrivals, door, transport: createDoorTransport({ attempt, door }) };
+  return { arrivals, door, transport: createDoorTransport({ attempt, door, off }) };
 }
 
 export function call(chain: FakeChain, method: string, options: Omit<DoorRequest, 'payload'> = {}): Promise<unknown> {

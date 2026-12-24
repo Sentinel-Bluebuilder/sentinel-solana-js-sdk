@@ -13,6 +13,7 @@ import type { GrantSource, MetadataClaims, SignedMessage } from '../auth/auth.js
 import { inStep } from '../core/wrap-error.js';
 import type { Provider } from '../generated/dvpn/accounts/provider.js';
 import { PERM_SIGN_PROVIDER_METADATA, providerUri } from '../program/program.js';
+import { checkFingerprint } from '../validate/validate.js';
 import { metadataSchema, ProviderApi, type Metadata } from './api.js';
 
 /** The provider to ask, and what its answer is checked against. */
@@ -85,6 +86,7 @@ export function newInsecureClient(baseUrl: string, options: ClientOptions = {}):
 /** A client that checks the certificate of the provider. */
 export function newPinnedClient(baseUrl: string, options: PinnedClientOptions): ProviderApi {
   const { allowPrivateAddress, fingerprint, timeoutMs, transport } = options;
+  checkFingerprint(fingerprint);
   return new ProviderApi(new ApiCaller({ allowPrivateAddress, baseUrl, fingerprint, timeoutMs, transport }));
 }
 

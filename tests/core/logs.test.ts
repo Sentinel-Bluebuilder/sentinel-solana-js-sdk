@@ -281,3 +281,16 @@ describe('T1/go/core/instruction/TestWithProgramID', () => {
     expect(withProgramId({ programAddress: PROGRAM }, SYSTEM)).toEqual({ accounts: [], programAddress: SYSTEM });
   });
 });
+
+describe('the options of watch and streamEvents', () => {
+  it('a name that is not known is refused, or a misspelled signal would never end it', async () => {
+    const options = { signl: AbortSignal.timeout(1) } as object;
+    const rpcSubscriptions = {} as Parameters<typeof watch>[0] & Parameters<typeof streamEvents>[0];
+    await expect(watch(rpcSubscriptions, {} as Parameters<typeof watch>[1], options).next()).rejects.toThrow(
+      'signl is not known',
+    );
+    await expect(
+      streamEvents(rpcSubscriptions, {} as Parameters<typeof streamEvents>[1], options).next(),
+    ).rejects.toThrow('signl is not known');
+  });
+});

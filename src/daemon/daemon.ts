@@ -4,6 +4,7 @@ import { Code, ConnectError, createClient, type Client, type Interceptor } from 
 import { createGrpcTransport, Http2SessionManager } from '@connectrpc/connect-node';
 
 import { ClientService, DaemonService, NodeService, ProviderService } from '../generated/daemon/daemon_pb.js';
+import { checkNames } from '../validate/validate.js';
 
 export { Code, ConnectError } from '@connectrpc/connect';
 export * from '../generated/daemon/daemon_pb.js';
@@ -13,6 +14,7 @@ export * from './instance.js';
 const BASE_URL = 'http://localhost';
 const KEEPALIVE_INTERVAL_MS = 10_000;
 const KEEPALIVE_TIMEOUT_MS = 20_000;
+const NAMES: Readonly<Record<keyof DaemonOptions, true>> = { defaultTimeoutMs: true };
 
 /** Nobody listens at the socket, or this user may not open it. The library calls that an internal error. */
 const namesUnavailable: Interceptor = (next) => async (request) => {
@@ -51,6 +53,7 @@ export interface DaemonOptions {
 
 /** Makes the client for a daemon; see `endpointOf`. It connects with the first call. */
 export function connectDaemon(endpoint: string, options: DaemonOptions = {}): Daemon {
+  checkNames(options, NAMES);
   const sessionManager = new Http2SessionManager(
     BASE_URL,
     {

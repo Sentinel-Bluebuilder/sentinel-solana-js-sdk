@@ -4,6 +4,9 @@ import type { AccountNotificationsApi, Address, PendingRpcSubscriptionsRequest, 
 import { decodeAccount, InvalidAccountError } from './fetch.js';
 import type { AccountType, Keyed } from './fetch.js';
 import { wrapError } from './wrap-error.js';
+import { checkNames } from '../validate/validate.js';
+
+const NAMES: Readonly<Record<keyof WatchOptions, true>> = { commitment: true, signal: true };
 
 /** The server ended a subscription that nobody had stopped. */
 export class SubscriptionEndedError extends Error {
@@ -57,8 +60,10 @@ export async function* subscribe<TNotice>(
 export async function* watch<TValue>(
   rpcSubscriptions: RpcSubscriptions<AccountNotificationsApi>,
   { address, programId, type }: WatchTarget<TValue>,
-  { commitment = 'confirmed', signal }: WatchOptions = {},
+  options: WatchOptions = {},
 ): AsyncGenerator<Keyed<TValue>, void> {
+  checkNames(options, NAMES);
+  const { commitment = 'confirmed', signal } = options;
   const pending = rpcSubscriptions.accountNotifications(address, { commitment, encoding: 'base64' });
   for await (const { context, value } of subscribe(pending, `watching ${type.name} account ${address}`, signal)) {
     if (value.owner !== programId) continue;
