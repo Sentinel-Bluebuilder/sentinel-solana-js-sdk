@@ -80,7 +80,8 @@ export interface SendOptions {
   /**
    * Called with every signed transaction just before it is sent. When it fails, nothing is sent. A later call in the
    * same send means that the transaction before it was refused or has expired, both with proof, so it may be replaced.
-   * Drop the record on an `UnsentError`: `settle` would send it.
+   * Drop the record on an `UnsentError`: `settle` would send it. Where several tabs or processes share the records, hold
+   * one lock per payment until the send has ended.
    */
   readonly beforeSend?: (sent: InFlight) => Promise<void> | void;
   /** In place of the simulated use with its margin. */
@@ -210,7 +211,10 @@ export class Sender {
     return receipt;
   }
 
-  /** Asks once what became of a transaction that was recorded with `beforeSend`. */
+  /**
+   * Asks once what became of a transaction that was recorded with `beforeSend`. Only for a record whose send has ended or
+   * whose process is gone: this may send the bytes again, and a send that still runs could then sign a second payment.
+   */
   async settle(sent: InFlight, signal?: AbortSignal): Promise<Outcome> {
     const context = this.#context(undefined, signal);
     // Another network does not know the signature either, which would look like an expired payment.

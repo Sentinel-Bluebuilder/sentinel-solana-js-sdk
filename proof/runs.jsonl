@@ -7,3 +7,4 @@
 {"date":"2026-12-24","case":"T3/distributor","run":"local Linux, distributor.so from public run 51581387126","result":"17 + 15 tests on the real program, coverage 204; found and fixed: three instructions named the old token program"}
 {"date":"2026-12-24","case":"T12/example sell-a-plan","run":"devnet","result":"ran twice unchanged; revenue taken: 54r2NekJ7rcBUcjAfGp5rdKLEsouwHrhEDxkLcpspJWJRZ3NkYrHcuG4Vr3bPeXp1oHSxH6Z6prGBBEXKXPDfnpQ"}
 {"date":"2026-12-24","case":"G1/browser-read","run":"headless Edge (Chromium 159), devnet, the real bundle","result":"Config read, 368 nodes (194 live), voucher signed and verified and another amount refused, payment from an empty wallet is an UnsentError"}
+{"date":"2026-12-24","case":"T3/dvpn","run":"local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so","result":"204 passed"}
