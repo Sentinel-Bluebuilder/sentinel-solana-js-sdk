@@ -29,7 +29,6 @@ import {
 import type { LiteSVM, TransactionMetadata } from 'litesvm';
 import { describe } from 'vitest';
 
-import { parseEvents } from '../../src/core/logs.js';
 import { findAssociatedTokenAddress, findProgramDataAddress } from '../../src/core/pda.js';
 import { decodeTxError } from '../../src/core/tx-error.js';
 import { DISTRIBUTOR_PROGRAM_ADDRESS } from '../../src/generated/distributor/index.js';
@@ -40,6 +39,7 @@ import { programError } from '../../src/tx/program-error.js';
 import { Sender, type TxConfig } from '../../src/tx/tx.js';
 import type { Network } from '../../src/version/version.js';
 import { errorOf, isFailed, transportOf } from './chain-rpc.js';
+import { DVPN_PARSERS, readTwice } from './events.js';
 import {
   createMint,
   createTokenAccount,
@@ -371,7 +371,12 @@ async function deploy(
 
 function landed(result: TransactionMetadata): Landed {
   const logs = result.logs();
-  return { events: parseEvents(logs, PROGRAM_ID, dvpn.parseDvpnEvent), logs, units: result.computeUnitsConsumed() };
+  const events = readTwice(logs, {
+    own: DVPN_PARSERS,
+    parse: (data) => dvpn.parseDvpnEvent(data),
+    programId: PROGRAM_ID,
+  });
+  return { events, logs, units: result.computeUnitsConsumed() };
 }
 
 /** The same number gives the same key. */

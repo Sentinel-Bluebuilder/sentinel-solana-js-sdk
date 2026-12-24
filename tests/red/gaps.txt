@@ -47,3 +47,5 @@ a client looks only at the name|src/program/client.ts|s/validateNetwork\(network
 the distributor of a sender is not looked at|src/tx/tx.ts|s/    if \(options.distributorId !== undefined\) checkAddress[^\n]*\n//|tests/version/version.test.ts
 a failed payment does not name the earlier try|src/tx/errors.ts|s/details\.priorIndeterminate\n      \?/false\n      ?/|tests/tx/faults.test.ts
 a failed payment does not say that its fee was paid|src/tx/errors.ts|s/, only its fee was paid//|tests/tx/faults.test.ts
+watch does not look at the address of the program|src/core/watch.ts|s/  checkAddress\('programId', programId\);[^\n]*\n//|tests/core/logs.test.ts
+streamEvents does not look at the address of the program|src/core/logs.ts|s/  checkAddress\('programId', programId\);\n//|tests/core/logs.test.ts

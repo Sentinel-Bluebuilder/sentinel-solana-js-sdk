@@ -4,7 +4,7 @@ import type { AccountNotificationsApi, Address, PendingRpcSubscriptionsRequest, 
 import { decodeAccount, InvalidAccountError } from './fetch.js';
 import type { AccountType, Keyed } from './fetch.js';
 import { wrapError } from './wrap-error.js';
-import { checkNames } from '../validate/validate.js';
+import { checkAddress, checkNames } from '../validate/validate.js';
 
 const NAMES: Readonly<Record<keyof WatchOptions, true>> = { commitment: true, signal: true };
 
@@ -63,6 +63,7 @@ export async function* watch<TValue>(
   options: WatchOptions = {},
 ): AsyncGenerator<Keyed<TValue>, void> {
   checkNames(options, NAMES);
+  checkAddress('programId', programId); // no account has the owner undefined: every change would be left out
   const { commitment = 'confirmed', signal } = options;
   const pending = rpcSubscriptions.accountNotifications(address, { commitment, encoding: 'base64' });
   for await (const { context, value } of subscribe(pending, `watching ${type.name} account ${address}`, signal)) {

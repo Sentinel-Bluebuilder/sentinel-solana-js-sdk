@@ -2,10 +2,10 @@
 import type { Address, Instruction, KeyPairSigner, ReadonlyUint8Array } from '@solana/kit';
 import { describe, expect } from 'vitest';
 
-import { parseEvents } from '../../src/core/logs.js';
 import { TxError } from '../../src/core/tx-error.js';
 import * as distributor from '../../src/generated/distributor/index.js';
 import { Chain, readProgram, type Landed } from './chain.js';
+import { DISTRIBUTOR_PARSERS, readTwice } from './events.js';
 import {
   buildLedger,
   claimantOf,
@@ -131,7 +131,10 @@ export class Drop {
   }
 
   events({ logs }: Landed): readonly distributor.ParsedDistributorEvent[] {
-    return parseEvents(logs, distributor.DISTRIBUTOR_PROGRAM_ADDRESS, distributor.parseDistributorEvent);
+    const { DISTRIBUTOR_PROGRAM_ADDRESS: programId } = distributor;
+    const parse = (data: ReadonlyUint8Array): distributor.ParsedDistributorEvent | undefined =>
+      distributor.parseDistributorEvent(data);
+    return readTwice(logs, { own: DISTRIBUTOR_PARSERS, parse, programId });
   }
 
   finalize(expectedRootsCommitment: ReadonlyUint8Array = this.commitment): Promise<Instruction> {

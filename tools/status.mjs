@@ -27,16 +27,38 @@ const GOOD_STATES = ['Verified', BY_VECTORS];
 const LEDGERS = ['RED-PROOFS.md', 'RED-PROOFS-B.md', 'RED-PROOFS-LEAD.md'];
 /** Of the generated clients only these are for the users of the SDK; the rest are the parts that they are made of. */
 const GENERATED_FOR_USERS = /^(?:get\w+Instruction(?:Async)?|find\w+Pda|parse\w+Event|\w+Filter)$/;
-/** Calls that a run only saw refused, or did not make at all, whatever the text of its test says. */
-const NOT_PROVEN = {
-  'T7/live-daemon': ['startSession', 'stopSession', 'getSession', 'watchSession'],
+/**
+ * Calls that a run of the test need not have made, or saw refused: they came to the test later, or need more than it
+ * has everywhere. They count only when the record of the run names them, by these ids.
+ */
+const ONLY_WHEN_NAMED = {
+  'T5/kora': { sign: 'T5/kora/sign' },
+  'T7/live-daemon': {
+    decodeEvent: 'T6/nodeapi/decodeEvent',
+    getSession: 'T7/GetSession',
+    releaseTickets: 'T6/nodeapi/releaseTickets',
+    startSession: 'T7/StartSession',
+    stopSession: 'T7/StopSession',
+    watchSession: 'T7/WatchSession',
+  },
 };
+/**
+ * The parsers of single events: a test chain hands each event of the real program to its own one. A run before that did
+ * not call them, and a few transactions of devnet do not hold every event.
+ */
+const OWN_PARSER = /^parse(?!Distributor|Dvpn)\w+Event$/;
+const OWN_PARSERS_RUN = 'T3/own-parsers';
+/** Real servers that run on a chain of their own, by the id of their test, and how a run says that one was there. */
+const REAL_SERVERS = { 'T5/kora': /real Kora/ };
 /** A test that goes through a whole area by a table, and fails when it leaves a name out. The compiler cannot see that. */
 const WHOLE_AREAS = [
   [/^dvpn\/filters /, 'T2/%s/filters'],
+  [/^dvpn\/filters /, 'T5/live-filters'],
   [/^(?:distributor|dvpn) parse\w+Event$/, 'T2/%s/events'],
   [/^daemon Daemon\.(?:client|daemon|node|provider)\./, 'T7/every-call'],
 ];
+/** A run of these tests counts only when its record says that it went through as many names as the area has now. */
+const COUNTED = { 'T5/live-filters': /\b(\d+) filters\b/ };
 /** One line for each method: a break of one line says nothing about the next, so it has to name its method. */
 const ONE_LINE_EACH = /^src\/sdk\/(?:admin|operator|user)\.ts$/;
 /** The methods of the user that are more than one line. */
@@ -89,7 +111,22 @@ export function isGoodRun({ case: id = '', network = '', result = '', run = '' }
   if (/\b(?:failed|cancelled|refused by|not run)\b/i.test(result)) return false;
   const [, passed, all] = /(\d+) of (\d+)/.exec(result) ?? [];
   if (/^\d+ of \d+/.test(result) && passed !== all) return false;
+  // The record may also name parts of that test, but no other one: its result would count for both.
+  const isServer = ([server, says]) =>
+    says.test(result) && id.split(', ').every((one) => one === server || one.startsWith(`${server}/`));
+  if (Object.entries(REAL_SERVERS).some(isServer)) return true;
   return /devnet/.test(`${network} ${run}`) || (/^T3\//.test(id) && /real program/.test(result));
+}
+
+/** Whether the run made this call, as far as its record has to say so. */
+export function hasCalled(run, title, method) {
+  const id = OWN_PARSER.test(method) ? OWN_PARSERS_RUN : ONLY_WHEN_NAMED[title]?.[method];
+  return id === undefined || run.case.split(', ').includes(id);
+}
+
+/** Whether the run went through all names of an area that has `size` of them now. */
+export function hasCounted(run, title, size) {
+  return !(title in COUNTED) || Number(COUNTED[title].exec(run.result)?.[1]) === size;
 }
 
 /** Whether the case of a run is about a test with this title. */
@@ -452,8 +489,9 @@ function build() {
     if (keysOfBuilder.has(`${files[0]} ${name}`))
       for (const [other, one] of found) if (one.files.slice(1).includes(files[0])) keys.push(other);
     const isIn = ({ calls }) => keys.some((one) => calls.has(one));
-    const whole = WHOLE_AREAS.find(([names]) => names.test(`${area} ${name}`))?.[1];
-    const mine = blocks.filter((block) => isIn(block) || block.title === whole);
+    const whole = WHOLE_AREAS.filter(([names]) => names.test(`${area} ${name}`)).map(([, title]) => title);
+    const mine = blocks.filter((block) => isIn(block) || whole.includes(block.title));
+    const size = [...found.values()].filter((one) => one.area === area).length;
     const method = name.split('.').at(-1);
     const isReal = (run) =>
       isListed(run, files) &&
@@ -466,7 +504,8 @@ function build() {
             keys.some((one) => direct.has(one))) &&
           // An instruction that a run lists did land; the test that sent it may have another title, such as the sweep.
           (covers(run, title) || (run.instructions && instructionOf(files) && file.startsWith('tests/live/'))) &&
-          !(NOT_PROVEN[title] ?? []).includes(method),
+          hasCounted(run, title, size) &&
+          hasCalled(run, title, method),
       );
     const proof = {
       blocks: mine,
@@ -631,6 +670,28 @@ function selftest() {
     'a run of 2 of 3 is not good': !isGoodRun({ ...run, result: '2 of 3' }) && isGoodRun(run),
     'a run that failed is not good': !isGoodRun({ ...run, result: 'counts as failed' }),
     'a local run without the program is not real': !isGoodRun({ case: 'T6/a', result: '3 of 3', run: 'local Linux' }),
+    'a real server on a local chain counts by its id, and no other test there does':
+      isGoodRun({ case: 'T5/kora', result: '5 of 5 with a real Kora', run: 'local chain' }) &&
+      isGoodRun({ case: 'T5/kora, T5/kora/sign', result: '6 of 6 with a real Kora', run: 'local chain' }) &&
+      !isGoodRun({ case: 'T5/kora, T5/other', result: '6 of 6 with a real Kora', run: 'local chain' }) &&
+      !isGoodRun({ case: 'T5/kora', result: '4 of 5 with a real Kora', run: 'local chain' }) &&
+      !isGoodRun({ case: 'T5/kora', result: '5 of 5', run: 'local chain' }) &&
+      !isGoodRun({ case: 'T5/other', result: '5 of 5 with a real Kora', run: 'local chain' }),
+    'the parser of one event counts only when the record names those parsers':
+      !hasCalled({ case: 'T3/dvpn' }, 'T3/dvpn/grants', 'parseGrantOpenedEvent') &&
+      !hasCalled({ case: 'T5/live-events' }, 'T5/live-events', 'parseGrantOpenedEvent') &&
+      hasCalled({ case: 'T3/dvpn, T3/own-parsers' }, 'T3/dvpn/grants', 'parseGrantOpenedEvent') &&
+      hasCalled({ case: 'T3/dvpn' }, 'T3/dvpn/grants', 'parseDvpnEvent'),
+    'a call that a run may have left out counts only when its record names it':
+      !hasCalled({ case: 'T7/live-daemon' }, 'T7/live-daemon', 'startSession') &&
+      !hasCalled({ case: 'T7/StopSession, T7/live-daemon' }, 'T7/live-daemon', 'startSession') &&
+      hasCalled({ case: 'T7/StartSession, T7/live-daemon' }, 'T7/live-daemon', 'startSession') &&
+      hasCalled({ case: 'T7/live-daemon' }, 'T7/live-daemon', 'getVersion'),
+    'a run over all filters counts only when it went through as many as there are':
+      hasCounted({ result: '12 of 12: 138 filters in 149 searches' }, 'T5/live-filters', 138) &&
+      !hasCounted({ result: '12 of 12: 137 filters in 148 searches' }, 'T5/live-filters', 138) &&
+      !hasCounted({ result: '12 of 12' }, 'T5/live-filters', 138) &&
+      hasCounted({ result: '12 of 12' }, 'T5/live-reads', 138),
     'a run is about its own tests only': covers(run, 'T5/a') && covers(run, 'T5/a/b') && !covers(run, 'T5/ab'),
     'a red proof of its file and test counts': isRedFor(red, mine),
     'a red proof of another file does not': !isRedFor({ ...red, file: 'src/b.ts' }, mine),

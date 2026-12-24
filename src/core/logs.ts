@@ -1,7 +1,7 @@
 import { getBase64Encoder } from '@solana/kit';
 import type { Address, LogsNotificationsApi, ReadonlyUint8Array, RpcSubscriptions, Signature } from '@solana/kit';
 
-import { checkNames } from '../validate/validate.js';
+import { checkAddress, checkNames } from '../validate/validate.js';
 import { subscribe } from './watch.js';
 
 const NAMES: Readonly<Record<keyof StreamOptions, true>> = { commitment: true, signal: true };
@@ -72,6 +72,7 @@ export async function* streamEvents<TValue>(
   options: StreamOptions = {},
 ): AsyncGenerator<Event<TValue>, void> {
   checkNames(options, NAMES);
+  checkAddress('programId', programId);
   const { commitment = 'confirmed', signal } = options;
   const pending = rpcSubscriptions.logsNotifications({ mentions: [programId] }, { commitment });
   for await (const { context, value } of subscribe(pending, `watching the events of ${programId}`, signal)) {

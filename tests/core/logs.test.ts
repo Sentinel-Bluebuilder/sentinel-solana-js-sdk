@@ -293,4 +293,17 @@ describe('the options of watch and streamEvents', () => {
       streamEvents(rpcSubscriptions, {} as Parameters<typeof streamEvents>[1], options).next(),
     ).rejects.toThrow('signl is not known');
   });
+
+  it.each([undefined, '', 'no address'])(
+    'a program with the address %o is refused, or nothing would come',
+    async (id) => {
+      const server = serve();
+      const programId = id as Address;
+      const refused = 'programId is not an address';
+      const type = {} as Parameters<typeof watch>[1]['type'];
+      await expect(watch(await server.connect(), { address: SYSTEM, programId, type }).next()).rejects.toThrow(refused);
+      await expect(streamEvents(await server.connect(), { parse, programId }).next()).rejects.toThrow(refused);
+      expect(server.requests).toHaveLength(0);
+    },
+  );
 });

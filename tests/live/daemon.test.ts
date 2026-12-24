@@ -8,7 +8,13 @@ import type { Address } from '@solana/kit';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { newNodeTransport } from '../../src/api/node-transport.js';
-import { decodeTicket, encodeSignedTicketRequest, signTicketRequest, TICKET_VERSION } from '../../src/auth/ticket.js';
+import {
+  decodeTicket,
+  encodeSignedTicketRequest,
+  hashTicket,
+  signTicketRequest,
+  TICKET_VERSION,
+} from '../../src/auth/ticket.js';
 import { Code, type Session } from '../../src/daemon/daemon.js';
 import * as dvpn from '../../src/generated/dvpn/index.js';
 import { session, voucher } from '../../src/index.js';
@@ -192,7 +198,15 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     const { positions } = await node.listPositions({});
     expect(positions).toContainEqual(expect.objectContaining({ address: channel, escrow: 2n * block, owner }));
 
+    // The node tells the client why, by an event that was asked for before.
+    const stream = await api.getSessionEvents(opened.sessionId, { signal: AbortSignal.timeout(60_000) });
     await node.closeNodeSession({ id: opened.sessionId });
+    const told: (nodeapi.NodeEvent | undefined)[] = [];
+    for await (const event of nodeapi.decodeEvents(stream)) {
+      told.push(nodeapi.decodeEvent(event));
+      if (told.at(-1)?.name === nodeapi.EVENT_CLOSED) break;
+    }
+    expect(told.at(-1)).toEqual({ data: { reason: nodeapi.REASON_OPERATOR }, name: nodeapi.EVENT_CLOSED });
     expect((await api.getSession(opened.sessionId)).status).not.toBe('active');
     const { signatures } = await node.redeemNow({});
     process.stdout.write(`redeemed by the node: ${signatures.join(' ')}\n`);
@@ -262,6 +276,14 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     const peer = nodeapi.decodeValue(nodeapi.wireGuardPeerResponseSchema, opened.peer.payload);
     expect(peer.addresses.length).toBeGreaterThan(0);
     await node.closeSession(opened.sessionId);
+
+    // A ticket that is given back opens no session any more. Asked again, the node gives the same answer.
+    const hash = Buffer.from(await hashTicket(decodeTicket(ticket).ticket)).toString('hex');
+    const first = await node.releaseTickets(lease, { tickets: [hash] });
+    expect(first.tickets).toEqual([{ consumedBytes: expect.any(BigInt) as bigint, ticket: hash }]);
+    expect(await node.releaseTickets(lease, { tickets: [hash] })).toEqual(first);
+    const again = node.openSession({ credential: { ticket, type: 'ticket' }, peer: wireGuardPeer() });
+    await expect(again).rejects.toBeInstanceOf(nodeapi.ApiError);
 
     await provider.removeRosterNodes({ nodes: [nodeAddress], plan });
     expect((await provider.listRosterNodes({})).nodes).toEqual([]);

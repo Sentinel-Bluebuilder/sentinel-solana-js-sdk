@@ -4,9 +4,12 @@ import { beforeEach, expect, it } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
 import * as dvpn from '../../src/generated/dvpn/index.js';
+import { newAdmin } from '../../src/sdk/admin.js';
+import { newOperator } from '../../src/sdk/operator.js';
+import { newUser } from '../../src/sdk/user.js';
 import { ProgramError } from '../../src/tx/program-error.js';
 import { describeChain, type Chain } from '../support/chain.js';
-import { idOf, Market } from '../support/market.js';
+import { AT, idOf, Market, NODE } from '../support/market.js';
 import { transferTokens } from '../support/token.js';
 
 const TOKEN_ACCOUNT_BYTES = 170n;
@@ -47,6 +50,30 @@ describeChain('T3/receiver-without-token-account', () => {
     await chain.newSender().send(signer, await pay(to));
     expect(chain.balanceOf(token)).toBe(1_400n);
     expect(chain.lamportsOf(token)).toBe(rent);
+  });
+});
+
+describeChain('T3/one-part-alone', () => {
+  it('newAdmin, newOperator and newUser each make what the program takes', async () => {
+    const { client } = chain;
+    const { address: owner, signer } = market.operator;
+
+    const { signer: authority } = chain.authority;
+    const paused = await newAdmin(client).setPausedMask({ authority, pausedMask: 1 });
+    expect((await market.send(paused, chain.authority)).events).toMatchObject([{ name: 'PausedMaskSet' }]);
+    const running = await newAdmin(client).setPausedMask({ authority, pausedMask: 0 });
+    await market.send(running, chain.authority);
+
+    const [node] = await dvpn.findNodePda({ nodeId: idOf(9), owner }, AT);
+    const opened = await newOperator(client).openNode({ ...NODE, nodeId: idOf(9), owner, signer });
+    expect((await market.send(opened, market.operator)).events).toMatchObject([{ data: { node }, name: 'NodeOpened' }]);
+
+    const { user } = market;
+    const rights = { allowance: 0n, expiresAt: 0n, permissions: dvpn.PERM_LIST_NODE, target: node };
+    const granted = await newUser(client).openGrant({ ...rights, grantee: owner, granter: user.signer });
+    expect((await market.send(granted, user)).events).toMatchObject([
+      { data: { grantee: owner, granter: user.address }, name: 'GrantOpened' },
+    ]);
   });
 });
 

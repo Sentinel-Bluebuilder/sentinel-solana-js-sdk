@@ -8,12 +8,21 @@ import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
 import {
+  appendTransactionMessageInstructions,
+  assertIsFullySignedTransaction,
+  compileTransaction,
   createKeyPairSignerFromPrivateKeyBytes,
+  createTransactionMessage,
   generateKeyPairSigner,
   getAddressEncoder,
   getBase58Decoder,
   lamports,
+  partiallySignTransaction,
+  pipe,
+  setTransactionMessageFeePayer,
+  setTransactionMessageLifetimeUsingBlockhash,
   type Address,
+  type Instruction,
   type KeyPairSigner,
 } from '@solana/kit';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -185,6 +194,35 @@ describe.skipIf(IMAGE === undefined)('T5/kora', { timeout: 120_000 }, () => {
     const config = { encoding: 'base64', maxSupportedTransactionVersion: 1 } as const;
     const landed = await client.rpc.getTransaction(signature, config as never).send();
     expect(Number((landed as { version: bigint | number } | null)?.version)).toBe(version);
+  });
+
+  it('T5/kora/sign: signs as the payer what the user has signed, changes no byte of it, and sends nothing', async () => {
+    const kora = newKora();
+    const { value: lifetime } = await client.rpc.getLatestBlockhash().send();
+    const compiled = (instructions: readonly Instruction[]): ReturnType<typeof compileTransaction> =>
+      compileTransaction(
+        pipe(
+          createTransactionMessage({ version: 0 }),
+          (message) => setTransactionMessageFeePayer(server.address, message),
+          (message) => setTransactionMessageLifetimeUsingBlockhash(lifetime, message),
+          (message) => appendTransactionMessageInstructions(instructions, message),
+        ),
+      );
+    const transfer = await kora.feeTransfer(user.address);
+    if (transfer === undefined) throw new Error('this server is not free');
+    const { instructions } = await transfer.quote(compiled(transfer.instructions));
+    const before = await tokensOf(user.address);
+    const mine = await partiallySignTransaction([user.keyPair], compiled(instructions));
+    expect(mine.signatures[server.address]).toBeNull();
+
+    const signed = await kora.sign(mine);
+    assertIsFullySignedTransaction(signed);
+    expect(signed.messageBytes).toEqual(mine.messageBytes);
+    expect(signed.signatures[user.address]).toEqual(mine.signatures[user.address]);
+    const signature = Uint8Array.from(signed.signatures[server.address] ?? []);
+    const message = Uint8Array.from(signed.messageBytes);
+    expect(await crypto.subtle.verify('Ed25519', server.keyPair.publicKey, signature, message)).toBe(true);
+    expect(await tokensOf(user.address)).toBe(before);
   });
 
   it('pays nothing when the server asks for more than the user allows', async () => {
