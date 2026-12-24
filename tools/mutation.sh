@@ -6,10 +6,10 @@
 set -euo pipefail
 
 STRYKER=10.2.0
-LIMIT_MS=20000
 name=${1:?name of your copy}; file=${2:?source file}; shift 2
 [ $# -gt 0 ] || { echo 'no test files' >&2; exit 2; }
 source_dir=$(cd "$(dirname "$0")/.." && pwd)
+[ -f "$source_dir/$file" ] || { echo "no such source: $file" >&2; exit 2; }
 . "$source_dir/tools/may-run.sh"
 may_run "$name-mutation" || exit 3
 export PATH="${SJS_NODE:-$HOME/sjs-spike/node/bin}:$PATH"
@@ -28,26 +28,7 @@ if [ "$(cat node_modules/.lock-hash 2>/dev/null || true)" != "$lock" ]; then
   echo "$lock" > node_modules/.lock-hash
 fi
 
-# Only these tests: a change is counted for the tests that are named here.
-printf "import { defineConfig } from 'vitest/config';\nexport default defineConfig({ test: { include: '%s'.split(' '), testTimeout: 10_000 } });\n" \
-  "$*" > vitest.mutation.config.ts
-cat > stryker.config.json <<EOF
-{
-  "allowEmpty": false,
-  "checkers": [],
-  "concurrency": 1,
-  "coverageAnalysis": "perTest",
-  "ignoreStatic": false,
-  "jsonReporter": { "fileName": "reports/mutation.json" },
-  "mutate": ["$file"],
-  "packageManager": "npm",
-  "plugins": ["@stryker-mutator/vitest-runner"],
-  "reporters": ["json"],
-  "testRunner": "vitest",
-  "timeoutMS": $LIMIT_MS,
-  "vitest": { "configFile": "vitest.mutation.config.ts", "related": false }
-}
-EOF
+node tools/mutation-config.mjs 1 "$file" "$@"
 rm -rf reports
 npx --no-install stryker run stryker.config.json
 out="$source_dir/.work/mutation/$(echo "$file" | tr / - | sed 's/\.ts$//')"

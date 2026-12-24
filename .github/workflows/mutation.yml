@@ -1,0 +1,88 @@
+# Mutation testing: one job for each source file that has tests here. Every job changes the file in many small ways, one at
+# a time, and counts the changes that no test notices. Runs only in the public test repository, by hand.
+name: mutation
+
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: One folder of src, or empty for all
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation
+  cancel-in-progress: true
+
+env:
+  # No package that is younger than this is installed, so that every run gets the same ones.
+  NEWEST: 2026-12-20
+  STRYKER: 10.2.0
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - id: list
+        env:
+          FOLDER: ${{ inputs.folder }}
+        run: |
+          set -euo pipefail
+          matrix=$(node tools/mutation-list.mjs "$FOLDER")
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  file:
+    needs: list
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      # Others use the same account.
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.list.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the tool, which is no dependency of the package
+        run: >
+          npm install --no-save --ignore-scripts --no-audit --no-fund --before="$NEWEST"
+          "@stryker-mutator/core@$STRYKER" "@stryker-mutator/vitest-runner@$STRYKER"
+      - name: Change the file and run its tests
+        env:
+          SOURCE: ${{ matrix.source }}
+          TESTS: ${{ matrix.tests }}
+        run: |
+          set -euo pipefail
+          read -ra tests <<< "$TESTS"
+          node tools/mutation-config.mjs 4 "$SOURCE" "${tests[@]}"
+          npx --no-install stryker run stryker.config.json
+      - run: node tools/mutation-report.mjs reports/mutation.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-${{ matrix.name }}
+          path: reports/mutation.json
+          if-no-files-found: ignore
+          retention-days: 7

@@ -18,13 +18,18 @@ function isSame({ location: { end, start }, mutatorName, replacement }, lines) {
 }
 
 const { files } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+if (Object.keys(files).length === 0) console.log('nothing was changed: the report names no file');
 for (const [file, { mutants, source }] of Object.entries(files)) {
   const lines = source.split(/\r?\n/);
   const same = mutants.filter((one) => one.status === 'Survived' && isSame(one, lines));
   const count = (...states) => mutants.filter((one) => states.includes(one.status) && !same.includes(one)).length;
   const seen = count('Killed', 'Timeout');
   const all = seen + count('Survived', 'NoCoverage');
-  const score = all === 0 ? 0 : (seen / all) * PERCENT;
+  if (all === 0) {
+    console.log(`${file}: nothing in it can be changed`);
+    continue;
+  }
+  const score = (seen / all) * PERCENT;
   const notRun = count('CompileError', 'RuntimeError', 'Ignored', 'Pending');
   console.log(
     `${file}: ${score.toFixed(1)} % (${seen} of ${all} changes noticed, ${same.length} change nothing, ${notRun} could not run), goal ${GOAL} %`,
