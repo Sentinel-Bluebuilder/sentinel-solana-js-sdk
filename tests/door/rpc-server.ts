@@ -64,7 +64,7 @@ export async function rpcServer(
   };
 }
 
-/** An address of this machine where nothing listens. */
+/** An address of this computer where nothing listens. */
 export async function refusedUrl(): Promise<string> {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

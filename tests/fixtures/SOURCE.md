@@ -27,7 +27,7 @@ gets the new slot, size and hash.
 ## distributor.so
 
 `distributor.so` is the Sentinel distributor program. It is not on devnet, so it was built from its public source, twice
-on two machines. Both files are equal in all bytes.
+on two computers. Both files are equal in all bytes.
 
 | What       | Value                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------- |
@@ -40,7 +40,7 @@ on two machines. Both files are equal in all bytes.
 Get it again, with the Solana 4.3.2 tools for Linux:
 
 ```sh
-git clone https://github.com/sentinel-official/sentinel-solana && cd sentinel-solana/sentinel-programs
+git clone https://github.com/sentinel-official/sentinel-solana upstream && cd upstream/sentinel-programs
 git checkout 26de52407c5b722cfecad1772dcbeefd984ef6d0
 cargo build-sbf --manifest-path programs/distributor/Cargo.toml -- --locked
 sha256sum target/deploy/distributor.so

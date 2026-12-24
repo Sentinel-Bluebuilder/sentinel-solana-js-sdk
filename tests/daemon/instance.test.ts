@@ -59,7 +59,7 @@ describe('T1/go/daemon/instance/instance/TestStateRoot', () => {
       '/Library/Application Support/sentinel-dvpn',
       '/Library/Application Support/sentinel-dvpn/c0/daemon.sock',
     ],
-    ['win32', 'D:\\Data', 'D:\\Data\\sentinel-dvpn', '\\\\.\\pipe\\ProtectedPrefix\\Administrators\\sentinel-dvpn\\c0'],
+    ['win32', 'data', 'data\\sentinel-dvpn', '\\\\.\\pipe\\ProtectedPrefix\\Administrators\\sentinel-dvpn\\c0'],
     ['win32', '', 'C:\\ProgramData\\sentinel-dvpn', '\\\\.\\pipe\\ProtectedPrefix\\Administrators\\sentinel-dvpn\\c0'],
   ] as const)('%s with %j', (platform, programData, root, endpoint) => {
     vi.stubEnv('ProgramData', programData);

@@ -75,7 +75,7 @@ export const TICKET_USED_UP = {
   message: 'the data of this ticket is used up',
 } as const;
 
-/** These travel as `invalid_ticket`, because older clients refuse a code that they do not know. */
+/** These travel as `invalid_ticket`, because a client may refuse a code that it does not know. */
 const FINER_TICKET_CODES = ['provider_unreachable', 'ticket_request_stale'] as const;
 
 /** A node or a provider refused. Decide on `code`; the message is for people. */

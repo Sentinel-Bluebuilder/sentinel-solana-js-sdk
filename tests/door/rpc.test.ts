@@ -20,9 +20,10 @@ const failure = (promise: Promise<unknown>): Promise<unknown> =>
     (error: unknown) => error,
   );
 
+const QUERY = 'SECRETQUERY';
 /** Puts a secret in every place of an address that can hold one. */
 const decorate = (base: string): string =>
-  `${base.replace('://', '://SECRETUSER:SECRETPASS@')}/SECRETPATH/v1?api-key=SECRETQUERY&b=SECRET%20TWO`;
+  `${base.replace('://', '://SECRETUSER:SECRETPASS@')}/SECRETPATH/v1?api-key=${QUERY}&b=SECRET%20TWO`;
 
 const localnet = (url: string): RpcConfig => ({ ...defaultRpcConfig('localnet'), url });
 
@@ -45,7 +46,7 @@ describe('T1/go/cli/rpc/TestDefaultRPCConfig', () => {
     }).not.toThrow();
   });
 
-  it('has no address for mainnet, on purpose (D11)', () => {
+  it('has no address for mainnet, on purpose', () => {
     expect(() => defaultRpcConfig('mainnet')).toThrow(InvalidConfigError);
     const urls = { url: 'https://rpc.example.org', wsUrl: 'wss://rpc.example.org' };
     expect(defaultRpcConfig('mainnet', urls)).toMatchObject(urls);

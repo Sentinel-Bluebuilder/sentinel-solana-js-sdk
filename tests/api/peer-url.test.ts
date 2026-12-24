@@ -24,7 +24,7 @@ describe('T1/go/api/peer_url/TestParsePeerURL', () => {
     ['empty', '', 'syntax'],
     ['missing scheme', 'node.example:443', 'syntax'],
     ['scheme', 'http://node.example', 'scheme'],
-    ['user info', 'https://user@node.example', 'user info'],
+    ['user info', 'https://user:@node.example', 'user info'],
     ['query', 'https://node.example/?x=1', 'query'],
     ['empty query', 'https://node.example?', 'query'],
     ['fragment', 'https://node.example#f', 'fragment'],

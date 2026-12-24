@@ -16,7 +16,7 @@ import transactions from '../../vectors/transactions-v1.json' with { type: 'json
 import { setUp } from '../support/sender.js';
 
 const V1_LIMIT = 4_096;
-// Go keeps accounts with equal rights in the given order, Kit sorts them by address (D21).
+// Go keeps accounts with equal rights in the given order, Kit sorts them by address.
 const OTHER_ORDER = 'priority fee above 2^53';
 const hex = (text: string): Uint8Array => new Uint8Array(getBase16Encoder().encode(text));
 

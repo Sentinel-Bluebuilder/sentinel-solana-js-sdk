@@ -1,0 +1,52 @@
+# T8/bundle-webpack without a browser: builds the page with and without the minifier, and says which bundle does not parse.
+# Runs only in the public test repository, by hand. The versions are those of environments.yml.
+name: webpack
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webpack
+  cancel-in-progress: true
+
+env:
+  # No package that is younger than this is installed, so that every run gets the same ones.
+  NEWEST: 2026-12-20
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Install the package and webpack in an app of its own
+        run: |
+          set -euo pipefail
+          cp -R tests/environments app
+          npm pack --ignore-scripts --pack-destination app
+          mv app/sentinel-solana-js-sdk-*.tgz app/package.tgz
+          cd app
+          echo '{ "private": true, "type": "module" }' > package.json
+          npm install --ignore-scripts --no-audit --no-fund --before="$NEWEST" ./package.tgz \
+            webpack@5.114.1 webpack-cli@7.3.3
+          npm ls webpack terser terser-webpack-plugin
+      - run: npx --no-install webpack
+        working-directory: app
+      - run: npx --no-install webpack --no-optimization-minimize --output-path dist-webpack-plain
+        working-directory: app
+      - run: node parse.mjs dist-webpack-plain/main.js dist-webpack/main.js
+        working-directory: app

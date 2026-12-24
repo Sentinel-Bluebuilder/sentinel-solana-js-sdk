@@ -120,7 +120,7 @@ describe('T7/errors', () => {
     nobody.close();
   });
 
-  it('a call that the older daemon does not know is an error with a code', async () => {
+  it('a call that the daemon does not know is an error with a code', async () => {
     await expect(daemon.client.listTickets({})).rejects.toMatchObject({ code: Code.Unimplemented });
   });
 

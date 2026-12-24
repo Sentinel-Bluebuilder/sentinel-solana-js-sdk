@@ -26,7 +26,7 @@ const (
 
 type fields map[string]any
 
-// stream gives the same values for the same seed on every machine.
+// stream gives the same values for the same seed everywhere.
 type stream struct {
 	buffer  []byte
 	counter uint64

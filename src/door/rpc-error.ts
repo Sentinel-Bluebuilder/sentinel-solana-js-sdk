@@ -29,7 +29,7 @@ export class RpcError extends Error {
 /** No usable answer: the server may have done what was asked, unless `neverConnected` is true. */
 export class RpcLostError extends Error {
   override readonly name = 'RpcLostError';
-  /** No connection was made, so no byte of the request left this machine. A browser never says so. */
+  /** No connection was made, so no byte of the request left this computer. A browser never says so. */
   readonly neverConnected: boolean;
   readonly status: number | undefined;
   /** The time for one request was up. */
