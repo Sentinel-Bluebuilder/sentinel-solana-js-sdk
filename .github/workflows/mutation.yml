@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       # Others use the same account.
-      max-parallel: 4
+      max-parallel: 2
       matrix: ${{ fromJSON(needs.list.outputs.matrix) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90

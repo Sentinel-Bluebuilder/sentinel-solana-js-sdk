@@ -299,7 +299,8 @@ describe('T9/fuzz-api-error', () => {
         expect(error).toMatchObject({ detail: said.error.message, httpStatus: status });
         if (error.code !== said.error.code) expect(said.error.code).toBe('invalid_ticket');
       }),
-      { numRuns: 2_000 },
+      // Twice as many as the good cases below need on average.
+      { numRuns: 4_000 },
     );
     expect(read).toBeGreaterThan(100);
   });

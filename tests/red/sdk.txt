@@ -29,7 +29,7 @@ the batch accounts are missing|src/sdk/build.ts|s/remainingAccounts\(subjects\)\
 the rent goes to the signer|src/sdk/build.ts|s/rentPayer \?\? signer/signer ?? rentPayer/|tests/sdk/sdk.test.ts
 the vault is missing|src/sdk/build.ts|s/vault: await client\.vaultAddress\(\)/vault: mint/|tests/sdk/sdk.test.ts
 a missing token account passes with credit|src/sdk/check.ts|s/if \(wallet === undefined\) throw[^\n]*/if (wallet === undefined) return;/|tests/sdk/sdk.test.ts
-a weak voucher key passes|src/sdk/check.ts|s/ \x7c\x7c WEAK_KEYS\.has\([^\n]*\{/) {/|tests/sdk/sdk.test.ts
+a weak voucher key passes|src/sdk/check.ts|s/ \x7c\x7c isSmallOrder\([^\n]*\{/) {/|tests/sdk/sdk.test.ts
 the sign bit hides a weak key|src/sdk/check.ts|s/WITHOUT_SIGN = 0x7f/WITHOUT_SIGN = 0xff/|tests/sdk/sdk.test.ts
 an address without a key passes|src/sdk/check.ts|s/isOffCurveAddress\(key\) \x7c\x7c //|tests/sdk/sdk.test.ts
 the owner may take a free plan|src/sdk/check.ts|s/owner: isFree \? providerOwner : owner/owner/|tests/sdk/sdk.test.ts

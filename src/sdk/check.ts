@@ -1,7 +1,6 @@
 import {
   getAddressDecoder,
   getAddressEncoder,
-  getBase16Decoder,
   getI64Decoder,
   getU32Decoder,
   getU64Decoder,
@@ -9,6 +8,7 @@ import {
 } from '@solana/kit';
 import type { Address, ReadonlyUint8Array, TransactionSigner } from '@solana/kit';
 
+import { isSmallOrder } from '../auth/ed25519.js';
 import type { AccountInfo, FetchOptions, Keyed } from '../core/fetch.js';
 import * as dvpn from '../generated/dvpn/index.js';
 import { MintMismatchError, type Client, type FindGrantQuery } from '../program/client.js';
@@ -24,19 +24,6 @@ const CLOCK = 'SysvarC1ock11111111111111111111111111111111' as Address;
 const CLOCK_TIME_OFFSET = 32;
 // eslint-disable-next-line sentinel/no-address -- the same on every network
 const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' as Address;
-
-// The points of small order, without the bit for the sign: everybody can sign for them.
-const LAST_BYTE = 31;
-const WITHOUT_SIGN = 0x7f;
-const WEAK_KEYS: ReadonlySet<string> = new Set([
-  '0000000000000000000000000000000000000000000000000000000000000000',
-  '0100000000000000000000000000000000000000000000000000000000000000',
-  '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05',
-  'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a',
-  'ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f',
-  'edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f',
-  'eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f',
-]);
 
 // How a token account is laid out.
 const TOKEN_AMOUNT_OFFSET = 64;
@@ -317,9 +304,7 @@ function checkTerms(terms: ChannelTerms, { channelPricePerHour }: dvpn.Node): dv
 
 /** The program refuses these keys too, but only after the fee is paid. */
 function checkVoucherKey(key: Address): void {
-  const bytes = Uint8Array.from(getAddressEncoder().encode(key));
-  bytes[LAST_BYTE] = (bytes[LAST_BYTE] ?? 0) & WITHOUT_SIGN;
-  if (isOffCurveAddress(key) || WEAK_KEYS.has(getBase16Decoder().decode(bytes))) {
+  if (isOffCurveAddress(key) || isSmallOrder(getAddressEncoder().encode(key))) {
     throw new CheckError('voucherKeyWeak', 'the key for the vouchers is no usable public key');
   }
 }

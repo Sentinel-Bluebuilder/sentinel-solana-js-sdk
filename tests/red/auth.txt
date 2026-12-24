@@ -1,6 +1,7 @@
 signature length not checked|src/auth/ed25519.ts|s/if \(signature.length !== SIGNATURE_BYTES\) return false;/if (signature.length !== SIGNATURE_BYTES) return true;/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 every signature is good|src/auth/ed25519.ts|s/return crypto.subtle.verify\([^;]*;/return key.type === "public";/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
-small-order signers refused, as Kit does|src/auth/ed25519.ts|s/return crypto.subtle.verify\(/if (signer.startsWith("4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJ")) return false; return crypto.subtle.verify(/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+a signer for whom everybody can sign is taken|src/auth/ed25519.ts|s/isSmallOrder\(getAddressEncoder\(\)\.encode\(signer\)\) \x7c\x7c //|tests/auth/auth.test.ts
+a signature with a point of small order is taken|src/auth/ed25519.ts|s/ \x7c\x7c isSmallOrder\(signature\.slice\(0, POINT_BYTES\)\)//|tests/auth/auth.test.ts
 a missing signature is not noticed|src/auth/ed25519.ts|s/if \(signature === undefined\)[^;]*;//|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 wrong API request domain|src/auth/auth.ts|s/(DOMAIN_API_REQUEST = domain\(\s*.)./${1}f/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 wrong node metadata domain|src/auth/auth.ts|s/(DOMAIN_NODE_METADATA = domain\(\s*.)./${1}f/|tests/auth/auth.test.ts tests/generated/vectors.test.ts

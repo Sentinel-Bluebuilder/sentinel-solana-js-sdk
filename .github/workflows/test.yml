@@ -13,10 +13,11 @@ concurrency:
   group: test
   cancel-in-progress: true
 
+# Few jobs with much in each: others use the same account.
 jobs:
-  check:
+  linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,30 +29,41 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run check-generate
       - run: npm run typecheck
+        if: ${{ !cancelled() }}
       - run: npm run fmt-check
+        if: ${{ !cancelled() }}
       - run: npm run lint
+        if: ${{ !cancelled() }}
       - run: npm run lint-selftest
+        if: ${{ !cancelled() }}
+      - run: npm test
+        if: ${{ !cancelled() }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !cancelled() }}
+        with:
+          node-version: 24
+      - run: npm test
+        if: ${{ !cancelled() }}
 
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        node: [22, 24]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ matrix.node }}
+          node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
-
-  # One job for both versions: GitHub has few of these computers, and a job that gets none fails the run.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !cancelled() }}
+        with:
+          node-version: 24
+      - run: npm test
+        if: ${{ !cancelled() }}
   macos:
     runs-on: macos-latest
     timeout-minutes: 15

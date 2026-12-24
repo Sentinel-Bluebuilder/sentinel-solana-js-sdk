@@ -50,7 +50,7 @@ it('T6/nodeapi/failing-step-named', { timeout: 30_000 }, async () => {
   expect(errors).toEqual({
     resolve: 'fetching node metadata from https://node.example:443: resolving "node.example": no such host',
     reach: 'fetching node metadata from https://192.0.2.1:443: connect ECONNREFUSED 192.0.2.1:443',
-    check: 'verifying node metadata: invalid signature',
+    check: 'verifying node metadata: verifying metadata signature: invalid signature',
     pay: expect.stringMatching(/^open_channel: simulation failed: /) as string,
   });
   expect(fake.sent).toEqual([]);

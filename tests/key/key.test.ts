@@ -49,6 +49,11 @@ describe('T1/go/key/key/TestCreate_RefusesExisting', () => {
   });
 });
 
+// Windows has no such bits, and Node says 0o666 there for every file.
+const modeWanted = (mode: number): number | undefined => (process.platform === 'win32' ? undefined : mode);
+const modeOf = async (file: string): Promise<number | undefined> =>
+  modeWanted((await stat(file)).mode & PERMISSION_BITS);
+
 describe('T1/go/key/key/TestSave', () => {
   it('writes what solana-keygen reads, for the owner only', async () => {
     const signer = await newSigner();
@@ -56,8 +61,8 @@ describe('T1/go/key/key/TestSave', () => {
     await key.save(nested, signer);
 
     expect((await key.load(nested)).address).toBe(signer.address);
-    expect((await stat(nested)).mode & PERMISSION_BITS).toBe(0o600);
-    expect((await stat(join(directory, 'a'))).mode & PERMISSION_BITS).toBe(0o700);
+    expect(await modeOf(nested)).toBe(modeWanted(0o600));
+    expect(await modeOf(join(directory, 'a'))).toBe(modeWanted(0o700));
     const bytes = JSON.parse(await readFile(nested, 'utf8')) as number[];
     expect(bytes).toHaveLength(64);
     expect((await createKeyPairSignerFromBytes(Uint8Array.from(bytes))).address).toBe(signer.address);
@@ -69,7 +74,7 @@ describe('T1/go/key/key/TestSave', () => {
     await chmod(path, 0o644);
     await key.save(path, signer);
     expect((await key.load(path)).address).toBe(signer.address);
-    expect((await stat(path)).mode & PERMISSION_BITS).toBe(0o600);
+    expect(await modeOf(path)).toBe(modeWanted(0o600));
     expect(await readdir(directory)).toEqual(['key.json']);
   });
 

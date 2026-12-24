@@ -1,6 +1,13 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-import { generateKeyPairSigner, getUtf8Encoder, type KeyPairSigner } from '@solana/kit';
+import {
+  generateKeyPairSigner,
+  getAddressDecoder,
+  getAddressEncoder,
+  getUtf8Encoder,
+  type KeyPairSigner,
+} from '@solana/kit';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import * as auth from '../../src/auth/auth.js';
@@ -277,9 +284,42 @@ describe('T2/ed25519-strictness', () => {
 
   it.each(readVectors<Check>('signature-checks').map((check) => [check.name, check] as const))(
     '%s',
-    async (_, { message, signature, signer, valid }) => {
+    async (name, { message, signature, signer, valid }) => {
       const found = await verifyBytes(signer as KeyPairSigner['address'], fromHex(message), fromHex(signature));
-      expect(found).toBe(valid);
+      // Go takes this signer, for whom everybody can sign.
+      expect(found).toBe(valid && !name.startsWith('signer is the neutral point'));
     },
   );
+
+  describe('points of small order, for which the equation of a signature holds', () => {
+    const ORDER = 2n ** 252n + 27742317777372353535851937790883648493n;
+    const NEUTRAL = Uint8Array.from({ length: 32 }, (_, i) => (i === 0 ? 1 : 0));
+    const message = bytes('message');
+    const seed = '07'.repeat(32);
+
+    const sha512 = (...parts: Uint8Array[]): Uint8Array =>
+      parts.reduce((hash, part) => hash.update(part), createHash('sha512')).digest();
+    const numberOf = (little: Uint8Array): bigint => BigInt(`0x${toHex(Uint8Array.from(little).reverse())}`);
+    const bytesOf = (value: bigint): Uint8Array => fromHex((value % ORDER).toString(16).padStart(64, '0')).reverse();
+    /** The number behind the public key of the seed. */
+    const secretOf = (): bigint => {
+      const secret = sha512(fromHex(seed)).slice(0, 32);
+      secret[0] = (secret[0] ?? 0) & 0xf8;
+      secret[31] = ((secret[31] ?? 0) & 0x7f) | 0x40;
+      return numberOf(secret);
+    };
+
+    it('refuses the signer, although the signature has a usual point', async () => {
+      const usual = getAddressEncoder().encode((await signerOf(seed)).address);
+      const signature = Uint8Array.from([...usual, ...bytesOf(secretOf())]);
+      expect(await verifyBytes(getAddressDecoder().decode(NEUTRAL), message, signature)).toBe(false);
+    });
+
+    it('refuses the signature, although the signer is a usual one', async () => {
+      const { address } = await signerOf(seed);
+      const factor = numberOf(sha512(NEUTRAL, new Uint8Array(getAddressEncoder().encode(address)), message));
+      const signature = Uint8Array.from([...NEUTRAL, ...bytesOf(factor * secretOf())]);
+      expect(await verifyBytes(address, message, signature)).toBe(false);
+    });
+  });
 });
