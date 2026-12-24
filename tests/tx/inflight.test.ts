@@ -203,6 +203,30 @@ describe('Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-sen
     expect(fake.methods).toEqual([]);
   });
 
+  it.each([undefined, null, 'a text'])('refuses %s, which is no record (T4/record-from-a-store)', async (sent) => {
+    const { fake, newSender } = await setUp();
+    const error = await failure(newSender().settle(sent as never));
+    expect(error).toBeInstanceOf(InvalidConfigError);
+    expect(error.message).toBe('invalid configuration: no record');
+    expect(fake.methods).toEqual([]);
+  });
+
+  it('keeps to the record that it was given, when the app changes the object meanwhile (T4/record-changed-meanwhile)', async () => {
+    const [first, other] = [await recordOne(), await recordOne()];
+    const given = { ...first };
+    const { fake, newSender } = await setUp();
+    fake.blockHeight = 2;
+    fake.fault = (method) => {
+      // While the network is looked at. With the height of the changed record it would be expired.
+      if (method === 'getGenesisHash') Object.assign(given, other, { lastValidBlockHeight: 1n });
+      return undefined;
+    };
+    const network = { mint: SYSTEM, name: 'devnet', programId: SYSTEM } as const;
+    expect(await newSender({}, { network }).settle(given)).toEqual({ state: 'unknown' });
+    expect(given.signature).toBe(other.signature);
+    expect(fake.signatures).toEqual([first.signature]);
+  });
+
   it('refuses the bytes of another record (T4/record-from-a-store)', async () => {
     const [sent, other] = [await recordOne(), await recordOne()];
     const { fake, newSender } = await setUp();
@@ -213,6 +237,7 @@ describe('Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-sen
 
   it.each([
     ['no slot', { absoluteSlot: null, blockHeight: LAST_VALID + 1 }],
+    ['the slot 0', { absoluteSlot: 0, blockHeight: LAST_VALID + 1 }],
     ['a height as a text', { absoluteSlot: 1, blockHeight: '900' }],
   ])('a server that gives %s proves no expiry (T4/height-half-answered)', async (_, result) => {
     const sent = await recordOne();

@@ -22,6 +22,9 @@ const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8')) as {
 
 let files: string[];
 
+const load = async (target = ''): Promise<{ readonly NotHandedOverError?: unknown }> =>
+  (await import(/* @vite-ignore */ pathToFileURL(target).href)) as object;
+
 describe('T13/package-contents', { timeout: 60_000 }, () => {
   beforeAll(() => {
     execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.build.json']);
@@ -38,8 +41,13 @@ describe('T13/package-contents', { timeout: 60_000 }, () => {
 
   it.each(Object.entries(exports))('%s loads in Node as it was built', async (_name, target) => {
     expect(files).toContain(target.replace('./', ''));
-    const loaded = (await import(/* @vite-ignore */ pathToFileURL(target).href)) as object;
-    expect(Object.keys(loaded).length).toBeGreaterThan(0);
+    expect(Object.keys(await load(target)).length).toBeGreaterThan(0);
+  });
+
+  it('two entry points offer the same class, so that the sender knows the promise of any paymaster', async () => {
+    const [main, part] = [await load(exports['.']), await load(exports['./paymaster'])];
+    expect(main.NotHandedOverError).toBeTypeOf('function');
+    expect(part.NotHandedOverError).toBe(main.NotHandedOverError);
   });
 });
 

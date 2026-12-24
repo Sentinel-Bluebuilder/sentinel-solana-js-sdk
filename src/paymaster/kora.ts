@@ -12,10 +12,14 @@ import { findAssociatedTokenAddress } from '../core/pda.js';
 import { TOKEN_2022_PROGRAM } from '../core/programs.js';
 import { abortable } from '../core/wait.js';
 import { findCause, inStep, wrapError } from '../core/wrap-error.js';
+import { neverConnected } from '../door/rpc-attempt.js';
+import { NotHandedOverError } from '../tx/paymaster.js';
 import type { FeeTransfer, Paymaster } from '../tx/paymaster.js';
 import { checkNames, InvalidConfigError } from '../validate/validate.js';
 import { Client, isFree } from './client.js';
 import type { PayerSigner } from './client.js';
+
+export { NotHandedOverError, type FeeQuote, type FeeTransfer, type Paymaster, type TokenFee } from '../tx/paymaster.js';
 
 // eslint-disable-next-line sentinel/no-address -- the same on every network
 const TOKEN_PROGRAM = address('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
@@ -91,7 +95,10 @@ interface Transfer extends Mint {
   readonly source: Address;
 }
 
-/** A Kora server that pays the network fees and is paid back in tokens. */
+/**
+ * A Kora server that pays the network fees and is paid back in tokens. It counts on a `fetch` that does not try again by
+ * itself: otherwise a connection that failed does not prove that the server has nothing, and two payments are possible.
+ */
 export class Kora implements Paymaster {
   readonly fallsBack: boolean;
   readonly #client: Client;
@@ -151,6 +158,8 @@ export class Kora implements Paymaster {
     try {
       return await this.#client.signTransaction(transaction, feePayerOf(transaction), signal);
     } catch (error) {
+      // There was one request, and it never left. After a stop the error can be that of the app.
+      if (signal?.aborted !== true && neverConnected(error)) throw new NotHandedOverError(error);
       if (findCause(error, UnexpectedStatusError)?.status !== HTTP_METHOD_NOT_ALLOWED) throw error;
       const message = error instanceof Error ? error.message : '';
       throw new Error(`${message}: enable sign_transaction in kora's enabled_methods`, { cause: error });

@@ -15,7 +15,7 @@ import type { AccountInfo, AccountSource, AccountType, FetchOptions, Keyed } fro
 import { ASSOCIATED_TOKEN_PROGRAM, findAssociatedTokenAddress } from '../core/pda.js';
 import { TOKEN_2022_PROGRAM } from '../core/programs.js';
 import { abortable } from '../core/wait.js';
-import { wrapError } from '../core/wrap-error.js';
+import { inStep } from '../core/wrap-error.js';
 import { channelNodeFilter, channelOwnerFilter } from '../generated/dvpn/filters/index.js';
 import * as dvpn from '../generated/dvpn/index.js';
 import { validateNetwork, type Network } from '../version/version.js';
@@ -284,11 +284,7 @@ export class Client implements GrantSource {
   async rentOf(space: bigint, { signal }: Pick<FetchOptions, 'signal'> = {}): Promise<bigint> {
     const { commitment } = this.#source;
     const pending = this.#rpc.getMinimumBalanceForRentExemption(space, commitment && { commitment });
-    try {
-      return await pending.send(abortable(signal));
-    } catch (error) {
-      throw wrapError(`fetching the rent of ${String(space)} bytes`, error);
-    }
+    return inStep(`fetching the rent of ${String(space)} bytes`, () => pending.send(abortable(signal)));
   }
 
   /** The account that holds all tokens of the program. */

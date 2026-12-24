@@ -39,7 +39,7 @@ Nothing.
 
 ## Ids of the test plan
 
-1063 ids, 90 open: no test file has them. 460 are there only as a pattern, such as `T3/$name`.
+1077 ids, 90 open: no test file has them. 460 are there only as a pattern, such as `T3/$name`.
 
 - T1: 4: `T1/go/paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL`, `T1/go/program/integration/TestClient_OpenNodeAndDiscover`, `T1/go/tx/integration/TestSend_ConfirmsOverWebsocket`, `T1/go/tx/integration/TestSend_WithFixedPriorityFee`
 - T2: 35: `T2/dvpn/account/Channel`, `T2/dvpn/address/Channel`, `T2/dvpn/account/Config`, `T2/dvpn/address/Config`, `T2/dvpn/account/Grant`, `T2/dvpn/address/Grant`, `T2/dvpn/account/Lease`, `T2/dvpn/address/Lease`, `T2/dvpn/account/Node`, `T2/dvpn/address/Node`, `T2/dvpn/account/NodeUnbonding`, `T2/dvpn/address/NodeUnbonding`, `T2/dvpn/account/Plan`, `T2/dvpn/address/Plan`, `T2/dvpn/account/Provider`, `T2/dvpn/address/Provider`, `T2/dvpn/account/ProviderUnbonding`, `T2/dvpn/address/ProviderUnbonding`, `T2/dvpn/account/Subscription`, `T2/dvpn/address/Subscription`, `T2/dvpn/account/User`, `T2/dvpn/address/User`, `T2/distributor/account/ClaimBitmap`, `T2/distributor/address/ClaimBitmap`, `T2/distributor/account/Config`, `T2/distributor/address/Config`, `T2/distributor/account/Roots`, `T2/distributor/address/Roots`, `T2/distributor/account/ScheduleBuffer`, `T2/distributor/address/ScheduleBuffer`, `T2/distributor/account/VestingState`, `T2/distributor/address/VestingState`, `T2/paid-seconds-edges`, `T2/priority-fee-edges`, `T2/transaction-v1-message`
@@ -543,10 +543,10 @@ Nothing.
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `AccountReader.fetch` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/channel-errors<br>and 24 more | the options of fetch are not looked at<br>and 21 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 9 more | – |
+| `AccountReader.fetch` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/channel-errors<br>and 25 more | the options of fetch are not looked at<br>and 25 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 9 more | – |
 | `AccountReader.fetchBatch` | Verified | T1/core-fetch (T1/go/core/fetch/TestFetch, T1/go/core/fetch/TestFindAccounts, T4/failed-read-throws)<br>T1/batch-101-addresses<br>T1/batch-one-missing (T1/go/core/fetch/TestFetchBatch)<br>and 6 more | the options of fetch are not looked at<br>and 23 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
 | `AccountReader.fetchMaybeBatch` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T1/core-fetch (T1/go/core/fetch/TestFetch, T1/go/core/fetch/TestFindAccounts, T4/failed-read-throws)<br>T1/batch-101-addresses<br>and 10 more | the options of fetch are not looked at<br>and 23 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 9 more | – |
-| `AccountReader.find` | Verified | T12/find-lost-channel<br>T1/core-fetch (T1/go/core/fetch/TestFetch, T1/go/core/fetch/TestFindAccounts, T4/failed-read-throws)<br>the options of a read<br>and 17 more | the options of fetch are not looked at<br>and 24 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 12 more | – |
+| `AccountReader.find` | Verified | T12/find-lost-channel<br>T1/core-fetch (T1/go/core/fetch/TestFetch, T1/go/core/fetch/TestFindAccounts, T4/failed-read-throws)<br>T1/batch-101-addresses<br>and 18 more | the options of fetch are not looked at<br>and 28 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 12 more | – |
 | `Client.accountInfos` | Verified | T3/check-agrees/subscription<br>T3/distributor/claim<br>T3/distributor/vesting<br>and 11 more | the options of a client for reads are not looked at<br>and 2 more | T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 8 more | – |
 | `Client.associatedTokenAddress` | Verified | T12/approve-and-revoke<br>T3/distributor/claim<br>T3/distributor/claim-that-is-wrong<br>and 19 more | the options of a client for reads are not looked at<br>and 6 more | T5/dvpn/market (2026-12-24, devnet)<br>T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126)<br>and 8 more | – |
 | `Client.chainTime` | Verified | T12/find-lost-channel<br>Client.chainTime (T1/chain-time)<br>T5/live-chain-time | the options of a client for reads are not looked at | T5/live-chain-time (2026-12-25, devnet) | – |
@@ -599,11 +599,11 @@ Nothing.
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `Sender.preview` | Verified | T3/cost-preview<br>T5/dvpn/market<br>T13/redaction: the chain server: %s<br>and 4 more | the names of a sender are not looked at<br>and 7 more | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
+| `Sender.preview` | Verified | T3/cost-preview<br>T5/dvpn/market<br>T13/redaction: the chain server: %s<br>and 5 more | the names of a sender are not looked at<br>and 7 more | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
 | `Sender.rentPayer` | Verified | T5/dvpn/market<br>T4/log-that-throws: a log that %s<br>Sender.rentPayer (T1/go/tx/paymaster/TestSender_RentPayer)<br>and 3 more | rentPayer is always the signer | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
-| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 62 more | the names of a sender are not looked at<br>and 34 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
+| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 69 more | the names of a sender are not looked at<br>and 34 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
 | `Sender.settle` | Verified | T5/grant-life-cycle<br>T11/soak-24h<br>T13/redaction: the chain server: %s<br>and 4 more | settle asks without looking at the network<br>and 2 more | T5/grant-life-cycle (2026-12-24, devnet) | – |
-| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 71 more | the names of a sender are not looked at<br>and 36 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
+| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 78 more | the names of a sender are not looked at<br>and 36 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
 
 ## voucher
 

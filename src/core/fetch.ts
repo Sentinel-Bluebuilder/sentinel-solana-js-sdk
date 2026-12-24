@@ -12,7 +12,7 @@ import type {
 
 import { checkNames } from '../validate/validate.js';
 import { abortable } from './wait.js';
-import { wrapError } from './wrap-error.js';
+import { inStep } from './wrap-error.js';
 
 const FETCH_NAMES: Readonly<Record<keyof FetchOptions, true>> = { minContextSlot: true, signal: true };
 const MAX_RPC_FILTERS = 4;
@@ -101,11 +101,6 @@ export interface Keyed<TValue> {
 export interface Memcmp {
   readonly bytes: ReadonlyUint8Array;
   readonly offset: number;
-}
-
-interface Read {
-  readonly doing: string;
-  readonly minContextSlot: bigint | undefined;
 }
 
 /** Reads the accounts of one kind. */
@@ -221,18 +216,13 @@ export async function fetchAccountInfos(
 }
 
 async function answerOf<TAnswer extends { readonly context: { readonly slot: bigint } }>(
-  { doing, minContextSlot }: Read,
+  { doing, minContextSlot }: { readonly doing: string; readonly minContextSlot: bigint | undefined },
   sent: Promise<TAnswer>,
 ): Promise<TAnswer> {
-  let answer: TAnswer;
-  try {
-    answer = await sent;
-  } catch (error) {
-    throw wrapError(doing, error);
-  }
+  const answer = await inStep(doing, () => sent);
   const { slot } = answer.context;
-  // Some servers do not know the option and answer anyway.
-  if (minContextSlot !== undefined && slot < minContextSlot) throw new ServerBehindError(slot, minContextSlot);
+  // Some servers do not know the option and answer anyway. Without a slot nobody knows how old the answer is.
+  if (minContextSlot !== undefined && !isSince(slot, minContextSlot)) throw new ServerBehindError(slot, minContextSlot);
   return answer;
 }
 
@@ -243,6 +233,11 @@ function infoOf(
 ): AccountInfo {
   if (!account) return { address, slot };
   return { address, data: getBase64Encoder().encode(account.data[0]), owner: account.owner, slot };
+}
+
+/** Kit's types do not say that a server may leave the slot out. A comparison with nothing is false, whatever it asks. */
+function isSince(slot: unknown, least: bigint): boolean {
+  return typeof slot === 'bigint' && slot >= least;
 }
 
 function matches(data: ReadonlyUint8Array, { bytes, offset }: Memcmp): boolean {

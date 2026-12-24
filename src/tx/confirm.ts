@@ -73,12 +73,6 @@ interface Wait {
   readonly signed: SignedTransaction;
 }
 
-/** Refuses a height that is not whole: in a comparison null counts as 0, and that would prove an expiry. */
-export function checkedHeight(answer: Height): Height {
-  if (!isNumberOfChain(answer.absoluteSlot) || !isNumberOfChain(answer.blockHeight)) throw new EmptyAnswerError();
-  return answer;
-}
-
 /**
  * Follows a sent transaction and gives the slot it landed in. While it waits, the same signed bytes are sent again:
  * they can land once only, and the first copy may never have arrived. Every error is a `SendError` made here, about this
@@ -125,9 +119,27 @@ export async function fetchLandedLogs(
   });
 }
 
+/**
+ * Reads the height that is final, and refuses one that is not whole. In a comparison null counts as 0, and every server
+ * has seen the slot 0, so that the last condition of `isExpired` would say nothing.
+ */
+export async function finalHeight(rpc: Rpc<SolanaRpcApi>, signal: AbortSignal | undefined): Promise<Height> {
+  const height = present(await rpc.getEpochInfo({ commitment: 'finalized' }).send(abortable(signal)));
+  if (!isAboveZero(height.absoluteSlot) || typeof height.blockHeight !== 'bigint') throw new EmptyAnswerError();
+  return height;
+}
+
 /** What the caller keeps of a signed transaction, to ask for its end later. */
 export function inFlightOf({ lastValidBlockHeight, raw, signature }: SignedTransaction): InFlight {
   return { lastValidBlockHeight, raw, signature };
+}
+
+/**
+ * Tells whether this can be a last valid height, or a slot that proves something. Kit gives every number of the chain as
+ * a bigint, but its types do not say that a server may send something else, or 0.
+ */
+export function isAboveZero(value: unknown): value is bigint {
+  return typeof value === 'bigint' && value > 0n;
 }
 
 /**
@@ -143,11 +155,6 @@ export function isExpired(height: Height, lastValidBlockHeight: bigint, status: 
   return (
     height.blockHeight > lastValidBlockHeight && status.state === 'unknown' && status.contextSlot >= height.absoluteSlot
   );
-}
-
-/** Kit gives every number of the chain as a bigint. Its types do not say that a server may send something else. */
-export function isNumberOfChain(value: unknown): boolean {
-  return typeof value === 'bigint';
 }
 
 /** The server for a step after the send, which ends with `confirmTimeoutMs` even when the transport never answers. */
@@ -313,9 +320,8 @@ async function watchExpiry(wait: Wait): Promise<void> {
   const { commitment } = context.config;
   const readEnd = async (): Promise<End | undefined> => {
     // The height is read first: the status must come from a server at least as far as this.
-    const height = checkedHeight(
-      present(await rpc.getEpochInfo({ commitment: 'finalized' }).send({ abortSignal: signal })),
-    );
+    const height = await finalHeight(rpc, signal);
+
     if (height.blockHeight <= signed.lastValidBlockHeight) return undefined;
     const status = await signatureStatus(rpc, signed.signature, { commitment, searchHistory: true, signal });
     if (status.state === 'landed' || status.state === 'failed') return status;

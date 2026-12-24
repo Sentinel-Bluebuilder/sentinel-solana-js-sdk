@@ -8,6 +8,7 @@ import { BlockhashExpiredError, IndeterminateError, RetryFailedError, UnsentErro
 import type { InFlight } from '../../src/tx/inflight.js';
 import {
   FeeTransferMismatchError,
+  NotHandedOverError,
   PaymasterFailedError,
   PaymasterMessageChangedError,
   PaymasterSignatureError,
@@ -25,6 +26,10 @@ class UnreachableError extends Error {
   override readonly name = 'UnreachableError';
 }
 
+/** What `fetch` throws when nobody listens. */
+const refused = new TypeError('fetch failed', {
+  cause: Object.assign(new Error('connect'), { code: 'ECONNREFUSED', syscall: 'connect' }),
+});
 const unreachable = (): Promise<never> => Promise.reject(new UnreachableError('paymaster unreachable'));
 const payerOf = (fake: FakeRpc): readonly unknown[] => fake.sent.map(({ message }) => message.staticAccounts[0]);
 
@@ -164,6 +169,14 @@ const HANDED_OVER: Record<string, Failing> = {
     }),
     type: PaymasterMessageChangedError,
   },
+  'a connection that was never made, which can be that of a second request': {
+    change: () => ({ sign: () => Promise.reject(refused) }),
+    type: TypeError,
+  },
+  'a promise that is only the cause of an error': {
+    change: () => ({ sign: () => Promise.reject(new Error('second try', { cause: new NotHandedOverError(refused) })) }),
+    type: NotHandedOverError,
+  },
   'missing signature': {
     change: () => ({ sign: (transaction) => Promise.resolve(transaction) }),
     type: PaymasterSignatureError,
@@ -243,13 +256,50 @@ describe('T4/paymaster-has-the-transaction', () => {
     },
   );
 
-  it('lets the signer pay when the connection was never made, as the paymaster has nothing then', async () => {
-    const refused = Object.assign(new Error('connect'), { code: 'ECONNREFUSED', syscall: 'connect' });
-    const sign = (): Promise<never> => Promise.reject(new TypeError('fetch failed', { cause: refused }));
+  it.each([true, false])(
+    'nobody has it when the paymaster itself says so: the signer pays, if that is allowed: %s (T4/paymaster-says-nobody-has-it)',
+    async (fallsBack) => {
+      const sign = vi.fn(() => Promise.reject(new NotHandedOverError(refused)));
+      const { fake, newSender, paymaster, signer } = await start(() => ({ fallsBack, sign }));
+      const sent = newSender({ retries: 2 }, { paymaster }).send(signer, [transfer(signer.address, signer.address)]);
+      if (fallsBack) {
+        expect((await sent).feePayer).toBe(signer.address);
+      } else {
+        const error = await failure(sent);
+        expect(error).toBeInstanceOf(UnsentError);
+        expect(error.message).toContain('paymaster failed: signing: nobody has the transaction: fetch failed');
+      }
+      expect(sign).toHaveBeenCalledTimes(1);
+      expect(fake.sent).toHaveLength(fallsBack ? 1 : 0);
+    },
+  );
+
+  it('after a stop the reason of the app is no promise of the paymaster (T4/paymaster-says-nobody-has-it)', async () => {
+    const stop = new AbortController();
+    const sign = (): Promise<never> => {
+      stop.abort(new NotHandedOverError(new Error('of another payment')));
+      return new Promise(() => undefined);
+    };
     const { fake, newSender, paymaster, signer } = await start(() => ({ sign }));
-    const receipt = await newSender({}, { paymaster }).send(signer, [transfer(signer.address, signer.address)]);
-    expect(receipt.feePayer).toBe(signer.address);
-    expect(fake.sent).toHaveLength(1);
+    const pay = [transfer(signer.address, signer.address)];
+    const error = await failure(newSender({}, { paymaster }).send(signer, pay, { signal: stop.signal }));
+    expect(error).toBeInstanceOf(IndeterminateError);
+    expect(fake.sent).toHaveLength(0);
+  });
+
+  it('has a record of its own in the error, whatever beforeSend does to the one that it got (T4/record-changed-meanwhile)', async () => {
+    const { newSender, paymaster, signer } = await start();
+    let first: InFlight | undefined;
+    const beforeSend = (sent: InFlight): never => {
+      first = { ...sent };
+      Object.assign(sent, { lastValidBlockHeight: 1n, raw: undefined, signature: 'changed' });
+      throw new Error('the disk is full');
+    };
+    const pay = [transfer(signer.address, signer.address)];
+    const error = await failure(newSender({}, { paymaster }).send(signer, pay, { beforeSend }));
+    if (!(error instanceof IndeterminateError)) throw error;
+    expect(first).toBeDefined();
+    expect(error.inFlight).toEqual(first);
   });
 
   it('gives the paymaster nothing after the caller gave up', async () => {

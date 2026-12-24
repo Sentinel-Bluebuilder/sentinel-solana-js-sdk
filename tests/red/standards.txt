@@ -16,12 +16,12 @@ version 0 has no limits|src/tx/prepare.ts|s/limited\(createTransactionMessage\(\
 the size is not looked at|src/tx/prepare.ts|s/if \(bytes > limit\)/if (false)/|tests/tx/tx.test.ts
 the number of accounts is not looked at|src/tx/prepare.ts|s/accounts\.size > MAX_ACCOUNTS_V1/false/|tests/tx/tx.test.ts
 only the configured size counts|src/tx/prepare.ts|s/Math\.min\(config\.maxTransactionBytes, getTransactionMessageSizeLimit\(message\)\)/config.maxTransactionBytes/|tests/tx/tx.test.ts
-nothing is recorded|src/tx/tx.ts|s/await record\(beforeSend, inFlight\);/void record;/|tests/tx/inflight.test.ts
-a failed record is passed over|src/tx/tx.ts|s/throw wrapError\('recording the transaction before the send', error\);/void error;/|tests/tx/inflight.test.ts
+nothing is recorded|src/tx/tx.ts|s/await record\(beforeSend, inFlightOf\(prepared\)\);/void record;/|tests/tx/inflight.test.ts
+a failed record is passed over|src/tx/tx.ts|s/  await inStep\('recording [^\n]+/  try { await beforeSend?.(sent); } catch (error) { void error; }/|tests/tx/inflight.test.ts
 the bytes go out once only|src/tx/confirm.ts|s/void rebroadcast\(wait\);/void rebroadcast;/|tests/tx/faults.test.ts
 a lost answer counts as a refusal|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) /if (true /|tests/tx/faults.test.ts
 a rate limit inside a 200 counts as a refusal|src/tx/rpc-failure.ts|s/const REFUSED_CODES: readonly number\[\] = \[/const REFUSED_CODES: readonly number[] = [-32429,/|tests/tx/faults.test.ts
-the text of a refusal means expired|src/tx/tx.ts|s/const again = isTransient\(error\);/const again = isTransient(error) \x7c\x7c messageOf(error).toLowerCase().includes('blockhash');/|tests/tx
+the text of a refusal means expired|src/tx/tx.ts|s/const again = isTransient\(error\);/const again = isTransient(error) \x7c\x7c messageOf(error).toLowerCase().includes('blockhash');/|tests/tx/faults.test.ts
 nothing ever expires|src/tx/confirm.ts|s/height\.blockHeight > lastValidBlockHeight &&/false &&/|tests/tx/faults.test.ts
 the slot of the status is not compared|src/tx/confirm.ts|s/status\.contextSlot >= height\.absoluteSlot/true/|tests/tx/faults.test.ts
 a transaction that is not confirmed yet counts as unknown|src/tx/confirm.ts|s/status\.state === 'unknown' &&/status.state !== 'landed' &&/|tests/tx/faults.test.ts

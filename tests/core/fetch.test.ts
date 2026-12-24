@@ -120,6 +120,24 @@ describe('T1/batch-101-addresses', () => {
     await expect(reader.fetchMaybeBatch(addresses, { minContextSlot: 100n })).rejects.toThrow(core.ServerBehindError);
   });
 
+  it.each([
+    ['no slot', {}],
+    ['null as its slot', { slot: null }],
+    ['a text as its slot', { slot: '900' }],
+  ])('refuses an answer with %s when a slot was asked for (T4/answer-without-a-slot)', async (_, context) => {
+    const account = { data: ['', 'base64'], owner: OWNER };
+    const answers = { getAccountInfo: account, getMultipleAccounts: [account], getProgramAccounts: [] };
+    const options = { minContextSlot: 5n };
+    for (const [value, read] of [
+      [answers.getAccountInfo, () => reader.fetch(A, options)],
+      [answers.getMultipleAccounts, () => reader.fetchBatch([A], options)],
+      [answers.getProgramAccounts, () => reader.find([], options)],
+    ] as const) {
+      fake.fault = () => ({ result: { context, value } });
+      await expect(read()).rejects.toThrow(core.ServerBehindError);
+    }
+  });
+
   it('refuses an answer with another number of accounts', async () => {
     fake.fault = () => ({ result: { context: { slot: 1 }, value: [null] } });
     await expect(reader.fetchMaybeBatch([A, B])).rejects.toThrow('expected 2 accounts, got 1');

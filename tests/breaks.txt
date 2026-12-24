@@ -7,18 +7,19 @@
 0115ac641df4|src/core/tx-error.ts|s/return toU32\(inner\.Custom\)/return inner.Custom as number/|tests/property/batches.test.ts tests/property/codecs.test.ts tests/property/money.test.ts tests/property/untrusted.test.ts
 0130773f7086|src/program/client.ts|s/mint !== this\.network\.mint/false/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 0149ab6bdbfc|src/session/session.ts|s/basis === 'per_hour' \? SECONDS_PER_HOUR : BYTES_PER_GB/BYTES_PER_GB/|tests/session/session.test.ts tests/generated/vectors.test.ts
+01638fa82b98|src/tx/tx.ts|s/\(\) => beforeSend\?\.\(sent\)\);/() => Promise.race([new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason))), beforeSend?.(sent)]));/; s/(function record\([^)]+sent: InFlight)\)/$1, signal?: AbortSignal)/; s/record\(beforeSend, inFlightOf\(prepared\)\)/record(beforeSend, inFlightOf(prepared), signal)/|tests/tx/stop.test.ts
 02178643372d|src/tx/preview.ts|s/costOf\(draft\.payer/costOf(job.signers[0].address/|tests/tx/preview.test.ts tests/chain/sending.test.ts
 0228bebfd8d2|src/generated/dvpn/instructions/fundChannels.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/channels.test.ts tests/chain/grants.test.ts
 02449efaf0d5|src/api/validated-transport.ts|s/budgetMs -= delayMs/budgetMs += delayMs/|tests/api/validated-transport.test.ts
 0250512022bb|src/tx/confirm.ts|s/fetchTransaction\(\{ \.\.\.context, rpc: limitedRpc\(context\) \}, signed\.signature\)/fetchTransaction(context, signed.signature)/|tests/tx/log.test.ts
 02f6baee2f52|src/generated/dvpn/filters/providerUnbonding.ts|s/(function providerUnbondingBondFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 030898666383|src/api/node-transport.ts|s/url\.port === '' \? HTTPS_PORT : Number\(url\.port\)/HTTPS_PORT/|tests/api/node-transport.test.ts
-03404f21bccd|src/tx/tx.ts|s/new IndeterminateError\(inFlight, label, error\)/new IndeterminateError(undefined, label, error)/|tests/tx/stop.test.ts
 0374c2f12f12|src/core/watch.ts|s/throw wrapError\(doing, error\);/return;/|tests/core/logs.test.ts
 03b2bf6161a9|src/key/key.ts|s/startsWith\('\['\)/startsWith('{')/|tests/key/key.test.ts
 04229cf1a13e|src/daemon/daemon.ts|s/    \{\n      pingIdleConnection: true,\n[^}]*\},/    {},/|tests/daemon/keepalive.test.ts
 04433da1dfa4|src/generated/dvpn/events/configFeesSwept.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 0498227b4379|src/generated/dvpn/events/grantUsed.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
+049a8d157125|src/tx/tx.ts|s/    const copy = checkedInFlight\(sent\);\n//; s/    return settle\(context, copy\);/    await context.rpc.getEpochInfo().send();\n    return settle(context, checkedInFlight(sent));/|tests/tx/inflight.test.ts
 051d1a70b4af|src/nodeapi/nodeapi.ts|s/return new NodeApi\(/return Object(/|tests/package/exports.test.ts
 056e27ad4ecb|src/generated/daemon/daemon_pb.ts|s/serviceDesc\(file_daemon, 0\)/serviceDesc(file_daemon, 1)/|tests/daemon/calls.test.ts
 05ad0d3ee27e|src/auth/ticket.ts|s/\['subscription', getAddressCodec\(\)\],\n(\s*)\['node', getAddressCodec\(\)\]/["node", getAddressCodec()],\n${1}["subscription", getAddressCodec()]/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
@@ -32,15 +33,18 @@
 07e686f8c6a7|src/core/fetch.ts|s/info\.data === undefined \? null : this\.decode\(info\)/this.decode(info)/|tests/core/fetch.test.ts tests/program/client.test.ts
 080f596c8814|src/program/program.ts|s/  if \(length > raw\.length\) return '';\n//|tests/program/program.test.ts tests/generated/vectors.test.ts
 0811d3aaeca0|src/key/key.ts|s/'EEXIST'/'EXIST'/|tests/key/key.test.ts
-0850947efa57|src/tx/prepare.ts|s/signal\?\.aborted !== true && readRpcFailure/readRpcFailure/|tests/tx/stop.test.ts
+0836db29a88b|src/core/fetch.ts|s/await inStep\(doing, \(\) => sent\)/await sent.catch(() => { throw new Error(doing); })/|tests/core/fetch.test.ts tests/program/client.test.ts
 086aad633ace|src/generated/dvpn/instructions/updateProvider.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/grants.test.ts tests/chain/nodes.test.ts
 0904b7e143e7|src/generated/dvpn/filters/nodeUnbonding.ts|s/(function nodeUnbondingOwnerFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 091b8c610e0e|src/tx/prepare.ts|s/(  signal\?\.throwIfAborted\(\);\n\n  const \[signer\] = job\.signers;)/  (context as any).early = await context.rpc.getLatestBlockhash().send();\n$1/; s/const answer = await rpc\.getLatestBlockhash\(/const answer = (context as any).early ?? await rpc.getLatestBlockhash(/|tests/tx/calls.test.ts
+0924e1505ab7|src/tx/inflight.ts|s/!isAboveZero\(lastValidBlockHeight\)/false/|tests/tx/inflight.test.ts
 09614947cc7b|src/sdk/user.ts|s/(    fundChannels: \w+\(client, (?:'\w+', )?dvpn\.)getFundChannelsInstructionAsync\b/${1}getOpenGrantInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 096449891aa8|src/nodeapi/api.ts|s/(leaseStateSchema.*?)required: \['consumption', 'ledger'\]/$1required: ["consumption", "ledger", "tickets"]/s|tests/nodeapi/nodeapi.test.ts
 098cbd16a76b|src/tx/tx.ts|s/if \(this\.#networkChecked\) return;//|tests/tx/tx.test.ts
 09a67351c674|src/tx/confirm.ts|s/fetchTransaction\(limited, signature\)/fetchTransaction(context, signature)/|tests/tx/log.test.ts
+09b86aafd0fb|src/tx/prepare.ts|s/await inStep\('signing', async/await (async (run) => run())(async/|tests/tx/prepare.test.ts
 09c7763228dc|src/generated/dvpn/filters/channel.ts|s/(function channelNodeFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
+09cb84fe0b31|src/tx/tx.ts|s/if \(this\.#fees\.size >= MAX_CACHED_FEES\) this\.#fees\.clear\(\);//|tests/tx/sender.test.ts
 09d99434fb51|src/sdk/user.ts|s/if \(evenIfRunning !== true\)/if (evenIfRunning === undefined)/|tests/sdk/sdk.test.ts
 09dd7d8ee05f|src/api/validated-transport.ts|s/, ''\)\.trim\(\)\.toLowerCase/, '').toLowerCase/|tests/api/validated-transport.test.ts
 09e8aaeebacd|src/sdk/build.ts|s/rentPayer \?\? signer/signer ?? rentPayer/|tests/sdk/sdk.test.ts
@@ -117,16 +121,17 @@
 17da569cba67|src/tx/confirm.ts|s/entries\.length !== 1\) throw/entries.length < 1) throw/|tests/tx/confirm.test.ts
 17ef8d2d8843|src/auth/auth.ts|s/if \(!granted\)/if (false)/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 17f8ba474dce|src/tx/paymaster.ts|s/address === rentPayer && isSignerRole\(role\)/address === rentPayer/|tests/tx/blame.test.ts
+1855c4b86614|src/tx/tx.ts|s/const again = isTransient\(error\);/const again = true;/|tests/tx/faults.test.ts
 1880da4f3806|src/tx/preview.ts|s/lamports !== 0n/true/|tests/tx/preview.test.ts tests/chain/sending.test.ts
 189413d996f6|src/auth/auth.ts|s/got.subject !== expected.subject/false/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 189caf7e4cff|src/generated/dvpn/instructions/setParams.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/governance.test.ts
-18a7eed1ce78|src/program/client.ts|s/return await pending\.send\([^;]+;/return 2_039_280n;/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 18bf0ebcaac5|src/door/door.ts|s/return endAt\(nearest \+ DEADLINE_GRACE_MS, (transport\(\{ \.\.\.request, deadline: nearest \}\))\);/return $1;/|tests/door/door-limit.test.ts tests/tx/log.test.ts
 18d17baa34a8|tests/support/soak.ts|s/lost: \[\.\.\.landed\]\.filter\(\(bill\) => !onChain\.has\(bill\)\)/lost: []/|tests/tx/soak.test.ts
 194efa753809|src/door/rpc-attempt.ts|s/    return new RpcError\(clean\(error\.message\), \{/    return new Error(clean(error.message), {/|tests/property/fuzz.test.ts
 195905f2e2a0|src/generated/dvpn/filters/nodeUnbonding.ts|s/(function nodeUnbondingReservedFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 196d71db0902|src/sdk/user.ts|s/(    updateGrant: \w+\(client, (?:'\w+', )?dvpn\.)getUpdateGrantInstruction\b/${1}getWithdrawUserBalanceInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 197de5c76c81|src/key/key.ts|s/numbers\.length !== KEY_BYTES \x7c\x7c //|tests/key/key.test.ts tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
+19a69411e6d7|src/tx/inflight.ts|s/  if \(signatureIn\(raw\) !== signature\) [^\n]+\n//|tests/tx/inflight.test.ts
 19b4c0837003|src/sdk/check.ts|s/wallet\.delegate === programDelegate \? wallet\.delegatedAmount : 0n/wallet.delegatedAmount/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 19c557fb94d4|src/generated/dvpn/filters/nodeUnbonding.ts|s/(function nodeUnbondingClosedAtFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 19f4447f4398|src/sdk/check.ts|s/channels\.length > 0/false/|tests/sdk/sdk.test.ts
@@ -144,6 +149,7 @@
 1ae78905a482|src/generated/distributor/instructions/stageAbandon.ts|s/\["leafIndex", getU32Encoder\(\)\]/["leafIndex", transformEncoder(getU32Encoder(), (n: number) => n + 1)]/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
 1af37b3076c6|src/sdk/operator.ts|s/(    updateProvider: \w+\(client, (?:'\w+', )?dvpn\.)getUpdateProviderInstruction\b/${1}getWithdrawNodeBondInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 1b1a2876b6d0|src/sdk/build.ts|s/rentPayer: payer,/rentPayer: signer ?? payer,/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
+1b1da5bd89e6|src/tx/confirm.ts|s/!isAboveZero\(height\.absoluteSlot\)/typeof height.absoluteSlot !== "bigint"/|tests/tx/inflight.test.ts
 1b31cbad9aec|src/program/program.ts|s/\{64\}\$/{64}/|tests/property/batches.test.ts tests/property/codecs.test.ts tests/property/money.test.ts tests/property/untrusted.test.ts
 1b33b8d84326|src/generated/dvpn/events/providerListed.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 1b5fcc788554|src/generated/dvpn/filters/channel.ts|s/(function channelRedeemedFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -164,7 +170,6 @@
 1e1eb0270766|src/door/rpc-error.ts|s/name = 'RpcRefusedError'/name = ''/|tests/door/door.test.ts
 1e26a5d77ebd|src/generated/dvpn/filters/lease.ts|s/(function leaseOwnerFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 1e5100d7800c|src/tx/tx.ts|s/(would look like an expired payment\.\n\s+)await this\.#checkNetwork\(context\);/$1/|tests/tx/inflight.test.ts
-1e72de257e04|src/tx/tx.ts|s/await beforeSend\?\.\(sent\);/await Promise.race([new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason))), beforeSend?.(sent)]);/; s/(function record\([^)]+sent: InFlight)\)/$1, signal?: AbortSignal)/; s/record\(beforeSend, inFlight\)/record(beforeSend, inFlight, signal)/|tests/tx/stop.test.ts
 1ede89e12d76|src/sdk/check.ts|s/if \(existing\.owner === programId\)/if (price < 0n)/|tests/sdk/sdk.test.ts tests/chain/check-agrees.test.ts
 1f075679df10|src/generated/dvpn/filters/plan.ts|s/(function planReservedFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 1f69c95070ce|src/generated/distributor/pdas/config.ts|s/new Uint8Array\(\[\s*/new Uint8Array([1/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
@@ -179,11 +184,11 @@
 2063327439bf|src/core/fetch.ts|s/data\.length < type\.size \x7c\x7c //|tests/core/fetch.test.ts tests/program/client.test.ts
 2071717e9db2|src/session/session.ts|s/1_000_000_000n/1_073_741_824n/|tests/session/session.test.ts tests/generated/vectors.test.ts
 209d98f4327d|src/api/peer-dialer.ts|s/const errors: unknown\[\] = \[\];/const errors: unknown[] = ['x'];/|tests/api/node-transport.test.ts
-209fa3118c90|src/tx/used-messages.ts|s/  if \(network === 'localnet'\) return;\n//|tests/tx/used-messages.test.ts
 20d75ee33e82|src/auth/ticket.ts|s/sign\(signer, DOMAIN_TICKET_REQUEST/sign(signer, DOMAIN_TICKET/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
 21142a55b4f8|src/voucher/voucher.ts|s/0a34aa1e/0a34aa1f/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
 212e0bb274a7|src/generated/dvpn/filters/config.ts|s/(function configNodeListingTtlSecondsFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 21e4b4ad2e18|src/sdk/admin.ts|s/(    setPausedMask: \w+\(client, (?:'\w+', )?dvpn\.)getSetPausedMaskInstructionAsync\b/${1}getSetTreasuryInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
+21fba5b2e4c4|src/tx/paymaster.ts|s/askPaymaster\(signal, 'fetching address'/askPaymaster(undefined, 'fetching address'/|tests/tx/stop.test.ts
 2241cb506356|src/auth/ticket.ts|s/await authorize\(grants, \{.*?\}\);//s|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
 227423def530|src/generated/dvpn/filters/subscription.ts|s/(function subscriptionMaxConnectionsFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 2330ebf8731e|src/generated/dvpn/filters/plan.ts|s/(function planProviderFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -195,13 +200,13 @@
 23f2f6c2ce50|src/core/fetch.ts|s/MAX_ACCOUNTS_PER_CALL = 100/MAX_ACCOUNTS_PER_CALL = 101/|tests/core/fetch.test.ts tests/program/client.test.ts
 24081d48ecdd|src/generated/distributor/events/leafClaimed.ts|s/return getLeafClaimedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/distributor-claims.test.ts
 242f4d5da132|src/core/fetch.ts|s/ \x7c\x7c !matches\(data, \{ bytes: type\.discriminator, offset: 0 \}\)//|tests/core/fetch.test.ts tests/program/client.test.ts
+24350dbd6feb|src/tx/tx.ts|s/\[\.\.\.accounts\]\.sort\(\)/[...accounts]/|tests/tx/sender.test.ts
 250452740345|src/core/wait.ts|s/Promise\.race\(\[done, aborted\]\)/done/|tests/core/wait.test.ts
 250c74ab36f2|src/program/program.ts|s/raw\.slice\(0, length\)/raw/|tests/program/program.test.ts tests/generated/vectors.test.ts
 259c8979a04a|src/program/program.ts|s/now < node\.listedAt/now <= node.listedAt/|tests/program/program.test.ts tests/generated/vectors.test.ts
 25aa22b3eaac|src/auth/ed25519.ts|s/return crypto.subtle.verify\([^;]*;/return key.type === "public";/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 25ccb599f301|src/core/wait.ts|s/    signal\.removeEventListener\('abort', stop\);\n//|tests/core/wait.test.ts
 25eb9b431621|src/api/validated-transport.ts|s/\{ pattern: CODE_PATTERN, type/{ type/|tests/api/validated-transport.test.ts
-25f6bf0aa025|src/tx/tx.ts|s/error: wrapError\('sending transaction', cause\)/error: messageOf(error).includes('blockhash') ? new BlockhashExpiredError({ cause }) : cause/|tests/tx/faults.test.ts
 25fccd2232a5|src/auth/auth.ts|s/subjects: \[subject\]/subjects: [owner]/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 260a0a28f1be|src/tx/tx.ts|s/(await checkNetwork\(context\.rpc[^\n]+)\n    this\.#networkChecked = true;/this.#networkChecked = true;\n    $1/|tests/tx/calls.test.ts
 260a5c1fc2e4|src/generated/distributor/accounts/vestingState.ts|s/\["total", getU64Decoder\(\)\],\s*\["withdrawn", getU64Decoder\(\)\]/["withdrawn", getU64Decoder()], ["total", getU64Decoder()]/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
@@ -209,6 +214,7 @@
 2681c6f36c88|src/sdk/operator.ts|s/(    closePlan: \w+\(client, (?:'\w+', )?dvpn\.)getClosePlanInstruction\b/${1}getCloseProviderInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 26875f1f3cc4|tests/support/soak.ts|s/if \(paidTwice\.length > 0\) throw new PaidTwiceError\(paidTwice\);//|tests/tx/soak.test.ts
 2770a1084ba5|src/generated/distributor/instructions/claim.ts|s/\["leafIndex", getU32Encoder\(\)\]/["leafIndex", transformEncoder(getU32Encoder(), () => 0)]/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
+27b574f257aa|src/tx/tx.ts|s/    checkLabel\(label\);\n//|tests/tx/sender.test.ts
 27bb5120ea1b|src/generated/dvpn/events/authorityProposed.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 27fbc152bb3c|src/core/logs.ts|s/if \(!BASE64\.test\(encoded\)\) return undefined;//|tests/core/logs.test.ts
 27fc9b1cfaff|src/core/fetch.ts|s/start \+= MAX_ACCOUNTS_PER_CALL/start += 50/|tests/core/fetch.test.ts
@@ -240,6 +246,7 @@
 2b519910cd8e|src/key/key.ts|s/    bytes\.fill\(0\);\n//|tests/key/key-on-disk.test.ts
 2b618ec87589|src/door/rpc.ts|s/(\): RpcClient \{\n)  checkNames\(config, NAMES\);\n/$1/|tests/door/rpc.test.ts
 2b89e7d15d64|src/generated/dvpn/filters/provider.ts|s/(function providerIdFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
+2bd7d477e3ab|src/tx/paymaster.ts|s/'fetching fee transfer'/''/|tests/tx/blame.test.ts
 2be8e14416e5|src/validate/validate.ts|s/mayBeZero \? ms >= 0 : ms > 0/ms >= 0/|tests/validate/validate.test.ts
 2c00a8be8251|src/tx/confirm.ts|s/POLL_INTERVAL_MS = 1_000/POLL_INTERVAL_MS = 4_000/|tests/tx/faults.test.ts
 2c4b142c861d|src/sdk/operator.ts|s/(    withdrawNodeBond: \w+\(client, (?:'\w+', )?dvpn\.)getWithdrawNodeBondInstructionAsync/${1}getWithdrawProviderBondInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
@@ -259,7 +266,7 @@
 2e9ccc8b326c|src/program/client.ts|s/\(grant\.permissions & permission\) === permission/permission > 0n/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 2eb88e4f27de|package.json|s/"scripts": \{/"scripts": {\n    "postinstall": "true",/|tests/package/contents.test.ts
 2f175edd686c|tests/support/soak.ts|s/if \(next === undefined \x7c\x7c /if (next !== null \x7c\x7c /|tests/tx/soak.test.ts
-2f3795d8b155|src/tx/tx.ts|s/    if \(!\(error instanceof HandedOverError\)\)/    const found = findCause(error, IndeterminateError);\n    if (found !== undefined) return { error: found, sent: true };\n    if (!(error instanceof HandedOverError))/|tests/tx/stop.test.ts
+2f776b9c59e5|src/tx/tx.ts|s/if \(!\(error instanceof HandedOverError\)\) \{/if (true) {/|tests/tx/paymaster.test.ts
 2fd1daf695e1|src/program/program.ts|s/now < node\.listedAt \+/now <= node.listedAt +/|tests/program/program.test.ts tests/generated/vectors.test.ts
 2ff70957f88c|src/sdk/check.ts|s/skew > MAX_CLOCK_SKEW_SECONDS/false/|tests/sdk/sdk.test.ts
 3030d49ef30e|src/tx/preview.ts|s/if \(!shouldFallBack\([^)]+\)\) throw error;/throw error;/|tests/tx/preview.test.ts tests/chain/sending.test.ts
@@ -282,7 +289,7 @@
 343b82b07d53|src/paymaster/kora.ts|s/if \(findCause\(error, UnexpectedStatusError\)\?\.status !== HTTP_METHOD_NOT_ALLOWED\) throw error;//|tests/paymaster/kora.test.ts
 34590595f488|src/sdk/user.ts|s/(    closeGrant: builder\(client, dvpn\.)getCloseGrantInstruction/${1}getUpdateGrantInstruction/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 345c5c952963|src/generated/dvpn/filters/grant.ts|s/(function grantBumpFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
-3497da1c5d22|src/core/fetch.ts|s/  let answer: TAnswer;\n  try \{\n    answer = await sent;\n  \} catch \(error\) \{\n    throw wrapError\(doing, error\);/  let answer: TAnswer;\n  try {\n    answer = await sent;\n  } catch (error) {\n    if (doing.includes('50')) return { context: { slot: 1000n }, value: Array(50).fill(null) } as never;\n    throw wrapError(doing, error);/|tests/core/fetch.test.ts tests/program/client.test.ts
+346549f890ba|src/tx/prepare.ts|s/error instanceof NotHandedOverError;/(error instanceof NotHandedOverError \x7c\x7c readRpcFailure(error).notConnected === true);/; s/import \{ isTransient, namesBlockhash \}/import { isTransient, namesBlockhash, readRpcFailure }/|tests/tx/paymaster.test.ts
 34b414d98fe9|src/generated/distributor/instructions/writeRootsChunk.ts|s/\["startIndex", getU16Encoder\(\)\]/["startIndex", transformEncoder(getU16Encoder(), () => 0)]/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
 34b7f5cbfd2c|src/sdk/check.ts|s/now >= value\.expiresAt/now > value.expiresAt/|tests/sdk/sdk.test.ts tests/chain/check-agrees.test.ts
 350411d8b8e4|src/api/validated-transport.ts|s/decodeURIComponent\(url.pathname\)/decodeURIComponent(url.pathname + url.search)/|tests/api/validated-transport.test.ts
@@ -336,6 +343,7 @@
 3d0fe78cbccf|src/door/rpc-attempt.ts|s/depth >= MAX_CAUSES\) return undefined/depth > MAX_CAUSES) return undefined/|tests/door/rpc-attempt.test.ts
 3d2d9fb1ca6e|src/sdk/operator.ts|s/(    closeNode: \w+\(client, (?:'\w+', )?dvpn\.)getCloseNodeInstructionAsync\b/${1}getClosePlanInstruction/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 3d3f2ea6fde0|src/generated/dvpn/instructions/openProvider.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/grants.test.ts tests/chain/leases.test.ts
+3d4dbd7a6f79|src/tx/used-messages.ts|s/    forgetOldest\(\);\n//|tests/tx/used-messages.test.ts
 3d6c11c45fd0|src/door/rpc-attempt.ts|s/code: Number\(code \?\? 0\)/code: Number(code ?? 0) \x7c\x7c -32602/|tests/property/fuzz.test.ts
 3d7e47bda9e9|src/core/fetch.ts|s/wire\.length < MAX_RPC_FILTERS \? \[\.\.\.wire, \{ dataSize: BigInt\(size\) \}\] : wire/wire/|tests/core/fetch.test.ts tests/program/client.test.ts
 3daf5cffc49f|src/generated/dvpn/filters/lease.ts|s/(function leaseStatusFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -344,8 +352,10 @@
 3dd67490227b|src/validate/validate.ts|s/  if \(ms > MAX_TIMER_MS\) throw[^\n]*\n//|tests/validate/validate.test.ts tests/tx/tx.test.ts
 3de4002d74b4|src/generated/dvpn/filters/config.ts|s/(function configMinProviderBondFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 3df1281bbc75|src/sdk/check.ts|s/getAddressDecoder\(\)\.decode\(data\) !== client\.network\.mint/false/|tests/sdk/sdk.test.ts
+3e159244f38d|src/tx/inflight.ts|s/if \(raw === undefined\) return/if (raw === undefined \x7c\x7c raw === null) return/|tests/tx/inflight.test.ts
 3e49334cdf39|src/core/fetch.ts|s/(async fetch\([^\n]*\n)    checkFetchOptions\(options\);\n/$1/|tests/core/fetch.test.ts
 3e5a2b45e974|src/generated/dvpn/instructions/openGrant.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/grants.test.ts
+3e6851849432|src/tx/prepare.ts|s/  signal\?\.throwIfAborted\(\);\n(  return signWithPaymaster)/$1/; s/untilAborted\(signal, \(\) =>\s+(partiallySign\w+\(message, abortable\(signal\)\)),?\s*\)/$1/; s/untilAborted\(signal, \(\) => (paymaster\.sign\(transaction, signal\))\)/$1/|tests/tx/paymaster.test.ts
 3e6d29969630|src/generated/dvpn/filters/node.ts|s/(function nodeCountryFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 3e86eb8db3ec|src/paymaster/kora.ts|s/send\(abortable\(signal\)\)/send()/|tests/paymaster/kora.test.ts
 3eb22972004d|src/tx/paymaster.ts|s/return findCause\(error, TransactionTooLargeError\) === undefined[^;]+;/return error;/|tests/tx/blame.test.ts
@@ -362,6 +372,8 @@
 41c9e6b1408f|src/generated/dvpn/events/configFeesSwept.ts|s/return getConfigFeesSweptEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/governance.test.ts
 41f87afed476|src/program/client.ts|s/AccountRole\.WRITABLE/AccountRole.READONLY/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 42189e5528ea|src/tx/rpc-failure.ts|s/\? \{ notConnected: true \}/? {}/|tests/tx/faults.test.ts
+423444a09201|src/core/fetch.ts|s/slot >= least/slot > least/|tests/core/fetch.test.ts tests/program/client.test.ts
+427154b52499|src/tx/prepare.ts|s/signatures: orderSignatures\(\{ \.\.\.transaction, signatures: signed\.signatures \}\)/signatures: signed.signatures/|tests/tx/prepare.test.ts
 42bedf0f4362|src/core/wrap-error.ts|s/    if \(current instanceof AggregateError\)[^\n]*\n//|tests/core/wrap-error.test.ts
 43110406a945|src/sdk/operator.ts|s/(    openNode: \w+\(client, (?:'\w+', )?dvpn\.)getOpenNodeInstructionAsync\b/${1}getOpenPlanInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 43142cebf236|src/generated/dvpn/filters/provider.ts|s/(function providerUriFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -383,6 +395,7 @@
 457c71c0c4b7|package.json|s/"files": \[\n    "dist"/"files": [\n    "tools",\n    "dist"/|tests/package/contents.test.ts
 45e87faa032f|src/daemon/daemon.ts|s/connect\(endpoint\)/connect(endpoint + 'x')/|tests/daemon/daemon.test.ts
 45ee4b054901|src/validate/validate.ts|s/  if \(!Number\.isInteger\(ms\)\)[^\n]*\n//|tests/validate/validate.test.ts
+45ee55e3265a|src/tx/tx.ts|s/known\.until > now/known.until >= now/|tests/tx/sender.test.ts
 4646b466e740|src/api/public-addr.ts|s/  \{ at: 2, prefix: parsePrefix\('2002::\/16'\) \},\n//|tests/api/peer-url.test.ts
 46f79b247509|src/generated/dvpn/pdas/user.ts|s/new Uint8Array\(\[\s*/new Uint8Array([1/|tests/generated/vectors.test.ts tests/chain/channels.test.ts tests/chain/nodes.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/subscriptions.test.ts
 471388dec7e3|src/tx/tx.ts|s/const context = this\.#context\(undefined, signal\);\n      await this\.#checkNetwork\(context\);/const context = this.#context(undefined, signal);/|tests/tx/preview.test.ts
@@ -399,7 +412,6 @@
 486f4849597e|src/paymaster/kora.ts|s/fee exceeds max: [^`]+`/fee exceeds max`/|tests/paymaster/kora.test.ts
 488fc8463d01|src/api/schema.ts|s/if \(pattern \&\& /if (false \&\& pattern \&\& /|tests/api/payloads.test.ts
 48d494bd92a8|src/generated/dvpn/filters/provider.ts|s/(function providerBondFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
-48e0397db914|src/tx/paymaster.ts|s/ && findCause\(error, PaymasterFailedError\) !== undefined//|tests/tx/blame.test.ts
 48e95a98e6c3|src/sdk/user.ts|s/\.\.\.\(grant && \{ grant \}\) \}\)/})/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 490e512cd827|src/generated/dvpn/instructions/sweepNodeFees.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/nodes.test.ts
 49377a75d75a|src/generated/dvpn/filters/lease.ts|s/(function leaseVoucherSignerFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -409,18 +421,18 @@
 499539c82066|src/generated/dvpn/events/grantUpdated.ts|s/return getGrantUpdatedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/grants.test.ts
 49b53c3b60b1|src/tx/confirm.ts|s/    const status = await unlessStopped\(wait, 'reading the status'(.*?)end\(status\);\n/    void (async () => { const status = await unlessStopped(wait, 'reading the status'$1end(status); })();\n/s|tests/tx/calls.test.ts
 49d07d7ccbfd|src/voucher/voucher.ts|s/if \(message.length !== MESSAGE_BYTES\)/if (false)/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+4a0370245bf0|src/tx/tx.ts|s/ && known\.until > now//|tests/tx/sender.test.ts
 4a464d0f3cbe|src/tx/program-error.ts|s/new ProgramError\('distributor'/new ProgramError('dvpn'/|tests/tx/errors.test.ts
 4a7b8d698fa3|src/generated/dvpn/events/planOpened.ts|s/return getPlanOpenedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/subscriptions.test.ts
 4a812292710a|src/sdk/build.ts|s/remainingAccounts\(subjects\)\)/[])/|tests/sdk/sdk.test.ts
 4a82f95f7215|src/auth/auth.ts|s/concatBytes\(\[purpose, /concatBytes([new Uint8Array(32), /g|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 4ad3d0c59f7a|src/program/client.ts|s/    checkNames\(options, NAMES\);\n//|tests/program/client.test.ts
-4b3c47cd493b|src/tx/tx.ts|s/await record\(beforeSend, inFlight\);/void record;/|tests/tx/inflight.test.ts
 4bb39f3834ae|src/generated/dvpn/pdas/plan.ts|s/new Uint8Array\(\[\s*/new Uint8Array([1/|tests/chain/subscriptions.test.ts
 4bcc293e0007|src/auth/request.ts|s/getI64Encoder\(\).encode\(signedUnix\)/getI64Encoder().encode(0n)/|tests/auth/request.test.ts tests/generated/vectors.test.ts
 4be9e979f41f|src/sdk/user.ts|s/(    closeChannel: \w+\(client, (?:'\w+', )?dvpn\.)getCloseChannelInstructionAsync\b/${1}getCloseGrantInstruction/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 4c0bb0fce358|src/sdk/check.ts|s/Number\(value\.expiresAt\) \* MS_PER_SECOND/Number(value.expiresAt)/|tests/sdk/sdk.test.ts
-4c449d44d804|src/tx/prepare.ts|s/untilAborted\(signal, \(\) => (feeTransfer\.quote\(compileTransaction\(message\), signal\))\)/$1/|tests/tx/stop.test.ts
 4c85628e454d|src/api/peer-dialer.ts|s/\$\/s, ''\)/\$\/s, 'x')/|tests/api/node-transport.test.ts
+4cab14687424|src/tx/inflight.ts|s/typeof signature !== 'string' \x7c\x7c [^\n]+ \{\n/false) {\n/|tests/tx/inflight.test.ts
 4cc2e9002fba|src/generated/dvpn/instructions/listPlan.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/grants.test.ts tests/chain/subscriptions.test.ts
 4ce38f2e41f8|src/door/rpc.ts|s/  checkNames\(options, OPTION_NAMES\);\n//|tests/door/rpc.test.ts
 4d066593c021|src/api/node-transport.ts|s/    signal\.addEventListener\('abort', stop, \{ once: true \}\);\n//|tests/api/node-transport.test.ts
@@ -454,6 +466,7 @@
 515355291718|src/api/public-addr.ts|s/at: 2, /at: 12, /|tests/api/peer-url.test.ts
 5157d22001b3|src/sdk/build.ts|s/, remainingAccounts\(subjects\)\)/, [])/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 517ff87e1aec|src/session/session.ts|s/parseBasis\(basis\) === 'per_hour'/basis === 'per_hour'/|tests/session/session.test.ts
+51a14814d096|src/tx/inflight.ts|s/finalHeight\(rpc, signal\)/rpc.getEpochInfo({ commitment }).send()/|tests/tx/inflight.test.ts
 524df548104a|src/key/key.ts|s/      await file\.close\(\);\n//|tests/key/key-on-disk.test.ts
 52712da86549|src/generated/dvpn/events/nodeDelisted.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 529278a47af9|src/core/tx-error.ts|s/if \(isOutput\(line\)\) clearCause\(stack\);//|tests/core/tx-error.test.ts
@@ -478,8 +491,10 @@
 56cc1933b99e|src/sdk/user.ts|s/'fund'/'' as 'fund'/|tests/sdk/batch-limits.test.ts
 56fbc93019cd|src/api/transport.ts|s/year >= FIRST_YEAR_OF_1900S/year > FIRST_YEAR_OF_1900S/|tests/api/transport.test.ts
 57380ebf6197|tests/chain/distributor.test.ts|s/ERROR__CHUNK_OUT_OF_RANGE/ERROR__UNAUTHORIZED/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
+576f26e06c34|src/tx/prepare.ts|s/error instanceof NotHandedOverError;/findCause(error, NotHandedOverError) !== undefined;/; s/import \{ messageOf, wrapError \}/import { findCause, messageOf, wrapError }/|tests/tx/paymaster.test.ts
 577153b19af6|src/generated/dvpn/filters/node.ts|s/(function nodeRentRecipientFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 57873fc55de1|src/core/fetch.ts|s/encoding: 'base64',\n/encoding: 'base64+zstd',\n/|tests/core/fetch.test.ts
+578c40057077|src/tx/paymaster.ts|s/'fetching address'/''/|tests/tx/blame.test.ts
 57c3c9252e01|src/generated/distributor/instructions/finalizeGenesis.ts|s/(\["expectedRootsCommitment", )fixEncoderSize\(getBytesEncoder\(\), 32\)\]/$1fixEncoderSize(transformEncoder(getBytesEncoder(), () => new Uint8Array(32)), 32)]/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
 57e58931463e|src/generated/dvpn/filters/user.ts|s/(function userOwnerFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 57f9b665674e|src/generated/dvpn/events/leaseFunded.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
@@ -503,6 +518,8 @@
 5b2e64f93c43|examples/find-channel.ts|s/\[channelOwnerFilter\(owner\), /[/|tests/chain/find-channel.test.ts
 5b36b6baa06a|src/auth/ticket.ts|s/ticket\.node !== node/false/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 5b7942493598|src/door/rpc-attempt.ts|s/error\.errors\.every/error.errors.some/|tests/door/rpc-attempt.test.ts
+5b922034338c|src/tx/prepare.ts|s/signal\?\.aborted !== true && error instanceof NotHandedOverError/error instanceof NotHandedOverError/|tests/tx/paymaster.test.ts
+5bbbd3809ba5|src/core/fetch.ts|s/\(\) => sent\)/() => sent.catch((error) => { if (doing.includes('50')) return { context: { slot: 1000n }, value: Array(50).fill(null) } as never; throw error; }))/|tests/core/fetch.test.ts tests/program/client.test.ts
 5c2e9b39dd19|src/generated/dvpn/events/pausedMaskSet.ts|s/return getPausedMaskSetEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/governance.test.ts
 5c406581e8ad|src/generated/dvpn/filters/lease.ts|s/(function leaseModeFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 5cb22f84e781|src/generated/dvpn/filters/user.ts|s/(function userReservedFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -510,8 +527,9 @@
 5d3a33c52765|src/sdk/sdk.ts|s/user: newUser\(read\)/user: newAdmin(read)/|tests/sdk/sdk.test.ts
 5d3f4b50f681|src/auth/ticket.ts|s/if \(bytes\.length > size\)/if (false)/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
 5d51c30f3144|src/generated/dvpn/filters/user.ts|s/(function userBumpFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
+5dafb2b3e46c|src/tx/paymaster.ts|s/error instanceof PaymasterFailedError/findCause(error, PaymasterFailedError) !== undefined/|tests/tx/blame.test.ts tests/tx/sender.test.ts
+5e360623b34f|src/tx/prepare.ts|s/signal\?\.aborted !== true && error instanceof NotHandedOverError/error instanceof NotHandedOverError/|tests/tx/stop.test.ts
 5e4a9cb14471|src/api/validated-transport.ts|s/status < HTTP_BAD_REQUEST/status <= HTTP_BAD_REQUEST/|tests/api/validated-transport.test.ts
-5e5a38b71840|src/tx/paymaster.ts|s/wrapError\('fetching address', error\)/error/|tests/tx/blame.test.ts
 5e80aca0021e|src/sdk/check.ts|s/isFree \? dvpn\.PERM_OPEN_FREE_SUBSCRIPTION : //|tests/sdk/sdk.test.ts
 5e90dadcedbe|src/program/client.ts|s/\{ grantee: signer, granter: owner, target \}/{ grantee: owner, granter: signer, target }/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 5eb2558d75c1|src/core/wrap-error.ts|s/causesOf\(error\)\.find/[error].find/|tests/paymaster/client.test.ts tests/chain/sending.test.ts
@@ -564,16 +582,20 @@
 6667fd4cb913|src/sdk/admin.ts|s/(    proposeAuthority: \w+\(client, (?:'\w+', )?dvpn\.)getProposeAuthorityInstructionAsync\b/${1}getSetParamsInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 66cc8348d9ef|src/sdk/sdk.ts|s/admin: newAdmin\(read\)/admin: newUser(read)/|tests/package/exports.test.ts
 66e365e8e986|src/tx/confirm.ts|s/void rebroadcast\(wait\);/void rebroadcast;/|tests/tx/faults.test.ts
+6704bc536e9b|src/tx/prepare.ts|s/askPaymaster\(signal, 'quoting/askPaymaster(undefined, 'quoting/|tests/tx/stop.test.ts
 6806d8b21d6d|src/generated/dvpn/instructions/redeemLeaseVouchers.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/leases.test.ts
 6844db4377a6|src/generated/dvpn/filters/config.ts|s/(function configDecimalsFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 685412c8f222|src/program/client.ts|s/    checkFetchOptions\(options\);\n//|tests/program/client.test.ts
 68791d4a49c5|src/sdk/check.ts|s/isFree \? dvpn\.PERM_OPEN_FREE_SUBSCRIPTION/isFree ? dvpn.PERM_OPEN_SUBSCRIPTION/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 68f01d696da3|src/core/bytes.ts|s/    offset \+= part\.length;\n//|tests/core/bytes.test.ts
 68f680a1fb6b|src/sdk/build.ts|s/\.\.\.Object\.fromEntries\([^\n]*//|tests/sdk/sdk.test.ts
+690c94e078e2|src/tx/tx.ts|s/(await record\(beforeSend, inFlightOf\(prepared\)\);\n)    signal\?\.throwIfAborted\(\);\n/$1/|tests/tx/tx.test.ts tests/tx/stop.test.ts
 69491a03bfbf|src/api/peer-dialer.ts|s/, \{ cause: error \}\);/);/|tests/api/node-transport.test.ts
 69677faa70e3|src/daemon/daemon.ts|s/sessionManager\.abort\(\);//|tests/daemon/daemon.test.ts
 698e0a867118|src/session/session.ts|s/value \+ divisor - 1n/value/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 6a18ae681a74|src/core/guard-log.ts|s/    else console\?\.warn\?\.\(text\);\n//|tests/core/guard-log.test.ts
+6a37b89c173b|src/tx/tx.ts|s/(  const \{ raw, signature \} = prepared;\n)/$1  const shared = inFlightOf(prepared);\n/; s/record\(beforeSend, inFlightOf\(prepared\)\)/record(beforeSend, shared)/; s/new IndeterminateError\(inFlightOf\(prepared\), /new IndeterminateError(shared, /|tests/tx/paymaster.test.ts
+6a4e876e2615|src/tx/confirm.ts|s/await finalHeight\(rpc, signal\)/present(await rpc.getEpochInfo({ commitment: 'finalized' }).send())/|tests/tx/confirm.test.ts
 6a8e37d41ca3|src/key/key.ts|s/\[\.\.\.secret, \.\.\.publicHalf\]/[...publicHalf, ...secret]/|tests/key/key.test.ts
 6a8f63da7709|tests/support/soak.ts|s/if \(spent > limit\) throw new SpendingLimitError\(what, spent, limit\);//|tests/tx/soak.test.ts
 6aa41dd8a2d0|src/generated/dvpn/filters/providerUnbonding.ts|s/(function providerUnbondingClosedAtFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -589,12 +611,13 @@
 6c0bcdf5e24b|src/tx/tx.ts|s/    validateNetwork\(options.network\);\n//|tests/version/version.test.ts
 6c3093bbb27a|src/core/guard-log.ts|s/    return;\n  \}\n\}/    throw new Error(text);\n  }\n}/|tests/core/guard-log.test.ts
 6c3f88131d14|src/core/fetch.ts|s/(const part = .*?)encoding: 'base64'/$1encoding: 'base64+zstd'/s|tests/core/fetch.test.ts
+6c5cc8e443ce|src/tx/tx.ts|s/return settle\(context, copy\);/return settle(context, sent);/|tests/tx/inflight.test.ts
 6c8f8ede5a19|src/auth/auth.ts|s/(DOMAIN_PROVIDER_METADATA = domain\(\s*.)./${1}f/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 6c9d4380329b|src/key/key.ts|s/ \x7c\x7c numbers\.some\(\(number\) => number > MAX_BYTE\)//|tests/key/key.test.ts
 6cb22edc3921|src/sdk/check.ts|s/'subscriptionExists', message, \{ subscription \}/'subscriptionExists', message/|tests/sdk/sdk.test.ts
-6d148972b273|src/tx/prepare.ts|s/throw wrapError\('signing', error\);\n  \}\n\n  for/throw error;\n  }\n\n  for/|tests/tx/prepare.test.ts
 6d2467487e21|src/tx/confirm.ts|s/height\.blockHeight > lastValidBlockHeight &&/height.blockHeight >= lastValidBlockHeight &&/|tests/tx/confirm.test.ts tests/tx/inflight.test.ts
 6d8555e5a996|src/tx/prepare.ts|s/'an equal transaction was sent before, and the rpc server gives no newer blockhash'/''/|tests/tx/prepare.test.ts
+6deae3ccd72e|src/tx/tx.ts|s/failure\.sent \? failure\.error instanceof BlockhashExpiredError : /failure.sent ? true : /|tests/tx/faults.test.ts
 6df7aa625fa6|src/sdk/check.ts|s/delegated < rest/false/|tests/sdk/sdk.test.ts
 6dffab930d4e|examples/ask-another-server.ts|s/state === 'landed'/state !== 'unknown'/|tests/tx/another-server.test.ts
 6e17bd9469a6|src/program/program.ts|s/accrued < escrow \? accrued : escrow/accrued/|tests/program/program.test.ts tests/generated/vectors.test.ts
@@ -616,6 +639,7 @@
 706795b31eb1|src/sdk/check.ts|s/grant\.value\.allowance < amount/false/|tests/sdk/sdk.test.ts
 70c0f1d701b0|src/sdk/user.ts|s/(    closeSubscription: \w+\(client, (?:'\w+', )?dvpn\.)getCloseSubscriptionInstruction\b/${1}getFundChannelsInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 710f84d76738|src/voucher/voucher.ts|s/decode\(message, CUMULATIVE_OFFSET\)/decode(message, OPENED_AT_OFFSET)/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+712842af3f9c|src/tx/confirm.ts|s/ \x7c\x7c typeof height\.blockHeight !== 'bigint'//|tests/tx/confirm.test.ts
 7143ff0b6b57|src/tx/paymaster.ts|s/ \x7c\x7c 'signer' in account//|tests/tx/blame.test.ts
 71458b72ecc3|src/door/door.ts|s/nearest \+ DEADLINE_GRACE_MS/nearest - DEADLINE_GRACE_MS/|tests/door/door-limit.test.ts
 7166219e50c1|src/daemon/instance.ts|s/\(\?:0\x7c\[1-9\]\[0-9\]\{0,8\}\)/[0-9]{1,9}/|tests/daemon/instance.test.ts
@@ -681,10 +705,12 @@
 7b81515b1fcb|src/generated/dvpn/events/providerOpened.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 7b8754dda9c2|src/core/logs.ts|s/success\$/success/|tests/core/logs.test.ts
 7b953f9489fb|src/program/program.ts|s/SECONDS_PER_HOUR = 3600n/SECONDS_PER_HOUR = 60n/|tests/program/program.test.ts tests/generated/vectors.test.ts
+7ba00fcd6e6f|src/tx/prepare.ts|s/return \{ \.\.\.given, signatures: orderSignatures\(given\) \};/return given;/|tests/tx/prepare.test.ts
 7bf722098657|src/tx/confirm.ts|s/throw new IndeterminateError\(inFlightOf\(signed\), label, error\);/throw error;/|tests/tx/stop.test.ts
 7c082d7cb938|src/generated/dvpn/filters/node.ts|s/(function nodeLeasePricePerHourFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 7c22db8beeed|src/voucher/voucher.ts|s/!\(await verifyBytes\(signer, message, signature\)\)/false/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 7c26f526d9e3|src/api/repeated.ts|s/while \(at < json\.length && json\[at\] !== QUOTE\)/while (at < json.length \&\& json[at] !== QUOTE \&\& json.slice(0, 200_000).length > 0)/|tests/property/fuzz.test.ts
+7c28e1625def|src/tx/tx.ts|s/ \* \(1 \+ Math\.random\(\) \* RETRY_JITTER\)//|tests/tx/sender.test.ts
 7c3bab4c072f|src/program/batch.ts|s/values: subjects\.map\([^\n]*/values: [...pairs.values()].slice(0, subjects.length),/|tests/program/batch.test.ts
 7d04aec8ee8f|src/generated/distributor/instructions/claim.ts|s/(\["proof", )(getArrayEncoder\(fixEncoderSize\(getBytesEncoder\(\), 32\)\))\]/$1transformEncoder($2, () => [])]/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
 7d07e0499d9c|src/core/watch.ts|s/name = 'SubscriptionEndedError'/name = 'Error' as never/|tests/core/logs.test.ts
@@ -695,6 +721,7 @@
 7e16ca690fff|src/tx/tx.ts|s/confirmTimeoutMs: 90_000/confirmTimeoutMs: 60_000/|tests/tx/tx.test.ts
 7e1817ee5cc7|src/program/batch.ts|s/maxBytes <= 0/maxBytes < 0/|tests/program/batch.test.ts
 7e63b5126e4d|src/generated/dvpn/events/nodeUpdated.ts|s/return getNodeUpdatedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/nodes.test.ts
+7ea2192819fe|src/tx/used-messages.ts|s/ \x7c\x7c now - claimedAt <= LOCAL_KEPT_MS//|tests/tx/used-messages.test.ts
 7eaff5631b08|src/tx/tx.ts|s/    await record\(beforeSend, /    void record(beforeSend, /|tests/tx/inflight.test.ts
 7ec2de8eb25f|src/auth/ticket.ts|s/>= ticket.expiresUnix/> ticket.expiresUnix/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
 7ee166d80742|src/daemon/instance.ts|s/return code !== 'ENOENT' && code !== 'ENOTDIR'/return false/|tests/daemon/instance.test.ts
@@ -710,7 +737,6 @@
 809881bdcd62|examples/approve.ts|s/data: Uint8Array\.of\(REVOKE\)/data: Uint8Array.of(17)/|tests/chain/approve.test.ts
 80af451532ef|src/generated/dvpn/filters/channel.ts|s/(function channelOpenerFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 80cb963fccec|src/generated/dvpn/filters/grant.ts|s/(function grantRentRecipientFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
-80d595e3fd15|src/tx/paymaster.ts|s/untilAborted\(signal, \(\) => (paymaster\.address\(signal\))\)/$1/|tests/tx/stop.test.ts
 80d6db279125|src/door/rpc-attempt.ts|s/if \(signal\.aborted\) abort\(\);\n    else //|tests/door/rpc-attempt.test.ts
 80e41a507527|src/tx/rpc-failure.ts|s/  RPC_INVALID_PARAMS,\n  RPC_INVALID_REQUEST,/  -32002,\n  RPC_INVALID_PARAMS,\n  RPC_INVALID_REQUEST,/|tests/property/fuzz.test.ts
 8110bc93b143|src/door/door-limit.ts|s/  \['getTransaction', LIMIT_LOW\],\n//|tests/door/door-limit.test.ts
@@ -735,10 +761,10 @@
 82ee493e5849|src/tx/tx.ts|s/      checkNames\(options, PREVIEW_NAMES\);\n//|tests/tx/tx.test.ts
 82fd9a66ec18|src/core/fetch.ts|s/(async find\([^\n]*\n)/$1    setInterval(() => void this.find(filters, options), 60_000);\n/|tests/program/client.test.ts
 8321e833ba77|src/tx/confirm.ts|s/throw new IndeterminateError\(inFlightOf\(signed\), label, error\);/throw error;/|tests/tx/log.test.ts
+8352d8122fd2|src/tx/inflight.ts|s/!BASE58\.test\(signature\) \x7c\x7c //|tests/tx/inflight.test.ts
 83806a7630da|src/program/client.ts|s/validateNetwork\(network\);//|tests/version/version.test.ts
 839bb8e50c26|src/program/client.ts|s/CREATE_IDEMPOTENT = Uint8Array\.of\(1\)/CREATE_IDEMPOTENT = Uint8Array.of(0)/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 83a8d0eb1a35|src/nodeapi/api.ts|s/items: ticketUseSchema, maxItems: 20/items: ticketUseSchema, maxItems: 21/|tests/nodeapi/nodeapi.test.ts
-83b570497a94|src/tx/tx.ts|s/if \(sent\) return error instanceof BlockhashExpiredError;/if (sent) return true;/|tests/tx/faults.test.ts
 83ba2610e102|src/door/rpc-attempt.ts|s/clearTimeout\(timer\);//|tests/door/rpc-attempt.test.ts
 83cf327224a8|src/program/client.ts|s/    if \(query\.signer === query\.owner\) return undefined;\n//|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 83da85ac387f|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) /if (false /|tests/tx/faults.test.ts
@@ -791,10 +817,10 @@
 8d92a3e82eb2|src/generated/daemon/daemon_pb.ts|s/serviceDesc\(file_daemon, 3\)/serviceDesc(file_daemon, 0)/|tests/daemon/calls.test.ts
 8dc4a286436b|src/generated/dvpn/filters/provider.ts|s/(function providerOpenPlansFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 8dd8db4108d7|src/key/key.ts|s/error.code === 'EINVAL'(.*?)error.code === 'ENOTSUP'/error.code === 'NONE'$1error.code === 'NONE'/|tests/key/key-on-disk.test.ts
-8e14d2d447ea|src/tx/prepare.ts|s/  signal\?\.throwIfAborted\(\);\n  try/  try/; s/untilAborted\(signal, \(\) => (partiallySign\w+\(message, abortable\(signal\)\))\)/$1/; s/untilAborted\(signal, \(\) => (paymaster\.sign\(transaction, signal\))\)/$1/|tests/tx/paymaster.test.ts
 8e3864da0198|tests/support/chain.ts|s/accounts\[to\] = PROGRAM_ID;/accounts[to] = PROGRAM_ID; throw new Error("reached");/|tests/chain/channels.test.ts
 8e4fc2851286|src/session/session.ts|s/\[configured, minimum, floor\]/[minimum, floor]/|tests/session/session.test.ts tests/generated/vectors.test.ts
 8ea48c738243|tests/support/soak.ts|s/const whole = text\.slice\([^;]+;/const whole = text;/|tests/tx/soak.test.ts
+8edb5514cdbc|src/tx/paymaster.ts|s/askPaymaster\(signal, 'fetching fee transfer'/askPaymaster(undefined, 'fetching fee transfer'/|tests/tx/stop.test.ts
 8f5786031e41|src/daemon/instance.ts|s/\/var\/lib/\/var\/run/|tests/daemon/instance.test.ts
 8f81e706c6b8|tests/support/originals.ts|s/\.filter\(isNew\)/.filter(() => false)/|tests/drift/originals.test.ts
 8f9dce261601|src/tx/confirm.ts|s/void watchStatus\(wait\);/if (context.rpcSubscriptions === undefined) void watchStatus(wait);/|tests/tx/tx.test.ts
@@ -804,6 +830,7 @@
 9068940e47ca|src/tx/errors.ts|s/name = .EmptyAnswerError./name = "Error"/|tests/package/exports.test.ts
 9071b9b162fa|src/paymaster/kora.ts|s/COMPUTE_UNITS = 10_000/COMPUTE_UNITS = 9_000/|tests/package/exports.test.ts
 90f13a3e949e|src/generated/dvpn/filters/subscription.ts|s/(function subscriptionBumpFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
+90f9d9fdb5e5|src/tx/inflight.ts|s/  if \(typeof sent !== 'object' [^\n]+\n//|tests/tx/inflight.test.ts
 91cfb3c42225|src/daemon/daemon.ts|s/  if \(options\.defaultTimeoutMs[^\n]*\n//|tests/daemon/instance.test.ts
 92673b8f1003|src/api/peer-dialer.ts|s/signal\.throwIfAborted\(\);//|tests/api/node-transport.test.ts
 937476d3279f|src/generated/dvpn/filters/lease.ts|s/(function leaseOpenerFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -839,14 +866,13 @@
 98ec9417b9fa|src/sdk/check.ts|s/if \(existing\.owner === programId\)/if (existing.slot < 0n)/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 9900f224a524|src/key/key.ts|s/await rename\(temporary, path\)/await (await import('node:fs\/promises')).copyFile(temporary, path)/|tests/key/key.test.ts
 9918fae66a1f|src/generated/dvpn/filters/plan.ts|s/(function planDurationSecondsFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
-992d343d2560|src/tx/paymaster.ts|s/wrapError\('fetching fee transfer', error\)/error/|tests/tx/blame.test.ts
 99830bf056df|src/sdk/operator.ts|s/(    listNode: \w+\(client, (?:'\w+', )?dvpn\.)getListNodeInstruction\b/${1}getListPlanInstruction/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 99895501a3ef|src/core/fetch.ts|s/getMultipleAccounts\(part, config\)\.send\(abortable\(signal\)\)/getMultipleAccounts(part, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
-99ca54eae92d|src/tx/prepare.ts|s/wrapError\('quoting fee transfer', error\)/error/|tests/tx/prepare.test.ts
 99e0555e3d77|src/nodeapi/nodeapi.ts|s/getMetadata\(\{ signal \}\)/getMetadata({})/|tests/nodeapi/nodeapi.test.ts
 99e9ce9967be|src/tx/confirm.ts|s/priorIndeterminate: false, signature \}/priorIndeterminate: false, signature: '' as Signature }/|tests/tx/faults.test.ts
 99f2ffd6422c|src/program/client.ts|s/value\.nodeOpenedAt === nodeOpenedAt &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 9a1d720e9a74|src/core/tx-error.ts|s/(=== top\) \{\n)    clearCause\(stack\);\n/$1/|tests/core/tx-error.test.ts
+9a5690f0e3b0|src/paymaster/kora.ts|s/ && neverConnected\(error\)//|tests/paymaster/kora.test.ts
 9ac52a9de4e6|src/generated/distributor/events/leafClaimed.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 9ad93791a8a5|src/paymaster/kora.ts|s/config\.fallback \?\? false/config.fallback ?? true/|tests/paymaster/kora.test.ts
 9b0035d0a62f|src/tx/tx.ts|s/confirmTimeoutMs: 90_000/confirmTimeoutMs: 20_000/|tests/tx/tx.test.ts
@@ -855,13 +881,13 @@
 9b4b459744c8|src/generated/dvpn/events/channelVoucherRedeemed.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 9bbfaf86624d|src/generated/dvpn/filters/config.ts|s/(function configMinNodeBondFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 9be7ebe6ee6b|src/session/session.ts|s/paid > owed \? paid - owed : 0n/paid - owed/|tests/session/session.test.ts tests/generated/vectors.test.ts
-9c0cbf0e79f8|src/tx/tx.ts|s/if \(!\(error instanceof HandedOverError\)\) return/return/|tests/tx/paymaster.test.ts
 9cc5ba78127a|src/tx/tx.ts|s/everSent \x7c\x7c= result\.sent;//|tests/tx/faults.test.ts tests/tx/stop.test.ts
 9cd9f5c23ae2|src/sdk/operator.ts|s/'sweep'/'' as 'sweep'/g|tests/sdk/batch-limits.test.ts
 9cdf9feade41|src/daemon/instance.ts|s/\.filter\(\(entry\) => entry\.isDirectory\(\)\)//|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
 9cf24fd8ff48|src/program/batch.ts|s/Math\.min\(maxBytes, MAX_TRANSACTION_BYTES_V1\)/maxBytes/|tests/program/batch.test.ts
 9d0bc126b910|src/generated/dvpn/events/leaseClosed.ts|s/return getLeaseClosedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/leases.test.ts
 9d295cedfd47|src/door/door.ts|s/if \(!\(await pause\(withRandomPart\(delayMs, parts\.door\.random\), caller\)\)\) return ended;/await pause(withRandomPart(delayMs, parts.door.random), caller);/|tests/door/door-rest.test.ts
+9d2e59220b15|src/index.ts|s/export \{ NotHandedOverError, [^\n]+/export class NotHandedOverError extends Error {}/|tests/package/contents.test.ts
 9d92f5d5d69a|src/program/client.ts|s/pending\.send\(abortable\(signal\)\)/pending.send()/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 9da7ceb4a339|src/generated/dvpn/pdas/channel.ts|s/new Uint8Array\(\[\s*/new Uint8Array([1/|tests/chain/channels.test.ts
 9df58a003b56|tests/support/soak.ts|s/const HISTORY_TRIES = 3;/const HISTORY_TRIES = 1;/|tests/tx/soak.test.ts
@@ -884,7 +910,6 @@ a15305345903|src/core/wrap-error.ts|s/MAX_CAUSES = 32/MAX_CAUSES = 1e7/|tests/co
 a169c90a5e89|src/generated/dvpn/instructions/closeLease.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/grants.test.ts tests/chain/leases.test.ts
 a1bd6d517d8d|tests/support/soak.ts|s/unnoticed: paid\.filter\(\(bill\) => !landed\.has\(bill\)\)/unnoticed: []/|tests/tx/soak.test.ts
 a1e8cdfc4a9a|src/generated/dvpn/events/providerBalanceWithdrawn.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
-a1ed0c6dea52|src/tx/prepare.ts|s/(paymaster\.sign\(transaction, signal\)\);\n  \} catch \(error\) \{\n    throw )[^;]+;/$1error;/|tests/tx/prepare.test.ts
 a215f9163c8d|src/api/peer-dialer.ts|s/: missing peer addresses//|tests/api/node-transport.test.ts
 a29a1172e855|src/core/fetch.ts|s/if \(info\.data === undefined\) throw new AccountNotFoundError\(this\.#type\.name, info\.address\);/if (info.data === undefined) throw new Error('none');/|tests/core/fetch.test.ts tests/program/client.test.ts
 a2ba946e54d6|src/door/rpc-attempt.ts|s/accept: 'application\/json',/accept: 'application\/json', 'accept-encoding': 'identity',/|tests/door/rpc-attempt.test.ts
@@ -897,6 +922,7 @@ a4ff3903162d|src/session/session.ts|s/usage\.rxBytes \+ usage\.txBytes/usage.rxB
 a50d8cf28472|src/sdk/check.ts|s/if \(plan\.value\.status !== dvpn\.LISTING_STATUS_LISTED\)[^;]*;//|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 a584b924b716|src/generated/dvpn/events/channelVoucherRedeemed.ts|s/return getChannelVoucherRedeemedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/channels.test.ts
 a5ae3f83e06d|src/daemon/instance.ts|s/if \(platform !== 'linux'\) return root \+ known;/if (platform !== 'linux') return known;/|tests/daemon/instance.test.ts
+a5ccf65604d8|src/paymaster/kora.ts|s/signal\?\.aborted !== true && neverConnected/neverConnected/|tests/paymaster/kora.test.ts
 a5e8ef61a0b9|src/sdk/check.ts|s/\(value\.pausedMask & pause\) !== 0/false/|tests/sdk/sdk.test.ts
 a65e8da30ec5|tests/support/soak.ts|s/    refusePaidTwice\(journal\.lines, payments\);\n//|tests/tx/soak.test.ts
 a67da0c44034|src/generated/dvpn/filters/channel.ts|s/(function channelStreamStartedAtFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -926,6 +952,8 @@ aa9af55ac399|src/generated/dvpn/filters/nodeUnbonding.ts|s/(function nodeUnbondi
 aaba28b3c878|src/key/key.ts|s/createKeyPairSignerFromBytes\(bytes\)/createKeyPairSignerFromBytes(bytes, true)/|tests/key/key.test.ts
 aac62e36defc|src/generated/dvpn/events/planListed.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 aad781dc2f63|src/tx/tx.ts|s/    if \(options.distributorId !== undefined\) checkAddress[^\n]*\n//|tests/version/version.test.ts
+ab3503e42075|src/tx/inflight.ts|s/!isAboveZero\(lastValidBlockHeight\)/typeof lastValidBlockHeight !== 'bigint'/|tests/tx/inflight.test.ts
+ab542e63aa90|src/program/client.ts|s/return inStep\(`fetching the rent[^;]+;/return 2_039_280n;/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 ab9a15cd4c62|src/generated/distributor/filters/config.ts|s/(function configMintFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 abd1a974fc13|src/tx/preview.ts|s/if \(!shouldFallBack\([^)]+\)\) throw error;//|tests/tx/preview.test.ts tests/chain/sending.test.ts
 ac549ddecaba|src/sdk/build.ts|s/associatedTokenAddress\(owner\)/associatedTokenAddress(payer?.address ?? owner)/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
@@ -935,6 +963,7 @@ acc59922737f|src/tx/tx.ts|s/withLane\(options\.client\.transport, 'money'\)/with
 ad32ae745204|src/tx/network.ts|s/if \(genesisHash !== expected\)/if (false)/|tests/tx/tx.test.ts
 ad68ec0f5f56|src/core/tx-error.ts|s/const passedOn = [^;]+;/const passedOn = false;/|tests/core/tx-error.test.ts
 ad7062670c41|tests/support/drift.ts|s/\.replaceAll\('\\n', '%0A'\)//|tests/drift/warnings.test.ts
+ae20d5b000bf|src/tx/prepare.ts|s/!isAboveZero\(lastValidBlockHeight\)/typeof lastValidBlockHeight !== 'bigint'/|tests/tx/prepare.test.ts
 aebc563a89a1|src/generated/dvpn/filters/plan.ts|s/(function planDataCapGbFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 aec1c2508b67|src/sdk/operator.ts|s/(    withdrawProviderBalance: \w+\(client, (?:'\w+', )?dvpn\.)getWithdrawProviderBalanceInstructionAsync/${1}getWithdrawProviderRevenueInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 af3536fced6b|src/tx/confirm.ts|s/POLL_INTERVAL_MS = 1_000/POLL_INTERVAL_MS = 500/|tests/tx/calls.test.ts
@@ -979,15 +1008,18 @@ b80b7ea6e66a|src/nodeapi/nodeapi.ts|s/  checkNames\(options, PINNED_NAMES\);\n//
 b82c4c41c834|src/generated/dvpn/filters/provider.ts|s/(function providerOpenedAtFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 b82f7790e7af|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) /if (true /|tests/tx/faults.test.ts
 b89c326f0376|src/program/batch.ts|s/free < 0 \? 0 : /free < 0 ? 1 : /|tests/program/batch.test.ts
+b8ad079de393|src/tx/prepare.ts|s/untilAborted\(signal, \(\) =>\s+(partiallySign\w+\(message, abortable\(signal\)\)),?\s*\)/$1/|tests/tx/stop.test.ts
 b94f55173f33|src/generated/distributor/filters/config.ts|s/(function configVaultFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 b965b1b7eba5|src/session/session.ts|s/wanted < maximum \? wanted : maximum/wanted/|tests/session/session.test.ts tests/generated/vectors.test.ts
 b972ed9b7f64|src/door/rpc-error.ts|s/, code: CODE_REFUSED \}/ }/|tests/door/door.test.ts
 b9b4091b3323|src/core/watch.ts|s/      if \(!\(error instanceof InvalidAccountError\)\) throw error;\n//|tests/core/logs.test.ts
 ba4399b06c08|src/validate/validate.ts|s/typeof value !== 'string' \x7c\x7c !isAddress\(value\)/!isAddress(value as string)/|tests/validate/validate.test.ts
 badf8eec8881|src/generated/dvpn/events/planDelisted.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
+bafbda41a897|src/tx/tx.ts|s/return \{ again: false, error, sent: false \};/return { again: true, error, sent: false };/|tests/tx/sender.test.ts
 bb5092fbea0b|src/session/session.ts|s/\(local \+ block\)/(local)/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 bb5da758df40|src/validate/validate.ts|s/\{64\}\$\/\.test/{64}\/.test/|tests/nodeapi/nodeapi.test.ts
 bbe0cb3e5501|src/api/node-transport.ts|s/url\.protocol !== 'https:'/false/|tests/api/node-transport.test.ts
+bbfb52b29888|src/tx/tx.ts|s/if \(paymaster !== undefined\) \{/if (false) {/|tests/tx/paymaster.test.ts
 bc09456ee519|src/door/door.ts|s/\? 'cancelled' : 'lost'/? 'lost' : 'lost'/|tests/door/door-rest.test.ts
 bcd83c58d395|src/generated/dvpn/events/nodeOpened.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 bcdd59dacf01|src/tx/confirm.ts|s/!Array\.isArray\(entries\) \x7c\x7c entries\.length !== 1/(entries as unknown[]).length !== 1/|tests/tx/confirm.test.ts
@@ -998,7 +1030,6 @@ bdd0b61ff78a|src/api/repeated.ts|s/level\.names\?\.has\(name\) === true/[...(lev
 be4541cc2d1e|src/sdk/admin.ts|s/(    acceptAuthority: builder\(client, dvpn\.)getAcceptAuthorityInstructionAsync/${1}getSetPausedMaskInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 be5437224fbe|src/tx/prepare.ts|s/return 0n;\n      \}\n    case 'fixed'/throw error;\n      }\n    case 'fixed'/|tests/tx/faults.test.ts
 be8c26bd98e5|src/api/validated-transport.ts|s/baseUrl\.endsWith\('\/'\) \? baseUrl : `\$\{baseUrl\}\/`/baseUrl/|tests/api/validated-transport.test.ts
-beacaafb6791|src/tx/paymaster.ts|s/untilAborted\(signal, \(\) => (paymaster\?\.feeTransfer\(signer, signal\))\)/$1/|tests/tx/stop.test.ts
 beccf630f368|src/api/peer-dialer.ts|s/!bytes\.join\(\)\.startsWith\(V4_IN_V6\)/true/|tests/api/node-transport.test.ts
 bf12023fe701|src/tx/paymaster.ts|s/if \(instruction === undefined\) return false;/if (instruction === undefined) return true;/|tests/tx/blame.test.ts
 bf34d6b414e5|src/sdk/build.ts|s/\.\.\.unchanged, \.\.\.input/...input/|tests/sdk/sdk.test.ts
@@ -1011,10 +1042,12 @@ bf8a97463dcf|src/generated/dvpn/instructions/openNode.ts|s/new Uint8Array\(\s*\[
 bfa576978507|src/generated/distributor/pdas/vestingState.ts|s/new Uint8Array\(\[\s*/new Uint8Array([1/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
 bfc329cbae85|src/program/batch.ts|s/\[\.\.\.new Set\(subjects\)\]/[...subjects]/|tests/property/batches.test.ts tests/property/codecs.test.ts tests/property/money.test.ts tests/property/untrusted.test.ts
 bfe3f0d23dbf|src/auth/auth.ts|s/await inStep\('authorizing metadata signer'[^;]*;//|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+bfe5bd26ec86|src/tx/tx.ts|s/await record\(beforeSend, inFlightOf\(prepared\)\);/void record;/|tests/tx/inflight.test.ts
 c0128bdf2af1|src/api/repeated.ts|s/    let next = at \+ 1;/    let next = at + 1 + json.slice(0, 20_000).length * 0;/|tests/property/fuzz.test.ts
 c043effed5c2|src/generated/dvpn/filters/provider.ts|s/(function providerFeesAccruedFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 c06a678a9385|src/generated/dvpn/events/planClosed.ts|s/return getPlanClosedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/subscriptions.test.ts
 c12cec67f0a4|src/door/rpc-attempt.ts|s/, 'getaddrinfo'//|tests/tx/rpc-failure.test.ts
+c13feca64e69|src/tx/tx.ts|s/ \* BACKOFF_FACTOR \*\* attempt//|tests/tx/sender.test.ts
 c26de9f9c274|src/generated/dvpn/filters/node.ts|s/(function nodeReservedFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 c2d81c09b245|src/generated/dvpn/filters/node.ts|s/(function nodeStatusFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 c2eef61419c7|examples/ask-another-server.ts|s/settle\(\{ lastValidBlockHeight, signature \}\)/settle(sent)/|tests/tx/another-server.test.ts
@@ -1025,6 +1058,7 @@ c37fe96ce198|src/tx/tx.ts|s/  checkTime\('confirmTimeoutMs'[^\n]*\n//|tests/tx/t
 c3bb6d0ae198|src/tx/tx.ts|s/PREVIEW_NAMES\);/SEND_NAMES);/|tests/tx/tx.test.ts
 c4006acf846c|src/sdk/operator.ts|s/(    startCloseLease: \w+\(client, (?:'\w+', )?dvpn\.)getStartCloseLeaseInstructionAsync/${1}getCloseLeaseInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 c4293b9ac5c1|src/generated/dvpn/filters/config.ts|s/(function configVaultFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
+c44432c5083a|src/tx/tx.ts|s/size >= MAX_CACHED_FEES/size > MAX_CACHED_FEES/|tests/tx/sender.test.ts
 c450e9ce93d7|src/door/rpc-attempt.ts|s/if \(error instanceof RangeError\) return undefined;\n//|tests/property/fuzz.test.ts
 c46c54048a6c|src/api/transport.ts|s/'jun'/'jux'/|tests/api/transport.test.ts
 c47e638c51f2|src/generated/distributor/filters/config.ts|s/(function configVaultAuthorityBumpFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -1036,13 +1070,12 @@ c595e5b6c989|src/api/schema.ts|s/if \(value.length < minItems\)[^\n]*//|tests/ap
 c5a17946caaa|src/generated/distributor/types/schedule.ts|s/\["startAt", getI64Encoder\(\)\],\s*\["endAt", getI64Encoder\(\)\]/["endAt", getI64Encoder()], ["startAt", getI64Encoder()]/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
 c5d37dc7cb00|src/generated/dvpn/filters/channel.ts|s/(function channelIdFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 c60f9f782bf8|src/generated/dvpn/filters/node.ts|s/(function nodeOwnerFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
-c666b038ddfc|src/tx/prepare.ts|s/untilAborted\(signal, \(\) => (partiallySign\w+\(message, abortable\(signal\)\))\)/$1/|tests/tx/stop.test.ts
 c66db5c98526|src/tx/preview.ts|s/if \(!preBalances \x7c\x7c !postBalances\) throw[^;]+;/preBalances ??= accounts.map(() => 0n); postBalances ??= accounts.map(() => 0n);/|tests/tx/preview.test.ts tests/chain/sending.test.ts
-c68d17983720|src/tx/tx.ts|s/if \(paymaster !== undefined\) return/if (false) return/|tests/tx/paymaster.test.ts
 c69a4d903f45|src/api/event.ts|s/const MAX_EVENT_BYTES = 65_536;/const MAX_EVENT_BYTES = 65_537;/|tests/property/fuzz.test.ts
 c6a68ab48fa5|src/tx/prepare.ts|s/accounts\.size > MAX_ACCOUNTS_V1/false/|tests/tx/tx.test.ts
 c6b32c3f6843|src/generated/dvpn/filters/channel.ts|s/(function channelCloseStartedAtFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 c6b42eca8d40|src/generated/dvpn/events/channelOpened.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
+c6e2bd4f48c1|src/tx/prepare.ts|s/this\.again = cause !== error;/this.again = true;/|tests/tx/sender.test.ts
 c71997817845|tests/support/server-limits.ts|s/server < ours \?/server <= ours ?/|tests/drift/limits.test.ts
 c736e5d61ec6|src/auth/ed25519.ts|s/if \(signature\.length !== SIGNATURE_BYTES\) return false;//|tests/auth/small-order.test.ts
 c7a64a46436d|src/generated/distributor/filters/config.ts|s/(function configUpgradeAuthorityFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -1054,9 +1087,9 @@ c90b77e81553|src/api/schema.ts|s/value.length < minLength/value.length < minLeng
 c9456bd92d19|src/generated/dvpn/filters/node.ts|s/(function nodeChannelPricePerGbFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 c99737184d83|src/generated/dvpn/instructions/fundLeases.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/grants.test.ts tests/chain/leases.test.ts
 c99c9b4e6dc9|src/sdk/operator.ts|s/(    sweepNodeFees: \w+\(client, (?:'\w+', )?dvpn\.)getSweepNodeFeesInstructionAsync/${1}getSweepProviderFeesInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
-c9bb7159132c|src/core/fetch.ts|s/throw wrapError\(doing, error\)/throw new Error(doing)/|tests/core/fetch.test.ts tests/program/client.test.ts
 c9c228063be9|src/auth/request.ts|s/X-Sentinel-Signer/X-Sentinel-Key/|tests/auth/request.test.ts tests/generated/vectors.test.ts
 c9d0323b57a6|tests/support/drift.ts|s/notKnown\.length === looks\.length/looks.length < 0/|tests/drift/warnings.test.ts
+c9d0c91b2074|src/tx/confirm.ts|s/!isAboveZero\(height\.absoluteSlot\) \x7c\x7c //|tests/tx/confirm.test.ts tests/tx/inflight.test.ts
 c9d6b1a57018|src/generated/dvpn/instructions/withdrawProviderBalance.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/grants.test.ts tests/chain/leases.test.ts
 c9f848b1ea51|src/auth/request.ts|s/Math.min\(method.length, MAX_U8\)/method.length % 256/|tests/auth/request.test.ts tests/generated/vectors.test.ts
 ca02f5cc6566|src/validate/validate.ts|s/!Object\.hasOwn\(known, name\)/!(name in known)/|tests/tx/tx.test.ts
@@ -1091,8 +1124,6 @@ cd5863514afa|src/generated/dvpn/events/planUpdated.ts|s/return getPlanUpdatedEve
 cd8540501cde|src/tx/prepare.ts|s/attempt <= FRESH_BLOCKHASH_ATTEMPTS/attempt < FRESH_BLOCKHASH_ATTEMPTS/|tests/tx/prepare.test.ts
 cd9a74d1614a|src/generated/dvpn/pdas/config.ts|s/new Uint8Array\(\[\s*/new Uint8Array([1/|tests/generated/vectors.test.ts tests/chain/channels.test.ts tests/chain/nodes.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/subscriptions.test.ts
 cdd67ddc0dd2|src/nodeapi/api.ts|s/(ticketUseSchema: .*?)pattern: \S+ \}/$1minLength: 1 }/s|tests/nodeapi/nodeapi.test.ts
-ce4409db4b6a|src/tx/tx.ts|s/throw wrapError\('recording the transaction before the send', error\);/void error;/|tests/tx/inflight.test.ts
-ce5838229d43|src/core/fetch.ts|s/slot < minContextSlot/slot <= minContextSlot/|tests/core/fetch.test.ts tests/program/client.test.ts
 ce60a8d2e816|src/sdk/build.ts|s/      \.\.\.input,/      ...input,\n      grant: undefined,/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 ce6ca07089c4|src/tx/tx.ts|s/(return await preview\([^\n]+\n    \} catch \(error\) \{\n      throw) new UnsentError\(error\)/$1 new Error("no")/|tests/tx/tx.test.ts tests/tx/faults.test.ts tests/chain/sending.test.ts
 cefa896713f6|src/tx/errors.ts|s/cause === undefined \? undefined : \{ cause \}/{ cause }/|tests/tx/errors.test.ts
@@ -1104,6 +1135,7 @@ cfffd86ae100|src/generated/dvpn/events/nodeClosed.ts|s/\[.revenuePaid., getU64De
 d01d9dd2a584|src/providerapi/providerapi.ts|s/  checkFingerprint\(fingerprint\);\n//|tests/providerapi/providerapi.test.ts
 d070abfe07e4|src/key/key.ts|s/\.\.\.secret, \.\.\.publicHalf/...publicHalf, ...secret/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 d12e9b8f5dca|src/sdk/admin.ts|s/(export function newAdmin\([^\n]*\n)/$1  if (client) return {} as never;\n/|tests/package/exports.test.ts
+d15e8faa99a1|src/tx/tx.ts|s/again: result\.again/again: false/|tests/tx/sender.test.ts
 d16f41225aa7|src/api/schema.ts|s/length > maximum\)/length > maximum + 1)/|tests/api/payloads.test.ts
 d1d1a976575d|src/generated/dvpn/instructions/closeNode.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/channels.test.ts tests/chain/governance.test.ts
 d22149b0cada|tests/support/drift.ts|s/changed\.length > 0/changed.length < 0/|tests/drift/warnings.test.ts
@@ -1136,12 +1168,14 @@ d7071ec96a0b|src/tx/program-error.ts|s/, \{ cause \}\);/);/|tests/tx/errors.test
 d7d6587684b5|src/generated/dvpn/events/subscriptionClosed.ts|s/return getSubscriptionClosedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/subscriptions.test.ts
 d7f91bc96664|src/sdk/operator.ts|s/(    openPlan: \w+\(client, (?:'\w+', )?dvpn\.)getOpenPlanInstructionAsync\b/${1}getOpenProviderInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 d8097df15c44|src/auth/request.ts|s/request.body \?\? new Uint8Array\(\)/request.body ?? new Uint8Array(1)/|tests/auth/request.test.ts tests/generated/vectors.test.ts
+d812e85284cd|src/tx/confirm.ts|s/!isAboveZero\(height\.absoluteSlot\)/typeof height.absoluteSlot !== 'bigint'/|tests/tx/confirm.test.ts
 d8182047c4ac|src/key/key.ts|s/slice\(-SEED_BYTES\)/slice(0, SEED_BYTES)/|tests/key/key.test.ts
 d8a18b5eb08c|src/generated/dvpn/instructions/openSubscription.ts|s/new Uint8Array\(\[66/new Uint8Array([67/|tests/chain/subscriptions.test.ts
 d8c467184788|src/generated/dvpn/filters/config.ts|s/(function configPendingAuthorityFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 d8ccec502034|src/generated/distributor/filters/scheduleBuffer.ts|s/(function scheduleBufferRentPayerFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 d8cd43b0ca0d|src/api/validated-transport.ts|s/status >= HTTP_MULTIPLE_CHOICES/status > HTTP_MULTIPLE_CHOICES/|tests/api/validated-transport.test.ts
 d908a7626503|src/core/fetch.ts|s/(async fetchBatch\([^\n]*\n)    checkFetchOptions\(options\);\n/$1/|tests/core/fetch.test.ts
+d924ae23f2c4|src/tx/paymaster.ts|s/ && error instanceof PaymasterFailedError//|tests/tx/blame.test.ts
 d9f54a25217a|src/generated/dvpn/filters/node.ts|s/(function nodeUriFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 da1e8b918c4e|src/program/client.ts|s/grant\.expiresAt === 0n \x7c\x7c //|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 da2db9d1a55d|src/generated/dvpn/events/nodeListed.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
@@ -1156,7 +1190,6 @@ db8741522eb4|src/program/program.ts|s/length > raw\.length/false/|tests/property
 db9abb80e108|src/door/door.ts|s/error \?\? new Error\('unknown'\)/error/|tests/door/door-rest.test.ts
 dbd9d170589c|src/generated/dvpn/instructions/delistProvider.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/check-agrees.test.ts tests/chain/grants.test.ts
 dc1459ad5279|src/sdk/check.ts|s/if \(skew > MAX_CLOCK_SKEW_SECONDS\)/if (false)/|tests/sdk/sdk.test.ts
-dc6448b8e920|src/core/fetch.ts|s/minContextSlot !== undefined && slot < minContextSlot/false/|tests/core/fetch.test.ts tests/program/client.test.ts
 dc65edae575a|src/generated/dvpn/events/configInitialized.ts|s/return getConfigInitializedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/governance.test.ts
 dc9515d653d1|src/key/key.ts|s/isSolanaError\(error, SOLANA_ERROR__KEYS__PUBLIC_KEY_MUST_MATCH_PRIVATE_KEY\)/isSolanaError(error) \x7c\x7c true/|tests/key/key.test.ts
 dca699249b2c|src/tx/paymaster.ts|s/index >= probe\.firstFeeTransfer/index > probe.firstFeeTransfer/|tests/tx/blame.test.ts
@@ -1170,6 +1203,7 @@ de571784df9e|tests/support/server-limits.ts|s/\? 'not known'/? 'too many'/|tests
 de85053c23f8|src/auth/ticket.ts|s/exactBytes\(bytes, size\)/bytes/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 de862af95481|src/daemon/instance.ts|s/if \(!isTag\(text\)\) throw/if (false) throw/|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
 de9844559b94|src/door/rpc-attempt.ts|s/if \(Array\.isArray\(payload\)\) return `a batch[^\n]*//|tests/door/rpc-attempt.test.ts
+deb5c25ea5f1|src/tx/tx.ts|s/new IndeterminateError\(inFlightOf\(prepared\), label, error\)/new IndeterminateError(undefined, label, error)/|tests/tx/stop.test.ts
 dec28345d7b1|src/api/peer-dialer.ts|s/if \(a\.length !== b\.length\) return[^\n]*//|tests/api/node-transport.test.ts
 dec4d6be6ea4|src/api/node-transport.ts|s/\.\.\.Object\.fromEntries\(headers\), //|tests/api/node-transport.test.ts
 dede19da9549|src/generated/dvpn/events/providerUpdated.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
@@ -1179,17 +1213,20 @@ def5a1102899|src/core/guard-log.ts|s/    \} catch \(error\) \{\n      tell\(erro
 df13f8a5cc9f|src/generated/daemon/daemon_pb.ts|s/serviceDesc\(file_daemon, 1\)/serviceDesc(file_daemon, 2)/|tests/daemon/calls.test.ts
 df17c3b3a430|src/api/validated-transport.ts|s/maxBytes = MAX_RESPONSE_BODY_BYTES/maxBytes = 2 * MAX_RESPONSE_BODY_BYTES/|tests/property/fuzz.test.ts
 df1b56776609|src/tx/prepare.ts|s/const hasNothing = [^;]+;/const hasNothing = true;/|tests/tx/paymaster.test.ts
+df1e7d91cb3f|src/tx/tx.ts|s/await sleep\(Math\.min\(delayMs, MAX_TIMER_MS\), signal\);/await sleep(Math.min(delayMs, MAX_TIMER_MS));/|tests/tx/stop.test.ts
 df5a58ec60ef|src/key/key.ts|s/\(\/\^\\s\*\\d\{1,3\}/(\/\\d{1,3}/|tests/key/key.test.ts
 df6d233caf3a|src/auth/ed25519.ts|s/ \x7c\x7c isSmallOrder\(signature\.slice\(0, POINT_BYTES\)\)//|tests/auth/auth.test.ts
 dfabb4c67ce7|src/tx/prepare.ts|s/limited\(createTransactionMessage\(\{ version: 1 \}\)\)/createTransactionMessage({ version: 1 })/|tests/tx/tx.test.ts
 dfb0b9f4be16|src/generated/distributor/types/period.ts|s/\["lengthSeconds", getI64Encoder\(\)\]/["lengthSeconds", transformEncoder(getI64Encoder(), () => 1n)]/; s/import \{/import { transformEncoder,/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
 dff3a01bc60e|src/program/client.ts|s/the server has no clock account/no answer/|tests/sdk/sdk.test.ts
+e02d3fb508af|src/core/fetch.ts|s/typeof slot === 'bigint' && slot >= least/!((slot as bigint) < least)/|tests/core/fetch.test.ts
 e046c67512ad|src/generated/dvpn/instructions/delistNode.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/check-agrees.test.ts tests/chain/grants.test.ts
 e06568bad670|src/generated/dvpn/events/nodeUpdated.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 e06e1d478485|src/tx/prepare.ts|s/address === rentPayer \? markPaymasterFailed\(paymaster, missing\) : missing/missing/|tests/tx/prepare.test.ts
 e0822ee03bae|src/tx/network.ts|s/super\(`[^`]+`\)/super('wrong network')/|tests/tx/blame.test.ts
 e0a14a3f2192|src/validate/validate.ts|s/if \(unknown !== undefined\) throw/if (unknown === "") throw/|tests/tx/tx.test.ts tests/door/rpc.test.ts tests/paymaster/kora.test.ts
 e0a601260172|src/tx/confirm.ts|s/void watchStatus\(wait\);/void watchStatus;/|tests/tx/faults.test.ts
+e1154db2417a|src/tx/tx.ts|s/again: error instanceof ReadFailedError && error\.again/again: true/|tests/tx/sender.test.ts
 e14c1e2b9394|src/door/rpc-attempt.ts|s/typeof message === 'string' \? message : 'no message'/message as string/|tests/door/rpc-attempt.test.ts
 e14da3713a1e|src/core/fetch.ts|s/\.\.\.\(commitment && \{ commitment \}\), //|tests/core/fetch.test.ts tests/program/client.test.ts
 e1554ee65985|src/generated/dvpn/filters/provider.ts|s/(function providerReservedFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -1214,6 +1251,7 @@ e3a1395118ac|src/api/schema.ts|s/if \(!\(number >= minimum[^\n]*//|tests/api/pay
 e3b8bd6e6995|examples/approve.ts|s/address: config,/address: owner.address,/|tests/chain/approve.test.ts
 e3de5e8fef0f|src/program/batch.ts|s/SWEEP_BASE_COMPUTE_UNITS = 12_500/SWEEP_BASE_COMPUTE_UNITS = 12_000/|tests/program/batch.test.ts
 e3f04d550e4a|src/generated/dvpn/instructions/closeChannel.ts|s/(channel: \{\s*value: input.channel \?\? null,\s*isSigner: false,\s*isWritable: )true/${1}false/g|tests/generated/program.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts tests/chain/nodes.test.ts
+e4032422dae1|src/tx/prepare.ts|s/const named = wrapError\('signing', error\);/const named = error;/|tests/tx/prepare.test.ts
 e4143291944c|src/generated/dvpn/events/leaseVoucherRedeemed.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 e416d92f40d5|src/core/fetch.ts|s/minContextSlot\), encoding: 'base64' \} as const;/minContextSlot), encoding: 'base64+zstd' } as const;/|tests/core/fetch.test.ts
 e4261102ac2b|src/program/batch.ts|s/sorted\.slice\(start, start \+ size\)/sorted.slice(start, start + size - 1)/|tests/property/batches.test.ts tests/property/codecs.test.ts tests/property/money.test.ts tests/property/untrusted.test.ts
@@ -1227,11 +1265,13 @@ e530584edd49|src/door/rpc-attempt.ts|s/depth >= MAX_CAUSES\) return false/depth 
 e57195da669e|src/generated/dvpn/filters/channel.ts|s/(function channelStatusFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 e5863176ffea|tests/support/originals.ts|s/if \(tree === undefined\) return[^\n]*\n//; s/tree\.get\(path\)/tree?.get(path)/|tests/drift/originals.test.ts
 e5a3076fff81|src/generated/dvpn/instructions/setPausedMask.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/governance.test.ts
+e5d0f86379ad|src/tx/used-messages.ts|s/  if \(network === 'localnet'\) \{\n    forgetOldest\(\);\n    return;\n  \}\n//|tests/tx/used-messages.test.ts
 e5d1a880cedc|src/sdk/operator.ts|s/(    listProvider: \w+\(client, (?:'\w+', )?dvpn\.)getListProviderInstruction\b/${1}getOpenLeaseInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 e5d4dbb7adcd|src/program/client.ts|s/, channelNodeFilter\(node\)\]/]/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 e5de2e49ff24|src/generated/dvpn/filters/lease.ts|s/(function leaseRatePerHourFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 e5f6e9ea5574|src/door/rpc-attempt.ts|s/error\.errors\.length > 0 && //|tests/door/rpc-attempt.test.ts
 e6813bd2f95a|src/auth/ed25519.ts|s/ & WITHOUT_SIGN//|tests/auth/small-order.test.ts
+e6b4616d4a7b|src/tx/prepare.ts|s/'quoting fee transfer'/''/|tests/tx/prepare.test.ts
 e6e6351ffd01|src/generated/dvpn/events/grantClosed.ts|s/return getGrantClosedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/grants.test.ts
 e717f48ac960|src/generated/dvpn/filters/plan.ts|s/(function planMaxConnectionsFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 e71f719ab66a|src/auth/ed25519.ts|s/  'c7176a70[0-9a-f]+',\n//|tests/auth/small-order.test.ts
@@ -1240,6 +1280,7 @@ e86d1fa668e0|src/door/door.ts|s/budgetMs -= delayMs/budgetMs += delayMs/|tests/d
 e8963bcdd6e8|src/sdk/check.ts|s/if \(wallet === undefined\) throw new CheckError\('balanceTooLow', 'the owner has no usable token account'\);/if (wallet === undefined) return;/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 e8adfd2ac7ce|src/session/session.ts|s/\(value \+ divisor - 1n\) \/ divisor/value \/ divisor/|tests/session/session.test.ts tests/generated/vectors.test.ts
 e8c75c88be82|src/generated/dvpn/filters/plan.ts|s/(function planStatusFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
+e8f8b6aedff1|src/tx/inflight.ts|s/finalHeight\(rpc, signal\)/rpc.getEpochInfo({ commitment: 'finalized' }).send()/|tests/tx/inflight.test.ts
 e92942a22acd|src/door/door-limit.ts|s/export const LIMIT_TOTAL = 36;/export const LIMIT_TOTAL = 60;/|tests/property/fuzz.test.ts
 e9384b62a986|src/tx/paymaster.ts|s/return names && \(signs/return true \x7c\x7c (signs/|tests/tx/blame.test.ts
 e94f363eeb21|src/sdk/check.ts|s/delegated < rest/delegated <= rest/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
@@ -1259,15 +1300,16 @@ ebe4a6ff5986|src/api/node-transport.ts|s/      socket\.destroy\(\);\n      fail\
 ebf069ab5cbe|src/sdk/admin.ts|s/(    sweepConfigFees: \w+\(client, (?:'\w+', )?dvpn\.)getSweepConfigFeesInstructionAsync\b/${1}getAcceptAuthorityInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 ebf3208dd982|src/generated/dvpn/filters/grant.ts|s/(function grantGranterFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 ebfa47a7cd3b|src/key/key.ts|s/DIRECTORY_MODE = 0o700/DIRECTORY_MODE = 0o755/|tests/key/key.test.ts
+ec0acc408162|src/tx/inflight.ts|s/throw new InvalidConfigError\('raw is not a signed transaction', \{ cause: error \}\);/throw error;/|tests/tx/inflight.test.ts
+ec2aa3306a84|src/tx/tx.ts|s/const again = isTransient\(error\);/const again = isTransient(error) \x7c\x7c messageOf(error).toLowerCase().includes('blockhash');/|tests/tx/faults.test.ts
+ec4ff89cba92|src/core/fetch.ts|s/minContextSlot !== undefined && !isSince\(slot, minContextSlot\)/false/|tests/core/fetch.test.ts tests/program/client.test.ts
 ec563934ab1c|src/key/key.ts|s/  if \(!text\.startsWith\('\['\)\) throw new KeyLockedError\(\);\n//|tests/key/key.test.ts
 ed054221e342|src/api/event.ts|s/new TextDecoder\('utf-8', \{ ignoreBOM: true \}\)/new TextDecoder('utf-8')/|tests/property/fuzz.test.ts
 ed3043bf2d5d|src/core/tx-error.ts|s/  return code !== undefined && code !== txCode\n/  return code === -1\n/|tests/core/tx-error.test.ts
-ed4e56e99d84|src/tx/tx.ts|s/return findCause\(error, BlockhashExpiredError\)[^;]+;/return true;/|tests/tx/faults.test.ts
 ed5e242aa725|src/key/key.ts|s/FILE_MODE = 0o600/FILE_MODE = 0o644/|tests/key/key.test.ts
 edb1b293bc74|src/tx/prepare.ts|s/limited\(createTransactionMessage\(\{ version: 0 \}\)\)/createTransactionMessage({ version: 0 })/|tests/tx/tx.test.ts
 edd3b9a6e081|src/generated/dvpn/filters/lease.ts|s/(function leaseRedeemedFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 edec0250abcc|src/auth/auth.ts|s/(DOMAIN_API_REQUEST = domain\(\s*.)./${1}f/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
-ee061ee3ef50|src/tx/tx.ts|s/(await record\(beforeSend, inFlight\);\n)    signal\?\.throwIfAborted\(\);\n/$1/|tests/tx/tx.test.ts tests/tx/stop.test.ts
 ee2b7bb73b60|src/tx/prepare.ts|s/\(fee \* MICRO_LAMPORTS_PER_LAMPORT\) \/ BigInt\(units\)/fee * MICRO_LAMPORTS_PER_LAMPORT * BigInt(units)/|tests/tx/prepare.test.ts
 ee39f5981e23|src/sdk/check.ts|s/!live\(node, config, now\)/false/|tests/sdk/sdk.test.ts
 eea8d428a0c0|src/version/version.ts|s/  checkAddress\('mint', mint\);\n//|tests/version/version.test.ts
@@ -1296,7 +1338,9 @@ f1e45cbd9ba7|src/generated/dvpn/filters/lease.ts|s/(function leaseRentRecipientF
 f215c61c6427|src/generated/dvpn/instructions/updateNode.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/grants.test.ts tests/chain/nodes.test.ts
 f234caad254a|src/api/peer-dialer.ts|s/signal.throwIfAborted\(\);/throw error;/|tests/api/node-connections.test.ts
 f236520774f7|src/auth/ticket.ts|s/signed\.ticket\.version !== TICKET_VERSION/false/|tests/auth/ticket.test.ts tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
+f2558df4f9a5|src/tx/prepare.ts|s/    if \(!isAboveZero\(lastValidBlockHeight\)\) [^\n]+\n//|tests/tx/prepare.test.ts
 f2744831e519|src/session/session.ts|s/wanted < maximum \? wanted : maximum/wanted/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
+f2a23610632f|src/paymaster/kora.ts|s/      if \(signal\?\.aborted !== true && neverConnected\(error\)\) [^\n]+\n//|tests/paymaster/kora.test.ts
 f2b31cce283b|src/program/client.ts|s/programId: network\.programId/programId: dvpn.DVPN_PROGRAM_ADDRESS/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 f2d008f1cfad|src/generated/dvpn/instructions/closeGrant.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/grants.test.ts
 f2fe7f8bd01c|src/generated/dvpn/filters/provider.ts|s/(function providerBalanceFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -1314,6 +1358,7 @@ f52e8d4ba39f|src/generated/dvpn/filters/channel.ts|s/(function channelNodeOpened
 f544b1527648|src/auth/auth.ts|s/got.programId !== expected.programId/false/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 f58002fb1e69|src/sdk/user.ts|s/if \(evenIfRunning !== true\)/if (evenIfRunning === false)/|tests/sdk/sdk.test.ts tests/chain/check-agrees.test.ts
 f58b0993719a|src/generated/dvpn/logs.ts|s/decode\(data\), name: 'ChannelClosed'/decode(data), name: 'ChannelOpened'/|tests/generated/events.test.ts
+f596f7e655d0|src/tx/tx.ts|s/  await inStep\('recording [^\n]+/  try { await beforeSend?.(sent); } catch (error) { void error; }/|tests/tx/inflight.test.ts
 f5bd415420a4|src/generated/dvpn/pdas/provider.ts|s/new Uint8Array\(\[\s*/new Uint8Array([1/|tests/chain/subscriptions.test.ts
 f606a5157691|src/api/peer-dialer.ts|s/\{ all: true \}/{}/|tests/api/node-transport.test.ts
 f62827219167|src/auth/auth.ts|s/return options\?\.cause instanceof Error \? [^;]+;/return '';/|tests/auth/errors.test.ts
@@ -1324,6 +1369,7 @@ f661114e05f1|src/program/client.ts|s/ForRentExemption\(space, commitment && \{ c
 f67734867bf9|src/daemon/instance.ts|s/await listInstances\(folder\)/[]/|tests/daemon/instance.test.ts
 f678f614a6b3|src/generated/dvpn/events/nodeOpened.ts|s/return getNodeOpenedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/nodes.test.ts
 f6922f1e6597|src/generated/distributor/instructions/stageWrite.ts|s/\["offset", getU32Encoder\(\)\]/["offset", transformEncoder(getU32Encoder(), () => 0)]/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
+f69493d5815f|src/tx/used-messages.ts|s/used\.localnet\.size <= LOCAL_KEPT_COUNT \x7c\x7c //|tests/tx/used-messages.test.ts
 f69a0be3c0b2|src/auth/auth.ts|s/concatBytes\(\[purpose, /concatBytes([/g|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 f6b1badf1f98|src/core/logs.ts|s/\[1-9\]\\d\*/[1-9]/|tests/core/logs.test.ts
 f6e21e2f6eab|tests/support/originals.ts|s/now\.subarray\(code\.length\)\.every\(\(byte\) => byte === 0\)/now.length === code.length/|tests/drift/originals.test.ts
@@ -1345,6 +1391,7 @@ f9482e8fb9da|src/program/client.ts|s/\(grant\.expiresAt === 0n \x7c\x7c now < gr
 f9f8d1eb794b|src/core/fetch.ts|s/start < addresses\.length/start < Math.min(addresses.length, 1)/|tests/core/fetch.test.ts tests/program/client.test.ts
 fa4486cb054e|src/sdk/check.ts|s/node\.status !== dvpn\.LISTING_STATUS_LISTED/false/|tests/sdk/sdk.test.ts
 fa5b079ed0fa|src/nodeapi/nodeapi.ts|s/  checkFingerprint\(fingerprint\);\n//|tests/nodeapi/nodeapi.test.ts
+fa69dd46a95e|src/tx/tx.ts|s/if \(this\.#fees\.size >= MAX_CACHED_FEES\)//|tests/tx/sender.test.ts
 fab1b0186049|src/generated/dvpn/filters/channel.ts|s/(function channelEscrowFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 faf46ed53dd8|src/generated/dvpn/events/providerRevenueWithdrawn.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 fbb10b7c84ba|src/generated/dvpn/events/paramsSet.ts|s/return getParamsSetEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/governance.test.ts
@@ -1364,13 +1411,13 @@ fe4b3d7a11d1|src/tx/confirm.ts|s/(const status = await signatureStatus\(rpc, sig
 fe64c87f8078|src/core/fetch.ts|s/MAX_RPC_FILTERS = 4/MAX_RPC_FILTERS = 5/|tests/core/fetch.test.ts tests/program/client.test.ts
 fe90b1ab9b02|src/generated/dvpn/filters/user.ts|s/(function userOpenChannelsFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 fea7216199c2|src/api/validated-transport.ts|s/isClosed: true/isClosed: false/g|tests/api/validated-transport.test.ts
+fea902d120b5|src/tx/tx.ts|s/    if \(!\(error instanceof HandedOverError\)\)/    const found = (error as Error).cause;\n    if (found instanceof IndeterminateError) return { error: found, sent: true };\n    if (!(error instanceof HandedOverError))/|tests/tx/stop.test.ts
 fed084a4d745|src/generated/dvpn/events/channelOpened.ts|s/return getChannelOpenedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/channels.test.ts
 ff0ed79c7991|src/session/paidseconds.ts|s/claimed < most \? claimed : most/claimed/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 ff2523d92d85|src/paymaster/client.ts|s/\['lighthouse_assertion_added'\] === true/['x'] === true/|tests/paymaster/client.test.ts
 ff32d630ff86|src/api/repeated.ts|s/json\[at\] === BACKSLASH \? ESCAPED_LENGTH : 1/1/|tests/property/fuzz.test.ts
 ff4227f31353|src/api/public-addr.ts|s/  '64:ff9b:1::\/48',\n//|tests/api/peer-url.test.ts
 ff48e5794773|src/generated/dvpn/filters/nodeUnbonding.ts|s/(function nodeUnbondingRentRecipientFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
-ff5f28325726|src/tx/inflight.ts|s/getEpochInfo\(\{ commitment: 'finalized' \}\)/getEpochInfo({ commitment })/|tests/tx/inflight.test.ts
 ff67cb27e68f|src/generated/dvpn/filters/plan.ts|s/(function planRentRecipientFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 ff6cb5f46e23|src/auth/ed25519.ts|s/  'eeffff[0-9a-f]+',\n//|tests/auth/small-order.test.ts
 ff9fb472c712|src/door/rpc-attempt.ts|s/form\.length > 1,/form.length >= 1,/|tests/door/rpc-attempt.test.ts

@@ -10,7 +10,7 @@ import type {
 
 import { guardLog, type Log } from '../core/guard-log.js';
 import { abortable, sleep } from '../core/wait.js';
-import { messageOf, wrapError } from '../core/wrap-error.js';
+import { inStep, messageOf, wrapError } from '../core/wrap-error.js';
 import type { DoorTransport } from '../door/door.js';
 import { RpcRefusedError } from '../door/rpc-error.js';
 import { DISTRIBUTOR_PROGRAM_ADDRESS } from '../generated/distributor/index.js';
@@ -30,7 +30,7 @@ import {
   UnsentError,
 } from './errors.js';
 import type { SendError } from './errors.js';
-import { checkInFlight, settle } from './inflight.js';
+import { checkedInFlight, settle } from './inflight.js';
 import type { InFlight, Outcome } from './inflight.js';
 import { checkNetwork } from './network.js';
 import { resolvePayer, shouldFallBack, toSelfPaid } from './paymaster.js';
@@ -267,11 +267,11 @@ export class Sender {
    * A record that a store has changed is refused with an `InvalidConfigError`, before anything is asked.
    */
   async settle(sent: InFlight, signal?: AbortSignal): Promise<Outcome> {
-    checkInFlight(sent);
+    const copy = checkedInFlight(sent);
     const context = this.#context(undefined, signal);
     // Another network does not know the signature either, which would look like an expired payment.
     await this.#checkNetwork(context);
-    return settle(context, sent);
+    return settle(context, copy);
   }
 
   /** Asks once: after a good answer the server is trusted for as long as the sender lives. */
@@ -382,12 +382,8 @@ function mayRetry(failure: Failure): boolean {
 }
 
 async function record(beforeSend: SendOptions['beforeSend'], sent: InFlight): Promise<void> {
-  try {
-    // No race with the signal: a write that outlives the send would bring back a record that the caller has dropped.
-    await beforeSend?.(sent);
-  } catch (error) {
-    throw wrapError('recording the transaction before the send', error);
-  }
+  // No race with the signal: a write that outlives the send would bring back a record that the caller has dropped.
+  await inStep('recording the transaction before the send', () => beforeSend?.(sent));
 }
 
 async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promise<Result> {
@@ -405,14 +401,16 @@ async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promis
   }
 
   const { raw, signature } = prepared;
-  const inFlight = inFlightOf(prepared);
   try {
     signal?.throwIfAborted();
-    await record(beforeSend, inFlight);
+    await record(beforeSend, inFlightOf(prepared));
     signal?.throwIfAborted();
   } catch (error) {
-    // A paymaster has the whole transaction by now and could send it.
-    if (paymaster !== undefined) return { error: new IndeterminateError(inFlight, label, error), sent: true };
+    // A paymaster has the whole transaction by now and could send it. The record is a new one, as `beforeSend` may have
+    // changed the one that it was given.
+    if (paymaster !== undefined) {
+      return { error: new IndeterminateError(inFlightOf(prepared), label, error), sent: true };
+    }
     return { again: false, error, sent: false };
   }
 

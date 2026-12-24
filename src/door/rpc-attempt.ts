@@ -129,7 +129,11 @@ export function fetchTransport(url: string): RpcTransport {
   };
 }
 
-/** Without a connection no byte of the request left this computer. With several addresses every one must have failed. */
+/**
+ * Without a connection no server has taken the request. With several addresses every one must have failed. The `fetch` of
+ * Node asks once more by itself after a 421, and it can be this second connection that failed. That still counts: a 421
+ * says that the server does not handle the request.
+ */
 export function neverConnected(error: unknown, depth = 0): boolean {
   // An error can be its own cause.
   if (!(error instanceof Error) || depth >= MAX_CAUSES) return false;

@@ -54,6 +54,7 @@ export { newUser, type User } from './sdk/user.js';
 export * from './tx/errors.js';
 export type { InFlight, Outcome } from './tx/inflight.js';
 export { WrongNetworkError } from './tx/network.js';
+export { NotHandedOverError, type FeeQuote, type FeeTransfer, type Paymaster, type TokenFee } from './tx/paymaster.js';
 export { PreviewUnavailableError, type BalanceChange, type CostPreview } from './tx/preview.js';
 export { ProgramError } from './tx/program-error.js';
 export {

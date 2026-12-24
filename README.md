@@ -81,7 +81,10 @@ after the waiting time of the program `closeChannel` and `withdrawBalance`.
 
 A paymaster gets the transaction after the user has signed it. If it fails from then on, the error is an
 `IndeterminateError` too, sometimes without `inFlight` and `signature`: look at the account that the payment changes.
-Kora has to be version 3 or later.
+Kora has to be version 3 or later. A paymaster of your own throws a `NotHandedOverError` from `sign` when it is certain that
+nobody has the transaction, for example because its only request never reached a server. The user may then pay instead, or
+the send ends as an `UnsentError`. When the promise is wrong, the payment can be made twice; when you are not sure, throw
+any other error.
 
 Amounts are always `bigint`, in the smallest unit of the token.
 

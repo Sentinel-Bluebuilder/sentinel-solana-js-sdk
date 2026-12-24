@@ -35,9 +35,9 @@ import type {
 
 import { decodeTxError } from '../core/tx-error.js';
 import { abortable, sleep, untilAborted } from '../core/wait.js';
-import { messageOf, wrapError } from '../core/wrap-error.js';
+import { inStep, messageOf, wrapError } from '../core/wrap-error.js';
 import type { NetworkName } from '../version/version.js';
-import { isNumberOfChain, present } from './confirm.js';
+import { isAboveZero, present } from './confirm.js';
 import type { SendContext, SignedTransaction } from './confirm.js';
 import {
   BlockhashExpiredError,
@@ -47,10 +47,12 @@ import {
   TransientRpcError,
 } from './errors.js';
 import {
+  askPaymaster,
   blamesPaymaster,
   FeeTransferMismatchError,
   markOversizeFailed,
   markPaymasterFailed,
+  NotHandedOverError,
   PaymasterFailedError,
   PaymasterMessageChangedError,
   PaymasterSignatureError,
@@ -61,7 +63,7 @@ import type { FeeTransfer, Paymaster, TokenFee } from './paymaster.js';
 import { estimatePriorityFee, MICRO_LAMPORTS_PER_LAMPORT } from './priority-fee.js';
 import type { PriorityFeeSample } from './priority-fee.js';
 import { programError } from './program-error.js';
-import { isTransient, namesBlockhash, readRpcFailure } from './rpc-failure.js';
+import { isTransient, namesBlockhash } from './rpc-failure.js';
 import { claimMessage, forgetExpired } from './used-messages.js';
 
 const FRESH_BLOCKHASH_ATTEMPTS = 20;
@@ -304,7 +306,7 @@ async function buildFresh(
     });
     const { lastValidBlockHeight } = lifetime;
     // Without the height nobody could prove later that the payment has expired, or it would look so at once.
-    if (!isNumberOfChain(lastValidBlockHeight)) throw new EmptyAnswerError();
+    if (!isAboveZero(lastValidBlockHeight)) throw new EmptyAnswerError();
     forgetExpired(network, lastValidBlockHeight);
     const built = await buildWithFeeTransfer(draft, { ...limits, lifetime }, feeTransfer).catch((error: unknown) => {
       throw markOversizeFailed(paymaster, error);
@@ -328,12 +330,9 @@ async function buildWithFeeTransfer(
 
   const { signal } = draft.job.context;
   const placeholders = feeTransfer.instructions.length;
-  let quote;
-  try {
-    quote = await untilAborted(signal, () => feeTransfer.quote(compileTransaction(message), signal));
-  } catch (error) {
-    throw new PaymasterFailedError(wrapError('quoting fee transfer', error));
-  }
+  const quote = await askPaymaster(signal, 'quoting fee transfer', () =>
+    feeTransfer.quote(compileTransaction(message), signal),
+  );
   if (quote.instructions.length !== placeholders) {
     throw new PaymasterFailedError(new FeeTransferMismatchError(quote.instructions.length, placeholders));
   }
@@ -422,15 +421,12 @@ async function resolvePriorityFee({ instructions, job, payer }: Draft, units: nu
 async function sign(message: Message, draft: Draft): Promise<Transaction> {
   const { context, id, network, paymaster, rentPayer } = draft.job;
   const { signal } = context;
-  let signed: Transaction;
-  try {
+  const signed = await inStep('signing', async () => {
     const given = await untilAborted(signal, () =>
       partiallySignTransactionMessageWithSigners(message, abortable(signal)),
     );
-    signed = { ...given, signatures: orderSignatures(given) };
-  } catch (error) {
-    throw wrapError('signing', error);
-  }
+    return { ...given, signatures: orderSignatures(given) };
+  });
 
   for (const [address, signature] of Object.entries(signed.signatures)) {
     if (signature !== null || (paymaster !== undefined && address === draft.payer)) continue;
@@ -446,14 +442,7 @@ async function sign(message: Message, draft: Draft): Promise<Transaction> {
   if (paymaster === undefined) return signed;
 
   signal?.throwIfAborted();
-  try {
-    return await signWithPaymaster(signed, paymaster, signal);
-  } catch (error) {
-    // The paymaster could have sent what the user signed, whatever it says; only without a connection it has nothing.
-    // After an abort the error can be that of the app, which knows nothing about this connection.
-    const hasNothing = signal?.aborted !== true && readRpcFailure(error).notConnected === true;
-    throw hasNothing ? new PaymasterFailedError(error) : new HandedOverError(error);
-  }
+  return signWithPaymaster(signed, paymaster, signal);
 }
 
 async function signWithPaymaster(
@@ -465,9 +454,21 @@ async function signWithPaymaster(
   try {
     signed = await untilAborted(signal, () => paymaster.sign(transaction, signal));
   } catch (error) {
-    throw wrapError('signing', error);
+    const named = wrapError('signing', error);
+    // The paymaster could have sent what the user signed. We do not judge its error, as a failed connection can be that
+    // of a second request: only its own promise counts, and after a stop the error can be that of the app.
+    const hasNothing = signal?.aborted !== true && error instanceof NotHandedOverError;
+    throw hasNothing ? new PaymasterFailedError(named) : new HandedOverError(named);
   }
+  try {
+    return await verifySigned(transaction, signed);
+  } catch (error) {
+    throw new HandedOverError(error);
+  }
+}
 
+/** Takes only the signatures from the paymaster, and only good ones. */
+async function verifySigned(transaction: Transaction, signed: Transaction): Promise<Transaction> {
   const decoder = getBase64Decoder();
   if (decoder.decode(signed.messageBytes) !== decoder.decode(transaction.messageBytes)) {
     throw new PaymasterMessageChangedError();

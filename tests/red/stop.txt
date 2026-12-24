@@ -1,17 +1,17 @@
 the error of a stop reads as never sent|src/tx/tx.ts|s/if \(signal\?\.aborted !== true\) return isRefused\(error\);/return isRefused(error);/|tests/tx/stop.test.ts
 the door is not believed after a stop|src/tx/tx.ts|s/return error instanceof RpcRefusedError [^;]+;/return false;/|tests/tx/stop.test.ts
 a refusal that the app gave to abort is believed|src/tx/tx.ts|s/ && error !== signal\.reason//|tests/tx/stop.test.ts
-the error of a stop says that the paymaster has nothing|src/tx/prepare.ts|s/signal\?\.aborted !== true && readRpcFailure/readRpcFailure/|tests/tx/stop.test.ts
+the error of a stop says that the paymaster has nothing|src/tx/prepare.ts|s/signal\?\.aborted !== true && error instanceof NotHandedOverError/error instanceof NotHandedOverError/|tests/tx/stop.test.ts
 the reason of a stop is the end of the send|src/tx/tx.ts|s/  return everSent \? new/  if (error instanceof BlockhashExpiredError) return error;\n  return everSent ? new/|tests/tx/stop.test.ts
 an unclear outcome of another payment is the end of this one|src/tx/tx.ts|s/    if \(!\(error instanceof HandedOverError\)\)/    const found = (error as Error).cause;\n    if (found instanceof IndeterminateError) return { error: found, sent: true };\n    if (!(error instanceof HandedOverError))/|tests/tx/stop.test.ts
 an error while the send is followed is passed on|src/tx/confirm.ts|s/throw new IndeterminateError\(inFlightOf\(signed\), label, error\);/throw error;/|tests/tx/stop.test.ts
 a wallet that never ends is waited for|src/tx/prepare.ts|s/untilAborted\(signal, \(\) =>\s+(partiallySign\w+\(message, abortable\(signal\)\)),?\s*\)/$1/|tests/tx/stop.test.ts
-a paymaster that never gives its address is waited for|src/tx/paymaster.ts|s/untilAborted\(signal, \(\) => (paymaster\.address\(signal\))\)/$1/|tests/tx/stop.test.ts
-a paymaster that never names its fee is waited for|src/tx/paymaster.ts|s/untilAborted\(signal, \(\) => (paymaster\?\.feeTransfer\(signer, signal\))\)/$1/|tests/tx/stop.test.ts
-a paymaster that never gives a quote is waited for|src/tx/prepare.ts|s/untilAborted\(signal, \(\) => (feeTransfer\.quote\(compileTransaction\(message\), signal\))\)/$1/|tests/tx/stop.test.ts
+a paymaster that never gives its address is waited for|src/tx/paymaster.ts|s/askPaymaster\(signal, 'fetching address'/askPaymaster(undefined, 'fetching address'/|tests/tx/stop.test.ts
+a paymaster that never names its fee is waited for|src/tx/paymaster.ts|s/askPaymaster\(signal, 'fetching fee transfer'/askPaymaster(undefined, 'fetching fee transfer'/|tests/tx/stop.test.ts
+a paymaster that never gives a quote is waited for|src/tx/prepare.ts|s/askPaymaster\(signal, 'quoting/askPaymaster(undefined, 'quoting/|tests/tx/stop.test.ts
 a paymaster that never signs is waited for|src/tx/prepare.ts|s/untilAborted\(signal, \(\) => (paymaster\.sign\(transaction, signal\))\)/$1/|tests/tx/stop.test.ts
-a record is still being written when the send ends|src/tx/tx.ts|s/await beforeSend\?\.\(sent\);/await Promise.race([new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason))), beforeSend?.(sent)]);/; s/(function record\([^)]+sent: InFlight)\)/$1, signal?: AbortSignal)/; s/record\(beforeSend, inFlight\)/record(beforeSend, inFlight, signal)/|tests/tx/stop.test.ts
-an unclear outcome at the paymaster has no record|src/tx/tx.ts|s/new IndeterminateError\(inFlight, label, error\)/new IndeterminateError(undefined, label, error)/|tests/tx/stop.test.ts
+a record is still being written when the send ends|src/tx/tx.ts|s/\(\) => beforeSend\?\.\(sent\)\);/() => Promise.race([new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason))), beforeSend?.(sent)]));/; s/(function record\([^)]+sent: InFlight)\)/$1, signal?: AbortSignal)/; s/record\(beforeSend, inFlightOf\(prepared\)\)/record(beforeSend, inFlightOf(prepared), signal)/|tests/tx/stop.test.ts
+an unclear outcome at the paymaster has no record|src/tx/tx.ts|s/new IndeterminateError\(inFlightOf\(prepared\), label, error\)/new IndeterminateError(undefined, label, error)/|tests/tx/stop.test.ts
 an unclear outcome after the send has no record|src/tx/confirm.ts|s/new IndeterminateError\(inFlightOf\(signed\), label\)/new IndeterminateError(undefined, label)/|tests/tx/stop.test.ts tests/tx/confirm.test.ts
 the record of an unclear outcome cannot be read|src/tx/errors.ts|s/return this\.#inFlight;/return undefined;/|tests/tx/errors.test.ts
 the record of an unclear outcome stands in a log|src/tx/errors.ts|s/this\.#inFlight/this.record/g; s/readonly #inFlight:/readonly record:/|tests/tx/errors.test.ts
@@ -35,5 +35,5 @@ a wait leaves its listener behind|src/core/wait.ts|s/    signal\.removeEventList
 one reached address of two counts as none|src/door/rpc-attempt.ts|s/error\.errors\.every\(/error.errors.some(/|tests/tx/rpc-failure.test.ts
 any code of a connection proves that nothing was sent|src/door/rpc-attempt.ts|s/error\.code === CONNECT_TIMEOUT/typeof error.code === 'string'/|tests/tx/rpc-failure.test.ts
 an expiry inside a send is proven by a height that is not final|src/tx/confirm.ts|s/getEpochInfo\(\{ commitment: 'finalized' \}\)/getEpochInfo({ commitment })/|tests/tx/confirm.test.ts
-settle proves an expiry by a height that is not final|src/tx/inflight.ts|s/getEpochInfo\(\{ commitment: 'finalized' \}\)/getEpochInfo({ commitment })/|tests/tx/inflight.test.ts
+settle proves an expiry by a height that is not final|src/tx/inflight.ts|s/finalHeight\(rpc, signal\)/rpc.getEpochInfo({ commitment }).send()/|tests/tx/inflight.test.ts
 the wait ends before an expiry can be final|src/tx/tx.ts|s/confirmTimeoutMs: 90_000/confirmTimeoutMs: 60_000/|tests/tx/tx.test.ts

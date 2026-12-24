@@ -320,6 +320,29 @@ class FailedOnChainError extends SendError {
 }
 ```
 
+### FeeQuote
+
+What a paymaster asks for one transaction.
+
+```typescript
+interface FeeQuote {
+  readonly fee: TokenFee;
+  readonly instructions: readonly Instruction[];
+}
+```
+
+### FeeTransfer
+
+How a paymaster is paid back in tokens.
+
+```typescript
+interface FeeTransfer {
+  /** Stand in for the real transfer until it is quoted. */
+  readonly instructions: readonly Instruction[];
+  quote(transaction: Transaction, signal?: AbortSignal): Promise<FeeQuote>;
+}
+```
+
 ### FetchOptions
 
 What a read may be given.
@@ -465,6 +488,17 @@ The networks a program can live on. The local one is new each time, so nobody ca
 type NetworkName = 'devnet' | 'localnet' | 'mainnet';
 ```
 
+### NotHandedOverError
+
+The promise of a paymaster that nobody has the transaction, for example because its only request never reached a server. `sign` throws it, and only then may the user pay instead. It counts only when it is the error itself, not a cause of one. Never throw it after any request with the transaction has left: the user could pay twice. A paymaster that puts others together must not pass on the one of a later paymaster when it has asked an earlier one to sign.
+
+```typescript
+class NotHandedOverError extends Error {
+  override readonly name: "NotHandedOverError";
+  constructor(cause: unknown);
+}
+```
+
 ### Operator
 
 What somebody who runs nodes or sells plans does. Every function only makes an instruction; a `Sender` sends it.
@@ -607,6 +641,25 @@ interface PairBatch<TValue> {
 }
 ```
 
+### Paymaster
+
+Pays the network fee, and the rent of new accounts, in place of the user.
+
+```typescript
+interface Paymaster {
+  /** The user pays when the paymaster fails. */
+  readonly fallsBack: boolean;
+  address(signal?: AbortSignal): Promise<Address>;
+  /** Undefined when the paymaster asks for nothing. */
+  feeTransfer(signer: Address, signal?: AbortSignal): Promise<FeeTransfer | undefined>;
+  /**
+   * The user has signed already, so a failure of this call leaves the outcome open. Only a `NotHandedOverError` says
+   * that nobody has the transaction. A wrong one can make two payments.
+   */
+  sign(transaction: Transaction, signal?: AbortSignal): Promise<Transaction>;
+}
+```
+
 ### PreviewOptions
 
 The options that change what a transaction costs, and the signal that gives up.
@@ -690,7 +743,7 @@ interface ClientOptions {
   /**
    * Carries every call in place of `fetch`: for a proxy, or for the app's own server. It must never send a
    * `sendTransaction` twice or to a second server: one of them may refuse what the other has taken, and the refusal
-   * would read as proof that nothing was sent.
+   * would read as proof that nothing was sent. For the same reason it must not try again by itself after a failure.
    */
   readonly transport?: RpcTransport;
 }
@@ -960,6 +1013,17 @@ interface SubscriptionQuery extends FetchOptions, Payer {
   readonly maxPrice: bigint;
   /** A plan without a price can be given away only by its provider, or with a grant of the provider. */
   readonly plan: Address;
+}
+```
+
+### TokenFee
+
+What a paymaster takes, and in which token.
+
+```typescript
+interface TokenFee {
+  readonly baseUnits: bigint;
+  readonly feeToken: Address;
 }
 ```
 
@@ -5674,9 +5738,32 @@ class FeeExceedsMaxError extends Error {
 }
 ```
 
+### FeeQuote
+
+What a paymaster asks for one transaction.
+
+```typescript
+interface FeeQuote {
+  readonly fee: TokenFee;
+  readonly instructions: readonly Instruction[];
+}
+```
+
+### FeeTransfer
+
+How a paymaster is paid back in tokens.
+
+```typescript
+interface FeeTransfer {
+  /** Stand in for the real transfer until it is quoted. */
+  readonly instructions: readonly Instruction[];
+  quote(transaction: Transaction, signal?: AbortSignal): Promise<FeeQuote>;
+}
+```
+
 ### Kora
 
-A Kora server that pays the network fees and is paid back in tokens.
+A Kora server that pays the network fees and is paid back in tokens. It counts on a `fetch` that does not try again by itself: otherwise a connection that failed does not prove that the server has nothing, and two payments are possible.
 
 ```typescript
 class Kora implements Paymaster {
@@ -5702,6 +5789,47 @@ interface KoraConfig {
   readonly feeToken: string;
   /** The most that one transaction may cost, in base units of the fee token. 0 is no limit. */
   readonly maxFeeBaseUnits: bigint;
+}
+```
+
+### NotHandedOverError
+
+The promise of a paymaster that nobody has the transaction, for example because its only request never reached a server. `sign` throws it, and only then may the user pay instead. It counts only when it is the error itself, not a cause of one. Never throw it after any request with the transaction has left: the user could pay twice. A paymaster that puts others together must not pass on the one of a later paymaster when it has asked an earlier one to sign.
+
+```typescript
+class NotHandedOverError extends Error {
+  override readonly name: "NotHandedOverError";
+  constructor(cause: unknown);
+}
+```
+
+### Paymaster
+
+Pays the network fee, and the rent of new accounts, in place of the user.
+
+```typescript
+interface Paymaster {
+  /** The user pays when the paymaster fails. */
+  readonly fallsBack: boolean;
+  address(signal?: AbortSignal): Promise<Address>;
+  /** Undefined when the paymaster asks for nothing. */
+  feeTransfer(signer: Address, signal?: AbortSignal): Promise<FeeTransfer | undefined>;
+  /**
+   * The user has signed already, so a failure of this call leaves the outcome open. Only a `NotHandedOverError` says
+   * that nobody has the transaction. A wrong one can make two payments.
+   */
+  sign(transaction: Transaction, signal?: AbortSignal): Promise<Transaction>;
+}
+```
+
+### TokenFee
+
+What a paymaster takes, and in which token.
+
+```typescript
+interface TokenFee {
+  readonly baseUnits: bigint;
+  readonly feeToken: Address;
 }
 ```
 

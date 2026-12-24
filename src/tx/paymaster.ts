@@ -18,6 +18,20 @@ export class FeeTransferMismatchError extends Error {
   }
 }
 
+/**
+ * The promise of a paymaster that nobody has the transaction, for example because its only request never reached a
+ * server. `sign` throws it, and only then may the user pay instead. It counts only when it is the error itself, not a
+ * cause of one. Never throw it after any request with the transaction has left: the user could pay twice. A paymaster
+ * that puts others together must not pass on the one of a later paymaster when it has asked an earlier one to sign.
+ */
+export class NotHandedOverError extends Error {
+  override readonly name = 'NotHandedOverError';
+
+  constructor(cause: unknown) {
+    super(`nobody has the transaction: ${messageOf(cause)}`, { cause });
+  }
+}
+
 /** The paymaster could not do its part. Nothing was sent. */
 export class PaymasterFailedError extends Error {
   override readonly name = 'PaymasterFailedError';
@@ -74,7 +88,10 @@ export interface Paymaster {
   address(signal?: AbortSignal): Promise<Address>;
   /** Undefined when the paymaster asks for nothing. */
   feeTransfer(signer: Address, signal?: AbortSignal): Promise<FeeTransfer | undefined>;
-  /** The user has signed already, so a failure of this call leaves the outcome open. */
+  /**
+   * The user has signed already, so a failure of this call leaves the outcome open. Only a `NotHandedOverError` says
+   * that nobody has the transaction. A wrong one can make two payments.
+   */
   sign(transaction: Transaction, signal?: AbortSignal): Promise<Transaction>;
 }
 
@@ -94,6 +111,19 @@ export interface ProbedInstructions {
 }
 
 type SignerMeta = AccountMeta | AccountSignerMeta;
+
+/** Asks the paymaster while it has no signature of the user, so after every failure the user may pay instead. */
+export async function askPaymaster<T>(
+  signal: AbortSignal | undefined,
+  doing: string,
+  ask: () => Promise<T> | T,
+): Promise<T> {
+  try {
+    return await untilAborted(signal, ask);
+  } catch (error) {
+    throw new PaymasterFailedError(wrapError(doing, error));
+  }
+}
 
 /** Tells whether the paymaster is the reason why a simulation failed. */
 export function blamesPaymaster(txError: unknown, probe: ProbedInstructions): boolean {
@@ -128,11 +158,7 @@ export async function resolveFeeTransfer(
   signer: Address,
   signal?: AbortSignal,
 ): Promise<FeeTransfer | undefined> {
-  try {
-    return await untilAborted(signal, () => paymaster?.feeTransfer(signer, signal));
-  } catch (error) {
-    throw new PaymasterFailedError(wrapError('fetching fee transfer', error));
-  }
+  return askPaymaster(signal, 'fetching fee transfer', () => paymaster?.feeTransfer(signer, signal));
 }
 
 /** Gives the address that pays the network fee. */
@@ -142,11 +168,7 @@ export async function resolvePayer(
   signal?: AbortSignal,
 ): Promise<Address> {
   if (paymaster === undefined) return signer;
-  try {
-    return await untilAborted(signal, () => paymaster.address(signal));
-  } catch (error) {
-    throw new PaymasterFailedError(wrapError('fetching address', error));
-  }
+  return askPaymaster(signal, 'fetching address', () => paymaster.address(signal));
 }
 
 /**

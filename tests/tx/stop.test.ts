@@ -16,6 +16,7 @@ import {
   UnsentError,
 } from '../../src/tx/errors.js';
 import type { InFlight } from '../../src/tx/inflight.js';
+import { NotHandedOverError } from '../../src/tx/paymaster.js';
 import type { Paymaster } from '../../src/tx/paymaster.js';
 import type { SenderOptions, SendOptions } from '../../src/tx/tx.js';
 import { failure, instruction, newBlockhashEachTry, setUp, SYSTEM, transfer } from '../support/sender.js';
@@ -34,6 +35,7 @@ const REASONS: [string, Error][] = [
   ['a connection that was never made', new TypeError('fetch failed', { cause: refusedPort })],
   ['a 429', new RpcError('too many requests', { code: 429, status: 429 })],
   ['a refusal of the door', new RpcRefusedError('cancelled')],
+  ['a NotHandedOverError', new NotHandedOverError(other)],
 ];
 
 interface Run extends Setup {

@@ -220,16 +220,25 @@ describe('T4/signatures-in-another-order', () => {
 });
 
 describe('T4/nothing-without-a-signature', () => {
-  it('sends nothing when the server names no last height for its blockhash (T4/height-half-answered)', async () => {
-    const { fake, newSender, signer } = await setUp();
-    const value = { blockhash: fake.blockhash, lastValidBlockHeight: null };
-    fake.fault = (method) =>
-      method === 'getLatestBlockhash' ? { result: { context: { slot: 7 }, value } } : undefined;
-    const error = await failure(newSender().send(signer, payOne(signer)));
-    expect(error).toBeInstanceOf(UnsentError);
-    expect(error.message).toContain('empty answer');
-    expect(fake.sent).toHaveLength(0);
-  });
+  it.each([
+    ['no last height', null],
+    ['the last height 0', 0],
+  ])(
+    'signs and sends nothing when the server names %s for its blockhash (T4/height-half-answered)',
+    async (_, last) => {
+      const { fake, newSender, signer } = await setUp();
+      const value = { blockhash: fake.blockhash, lastValidBlockHeight: last };
+      fake.fault = (method) =>
+        method === 'getLatestBlockhash' ? { result: { context: { slot: 7 }, value } } : undefined;
+      const signTransactions = vi.fn<typeof signer.signTransactions>();
+      const wallet = { address: signer.address, signTransactions };
+      const error = await failure(newSender().send(wallet, payOne(signer)));
+      expect(error).toBeInstanceOf(UnsentError);
+      expect(error.message).toContain('empty answer');
+      expect(signTransactions).not.toHaveBeenCalled();
+      expect(fake.sent).toHaveLength(0);
+    },
+  );
 
   it('sends nothing when the wallet does not sign', async () => {
     const { fake, newSender, signer } = await setUp();

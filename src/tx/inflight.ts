@@ -4,7 +4,7 @@ import type { Base64EncodedWireTransaction, Signature } from '@solana/kit';
 import { abortable } from '../core/wait.js';
 import { inStep } from '../core/wrap-error.js';
 import { InvalidConfigError } from '../validate/validate.js';
-import { checkedHeight, isExpired, present, signatureStatus } from './confirm.js';
+import { finalHeight, isAboveZero, isExpired, signatureStatus } from './confirm.js';
 import type { SendContext } from './confirm.js';
 
 // Kit throws on any other letter, where a no is wanted.
@@ -36,24 +36,27 @@ export type Outcome =
 export type OutcomeState = Outcome['state'];
 
 /**
- * Refuses a record that a store has changed. A height that became null or '' counts as 0 in a comparison, and the
- * payment would be called expired at once; the bytes of another record would send another payment.
+ * Copies a record, and refuses one that a store has changed. A height that became null or '' counts as 0 in a
+ * comparison, and the payment would be called expired at once; the bytes of another record would send another payment.
+ * Only the copy is used after that, as the app may change its own object while the server is asked.
  */
-export function checkInFlight({
-  lastValidBlockHeight,
-  raw,
-  signature,
-}: { readonly [Key in keyof InFlight]: unknown }): void {
-  if (typeof lastValidBlockHeight !== 'bigint' || lastValidBlockHeight <= 0n) {
+export function checkedInFlight(sent: unknown): InFlight {
+  // An `IndeterminateError` can be without one.
+  if (typeof sent !== 'object' || sent === null) throw new InvalidConfigError('no record');
+
+  const { lastValidBlockHeight, raw, signature } = sent as { readonly [Key in keyof InFlight]?: unknown };
+  if (!isAboveZero(lastValidBlockHeight)) {
     throw new InvalidConfigError('lastValidBlockHeight is not a bigint above 0');
   }
   if (typeof signature !== 'string' || !BASE58.test(signature) || !isSignature(signature)) {
     throw new InvalidConfigError('signature is not a signature');
   }
-  if (raw === undefined) return;
+  if (raw === undefined) return { lastValidBlockHeight, signature };
 
   if (typeof raw !== 'string') throw new InvalidConfigError('raw is not a text');
   if (signatureIn(raw) !== signature) throw new InvalidConfigError('raw has another signature');
+  // The bytes were decoded just now.
+  return { lastValidBlockHeight, raw: raw as Base64EncodedWireTransaction, signature };
 }
 
 /**
@@ -68,9 +71,8 @@ export async function settle(context: SendContext, sent: InFlight): Promise<Outc
   const { lastValidBlockHeight, raw, signature } = sent;
 
   // The height is read first: the status must come from a server at least as far as this.
-  const height = await inStep(`reading the block height for ${signature}`, async () =>
-    checkedHeight(present(await rpc.getEpochInfo({ commitment: 'finalized' }).send(abortable(signal)))),
-  );
+  const height = await inStep(`reading the block height for ${signature}`, () => finalHeight(rpc, signal));
+
   const status = await inStep(`reading the status of ${signature}`, () =>
     signatureStatus(rpc, signature, { commitment, searchHistory: true, signal }),
   );

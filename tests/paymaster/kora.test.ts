@@ -22,8 +22,9 @@ import {
   FeeExceedsMaxError,
   Kora,
 } from '../../src/paymaster/kora.js';
-import type { KoraConfig } from '../../src/paymaster/kora.js';
+import type { KoraConfig, Paymaster } from '../../src/paymaster/kora.js';
 import { UnsentError } from '../../src/tx/errors.js';
+import { NotHandedOverError } from '../../src/tx/paymaster.js';
 import { InvalidConfigError } from '../../src/validate/validate.js';
 import { FakeKora } from '../support/fake-kora.js';
 import { failure, setUp, SYSTEM, transfer } from '../support/sender.js';
@@ -305,6 +306,47 @@ describe('Kora.sign (T1/go/paymaster/kora/TestKora_Sign_ReportsDisabledMethod)',
     fakeKora.results.set('signTransaction', '<html>');
     const error = await failure(kora.sign(compileTransaction(newMessage(payer.address))));
     expect(error.message).not.toContain('enabled_methods');
+  });
+
+  it('promises that nobody has the transaction when its request never left (T4/paymaster-says-nobody-has-it)', async () => {
+    const { fake, fakeKora, kora, newSender, payer, signer } = await startKora();
+    fakeKora.close();
+    const transaction = compileTransaction(newMessage(payer.address));
+    expect(await failure(kora.sign(transaction))).toBeInstanceOf(NotHandedOverError);
+
+    // The server is gone just before it should sign.
+    const paymaster: Paymaster = {
+      address: () => Promise.resolve(payer.address),
+      fallsBack: true,
+      feeTransfer: () => Promise.resolve(undefined),
+      sign: (signed, signal) => kora.sign(signed, signal),
+    };
+    const receipt = await newSender({}, { paymaster }).send(signer, [transfer(signer.address, signer.address)]);
+    expect(receipt.feePayer).toBe(signer.address);
+    expect(fake.sent).toHaveLength(1);
+  });
+
+  it('promises nothing when the connection breaks after the request (T4/paymaster-says-nobody-has-it)', async () => {
+    const { fakeKora, kora, payer } = await startKora();
+    fakeKora.results.set('signTransaction', () => {
+      fakeKora.close();
+      return {};
+    });
+    const error = await failure(kora.sign(compileTransaction(newMessage(payer.address))));
+    expect(error).not.toBeInstanceOf(NotHandedOverError);
+    expect(fakeKora.methods).toEqual(['signTransaction']);
+  });
+
+  it('promises nothing after a stop, whatever the reason of the app is (T4/paymaster-says-nobody-has-it)', async () => {
+    const { fakeKora, kora, payer } = await startKora();
+    fakeKora.silent = true;
+    const stop = new AbortController();
+    const signed = failure(kora.sign(compileTransaction(newMessage(payer.address)), stop.signal));
+    await vi.waitFor(() => {
+      expect(fakeKora.methods).toEqual(['signTransaction']);
+    });
+    stop.abort(Object.assign(new Error('connect'), { code: 'ECONNREFUSED', syscall: 'connect' }));
+    expect(await signed).not.toBeInstanceOf(NotHandedOverError);
   });
 
   it('refuses a transaction that names nobody', async () => {

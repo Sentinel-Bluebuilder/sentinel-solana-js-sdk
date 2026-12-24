@@ -1,17 +1,17 @@
-the height of a record is not looked at|src/tx/inflight.ts|s/typeof lastValidBlockHeight !== 'bigint' \x7c\x7c lastValidBlockHeight <= 0n/false/|tests/tx/inflight.test.ts
-the height 0 of a record is taken|src/tx/inflight.ts|s/ \x7c\x7c lastValidBlockHeight <= 0n//|tests/tx/inflight.test.ts
+the height of a record is not looked at|src/tx/inflight.ts|s/!isAboveZero\(lastValidBlockHeight\)/false/|tests/tx/inflight.test.ts
+the height 0 of a record is taken|src/tx/inflight.ts|s/!isAboveZero\(lastValidBlockHeight\)/typeof lastValidBlockHeight !== 'bigint'/|tests/tx/inflight.test.ts
 the signature of a record is not looked at|src/tx/inflight.ts|s/typeof signature !== 'string' \x7c\x7c [^\n]+ \{\n/false) {\n/|tests/tx/inflight.test.ts
 a letter that is none in a signature is not named|src/tx/inflight.ts|s/!BASE58\.test\(signature\) \x7c\x7c //|tests/tx/inflight.test.ts
-bytes that became null count as left out|src/tx/inflight.ts|s/if \(raw === undefined\) return;/if (raw === undefined \x7c\x7c raw === null) return;/|tests/tx/inflight.test.ts
+bytes that became null count as left out|src/tx/inflight.ts|s/if \(raw === undefined\) return/if (raw === undefined \x7c\x7c raw === null) return/|tests/tx/inflight.test.ts
 the bytes of another record are sent|src/tx/inflight.ts|s/  if \(signatureIn\(raw\) !== signature\) [^\n]+\n//|tests/tx/inflight.test.ts
 bytes that are no transaction have an error of their own|src/tx/inflight.ts|s/throw new InvalidConfigError\('raw is not a signed transaction', \{ cause: error \}\);/throw error;/|tests/tx/inflight.test.ts
-settle asks the server before it looks at the record|src/tx/tx.ts|s/    checkInFlight\(sent\);\n//; s/(    return settle\(context, sent\);)/    await context.rpc.getEpochInfo().send();\n    checkInFlight(sent);\n$1/|tests/tx/inflight.test.ts
-a height without a slot proves an expiry to a send|src/tx/confirm.ts|s/checkedHeight\(\s+(present\([^\n]+\)),\s+\);/$1;/|tests/tx/confirm.test.ts
-a height without a slot proves an expiry to settle|src/tx/inflight.ts|s/checkedHeight\((present\([^\n]+)\)\),/$1),/|tests/tx/inflight.test.ts
-only the height is looked at, not its slot|src/tx/confirm.ts|s/!isNumberOfChain\(answer\.absoluteSlot\) \x7c\x7c //|tests/tx/confirm.test.ts
-only the slot of a height is looked at|src/tx/confirm.ts|s/ \x7c\x7c !isNumberOfChain\(answer\.blockHeight\)//|tests/tx/confirm.test.ts
-a blockhash without a last height is signed|src/tx/prepare.ts|s/    if \(!isNumberOfChain\(lastValidBlockHeight\)\) [^\n]+\n//|tests/tx/prepare.test.ts
-the order of the wallet is taken|src/tx/prepare.ts|s/signed = \{ \.\.\.given, signatures: orderSignatures\(given\) \};/signed = given;/|tests/tx/prepare.test.ts
+settle asks the server before it looks at the record|src/tx/tx.ts|s/    const copy = checkedInFlight\(sent\);\n//; s/    return settle\(context, copy\);/    await context.rpc.getEpochInfo().send();\n    return settle(context, checkedInFlight(sent));/|tests/tx/inflight.test.ts
+a height without a slot proves an expiry to a send|src/tx/confirm.ts|s/await finalHeight\(rpc, signal\)/present(await rpc.getEpochInfo({ commitment: 'finalized' }).send())/|tests/tx/confirm.test.ts
+a height without a slot proves an expiry to settle|src/tx/inflight.ts|s/finalHeight\(rpc, signal\)/rpc.getEpochInfo({ commitment: 'finalized' }).send()/|tests/tx/inflight.test.ts
+only the height is looked at, not its slot|src/tx/confirm.ts|s/!isAboveZero\(height\.absoluteSlot\) \x7c\x7c //|tests/tx/confirm.test.ts tests/tx/inflight.test.ts
+only the slot of a height is looked at|src/tx/confirm.ts|s/ \x7c\x7c typeof height\.blockHeight !== 'bigint'//|tests/tx/confirm.test.ts
+a blockhash without a last height is signed|src/tx/prepare.ts|s/    if \(!isAboveZero\(lastValidBlockHeight\)\) [^\n]+\n//|tests/tx/prepare.test.ts
+the order of the wallet is taken|src/tx/prepare.ts|s/return \{ \.\.\.given, signatures: orderSignatures\(given\) \};/return given;/|tests/tx/prepare.test.ts
 the order of the paymaster is taken|src/tx/prepare.ts|s/signatures: orderSignatures\(\{ \.\.\.transaction, signatures: signed\.signatures \}\)/signatures: signed.signatures/|tests/tx/prepare.test.ts
 the label is not looked at|src/tx/tx.ts|s/    checkLabel\(label\);\n//|tests/tx/sender.test.ts
 a paymaster that failed elsewhere lets the signer pay|src/tx/paymaster.ts|s/error instanceof PaymasterFailedError/findCause(error, PaymasterFailedError) !== undefined/|tests/tx/blame.test.ts tests/tx/sender.test.ts
@@ -31,3 +31,17 @@ one fee too many is kept|src/tx/tx.ts|s/size >= MAX_CACHED_FEES/size > MAX_CACHE
 the pause gets no longer|src/tx/tx.ts|s/ \* BACKOFF_FACTOR \*\* attempt//|tests/tx/sender.test.ts
 the pause has no random part|src/tx/tx.ts|s/ \* \(1 \+ Math\.random\(\) \* RETRY_JITTER\)//|tests/tx/sender.test.ts
 a stop does not end the pause|src/tx/tx.ts|s/await sleep\(Math\.min\(delayMs, MAX_TIMER_MS\), signal\);/await sleep(Math.min(delayMs, MAX_TIMER_MS));/|tests/tx/stop.test.ts
+a blockhash with the last height 0 is signed|src/tx/prepare.ts|s/!isAboveZero\(lastValidBlockHeight\)/typeof lastValidBlockHeight !== 'bigint'/|tests/tx/prepare.test.ts
+the slot 0 proves an expiry|src/tx/confirm.ts|s/!isAboveZero\(height\.absoluteSlot\)/typeof height.absoluteSlot !== 'bigint'/|tests/tx/confirm.test.ts
+the slot 0 proves an expiry to settle|src/tx/confirm.ts|s/!isAboveZero\(height\.absoluteSlot\)/typeof height.absoluteSlot !== "bigint"/|tests/tx/inflight.test.ts
+the causes of a paymaster's error say who pays|src/tx/prepare.ts|s/error instanceof NotHandedOverError;/findCause(error, NotHandedOverError) !== undefined;/; s/import \{ messageOf, wrapError \}/import { findCause, messageOf, wrapError }/|tests/tx/paymaster.test.ts
+a failed connection of a paymaster says who pays|src/tx/prepare.ts|s/error instanceof NotHandedOverError;/(error instanceof NotHandedOverError \x7c\x7c readRpcFailure(error).notConnected === true);/; s/import \{ isTransient, namesBlockhash \}/import { isTransient, namesBlockhash, readRpcFailure }/|tests/tx/paymaster.test.ts
+the reason of a stop is a promise of the paymaster|src/tx/prepare.ts|s/signal\?\.aborted !== true && error instanceof NotHandedOverError/error instanceof NotHandedOverError/|tests/tx/paymaster.test.ts
+Kora promises nothing when its request never left|src/paymaster/kora.ts|s/      if \(signal\?\.aborted !== true && neverConnected\(error\)\) [^\n]+\n//|tests/paymaster/kora.test.ts
+Kora promises that nobody has it after any error|src/paymaster/kora.ts|s/ && neverConnected\(error\)//|tests/paymaster/kora.test.ts
+Kora promises that nobody has it after a stop|src/paymaster/kora.ts|s/signal\?\.aborted !== true && neverConnected/neverConnected/|tests/paymaster/kora.test.ts
+the main entry point has a promise class of its own|src/index.ts|s/export \{ NotHandedOverError, [^\n]+/export class NotHandedOverError extends Error {}/|tests/package/contents.test.ts
+settle uses the object of the app after its check|src/tx/tx.ts|s/return settle\(context, copy\);/return settle(context, sent);/|tests/tx/inflight.test.ts
+no record at all is an error of the language|src/tx/inflight.ts|s/  if \(typeof sent !== 'object' [^\n]+\n//|tests/tx/inflight.test.ts
+the record of the error is the one that the app got|src/tx/tx.ts|s/(  const \{ raw, signature \} = prepared;\n)/$1  const shared = inFlightOf(prepared);\n/; s/record\(beforeSend, inFlightOf\(prepared\)\)/record(beforeSend, shared)/; s/new IndeterminateError\(inFlightOf\(prepared\), /new IndeterminateError(shared, /|tests/tx/paymaster.test.ts
+an answer without a slot counts as new enough|src/core/fetch.ts|s/typeof slot === 'bigint' && slot >= least/!((slot as bigint) < least)/|tests/core/fetch.test.ts
