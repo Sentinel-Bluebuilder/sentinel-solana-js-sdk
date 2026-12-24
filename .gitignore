@@ -19,6 +19,11 @@ docs/REUSE.md
 docs/TKD-NOTES.md
 docs/CHAT-SCAN.md
 docs/HISTORY.md
+docs/AMENDMENTS.md
+docs/DEVIATIONS.md
+docs/PORT-NOTES.md
+docs/TEST-PLAN.md
+tools/test-plan.mjs
 tools/parity.mjs
 tools/improvements.mjs
 tools/standards.mjs
