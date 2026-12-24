@@ -162,6 +162,10 @@ const CASES: readonly Case[] = [
     resolved: ['8.8.8.8', '1.1.1.1'],
     words: ['dial failed 1.1.1.1', 'dial failed 8.8.8.8'],
   },
+  { dialed: ['200.1.1.1'], name: 'IPv4 before IPv6, found last', resolved: ['2606:4700::1111', '200.1.1.1'] },
+  { dialed: ['200.1.1.1'], name: 'IPv4 before IPv6, found first', resolved: ['200.1.1.1', '2606:4700::1111'] },
+  { dialed: ['2606:4700::1111'], name: 'zone is cut off', resolved: ['2606:4700::1111%eth0'] },
+  { error: AddrNotPublicError, name: 'private with a zone', resolved: ['8.8.8.8', 'fe80::1%eth0'] },
 ];
 
 describe('T1/go/api/peer_dialer/TestNewPeerDialer', () => {
@@ -191,5 +195,68 @@ describe('T1/go/api/peer_dialer/TestNewPeerDialer', () => {
     else expect(await connection).toBe(socket);
     expect(seen).toEqual(dialed);
     expect(looked).toBe(lookups);
+  });
+
+  const { signal } = new AbortController();
+
+  it('says which address failed, and why, one per line', async () => {
+    const dial = newPeerDialer({
+      dial: (address) => Promise.reject(new Error(`dial failed ${address}`)),
+      lookup: () => Promise.resolve(['8.8.8.8', '1.1.1.1']),
+    });
+    const error = await dial('peer.example', 443, signal).catch((thrown: unknown) => thrown);
+    expect(error).toBeInstanceOf(AggregateError);
+    expect((error as Error).message).toBe('dial failed 1.1.1.1\ndial failed 8.8.8.8');
+    expect((error as AggregateError).errors).toHaveLength(2);
+  });
+
+  it('tries no other address once the caller has stopped', async () => {
+    const caller = new AbortController();
+    const seen: string[] = [];
+    const dial = newPeerDialer({
+      dial: (address) => {
+        seen.push(address);
+        caller.abort(new Error('the caller stopped'));
+        return Promise.reject(new Error('dial failed'));
+      },
+      lookup: () => Promise.resolve(['1.1.1.1', '8.8.8.8']),
+    });
+    await expect(dial('peer.example', 443, caller.signal)).rejects.toThrow('the caller stopped');
+    expect(seen).toEqual(['1.1.1.1']);
+  });
+
+  it('checks what the resolver of the system finds', async () => {
+    const seen: string[] = [];
+    const dial = newPeerDialer({
+      dial: (address) => {
+        seen.push(address);
+        return Promise.resolve(new Socket());
+      },
+    });
+    await expect(dial('localhost', 443, signal)).rejects.toThrow(AddrNotPublicError);
+    expect(seen).toEqual([]);
+  });
+
+  it('a port where nobody listens is an error', async () => {
+    await new Promise((done) => server.close(done));
+    await expect(newPeerDialer({ allowPrivateAddress: true })('127.0.0.1', port, signal)).rejects.toThrow(
+      'ECONNREFUSED',
+    );
+  });
+
+  it('a resolver that gives no address, or none that can be read, is named', async () => {
+    const find = (...found: string[]): Promise<Socket> =>
+      newPeerDialer({ lookup: () => Promise.resolve(found) })('peer.example', 443, signal);
+    await expect(find()).rejects.toMatchObject({
+      message: 'resolving "peer.example": missing peer addresses',
+      name: 'MissingPeerAddrsError',
+    });
+    await expect(find('nowhere')).rejects.toThrow('no ip address: "nowhere"');
+  });
+
+  it('keeps the error of the resolver', async () => {
+    const cause = new Error('no such host');
+    const dial = newPeerDialer({ lookup: () => Promise.reject(cause) });
+    await expect(dial('peer.example', 443, signal)).rejects.toHaveProperty('cause', cause);
   });
 });

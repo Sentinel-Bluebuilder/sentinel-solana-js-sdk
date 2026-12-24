@@ -32,7 +32,7 @@ fetch ignores the signal|src/core/fetch.ts|s/getAccountInfo\(address, config\)\.
 the batch ignores the signal|src/core/fetch.ts|s/getMultipleAccounts\(part, config\)\.send\(signal && \{ abortSignal: signal \}\)/getMultipleAccounts(part, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
 find ignores the signal|src/core/fetch.ts|s/getProgramAccounts\(programId, config\)\.send\(signal && \{ abortSignal: signal \}\)/getProgramAccounts(programId, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
 the cause of a failed read is lost|src/core/fetch.ts|s/throw wrapError\(doing, error\)/throw new Error(doing)/|tests/core/fetch.test.ts tests/program/client.test.ts
-token program and mint are swapped|src/core/pda.ts|s/encode\(seeds\.tokenProgram\), encode\(seeds\.mint\)/encode(seeds.mint), encode(seeds.tokenProgram)/|tests/core/pda.test.ts
+token program and mint are swapped|src/core/pda.ts|s/encode\(seeds\.tokenProgram\), encode\(seeds\.mint\)/encode(seeds.mint), encode(seeds.tokenProgram)/|tests/generated/vectors.test.ts
 the wrong loader|src/core/pda.ts|s/BPFLoaderUpgradeab1e11111111111111111111111/BPFLoader2111111111111111111111111111111111/|tests/core/pda.test.ts
-bytes of any length are a filter|src/core/fetch.ts|s/  if \(bytes\.length !== size\) throw new RangeError\([^;]+;\n//|tests/core/fetch.test.ts tests/program/client.test.ts
+bytes of any length are a filter|src/core/fetch.ts|s/  if \(bytes\.length !== size\) throw new RangeError\([^;]+;\n//|tests/core/fetch.test.ts
 events of any program are taken|src/core/logs.ts|s/running\.at\(-1\) === programId/running.at(-1) !== programId/|tests/core/logs.test.ts

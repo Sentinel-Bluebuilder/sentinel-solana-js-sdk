@@ -22,4 +22,4 @@ ledger: the pairs of the tree are not sorted|tests/support/ledger.ts|s/Buffer\.c
 event: the parser gives VestedWithdrawn another name|src/generated/distributor/logs.ts|s/name:\s+['\x22]VestedWithdrawn['\x22] \};\s*\}/name: 'LeafClaimed' as never };\n  }/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
 instruction: a test no longer sends stageAbandon|tests/chain/distributor-claims.test.ts|s/getStageAbandonInstruction/getStageFinalizeInstruction/g|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
 error: a test no longer causes CHUNK_OUT_OF_RANGE|tests/chain/distributor.test.ts|s/ERROR__CHUNK_OUT_OF_RANGE/ERROR__UNAUTHORIZED/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
-fixture-programs: the size in SOURCE.md is another one|tests/fixtures/SOURCE.md|s/681472/681473/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
+fixture-programs: the size in SOURCE.md is another one|tests/fixtures/SOURCE.md|s/681472/681473/|tests/generated/fixtures.test.ts

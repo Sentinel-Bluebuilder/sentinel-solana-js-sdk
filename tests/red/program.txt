@@ -23,7 +23,7 @@ one voucher too many|src/program/batch.ts|s/REDEEM_VOUCHERS_PER_ITEM_BYTES = 105
 one stream too many|src/program/batch.ts|s/REDEEM_STREAMS_BASE_BYTES = 265/REDEEM_STREAMS_BASE_BYTES = 232/|tests/program/batch.test.ts
 more than 60 addresses|src/program/batch.ts|s/MAX_BATCH_ADDRESSES = 60/MAX_BATCH_ADDRESSES = 64/|tests/program/batch.test.ts
 more than 4096 bytes|src/program/batch.ts|s/Math\.min\(maxBytes, MAX_TRANSACTION_BYTES_V1\)/maxBytes/|tests/program/batch.test.ts
-a negative capacity|src/program/batch.ts|s/free < 0 \? 0 : //|tests/program/batch.test.ts
+a negative capacity|src/program/batch.ts|s/free < 0 \? 0 : /free < 0 ? 1 : /|tests/program/batch.test.ts
 the size is not used|src/program/batch.ts|s/capacity\(kind, maxBytes\)/capacity(kind)/|tests/program/batch.test.ts
 funding needs fewer units|src/program/batch.ts|s/FUND_PER_ITEM_COMPUTE_UNITS = 2_700/FUND_PER_ITEM_COMPUTE_UNITS = 2_600/|tests/program/batch.test.ts
 a sweep needs fewer units|src/program/batch.ts|s/SWEEP_BASE_COMPUTE_UNITS = 12_500/SWEEP_BASE_COMPUTE_UNITS = 12_000/|tests/program/batch.test.ts

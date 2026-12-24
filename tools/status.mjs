@@ -47,8 +47,6 @@ const CHECKS = /^(?:check|open)(?:Channel|Subscription)$/;
 const MADE_BY_THE_SDK = new Set(['Checked', 'Door', 'NodeApi', 'ProviderApi']);
 /** The test gives them a value of Go, but compares nothing that they give back with one. */
 const ONLY_INPUT_FROM_GO = new Set(['auth.verifySignedMessage']);
-/** Their values of Go are not in vectors/session-math.json yet. Take this out when they are. */
-for (const name of ['parseBasis', 'unitOf', 'validateTerms']) ONLY_INPUT_FROM_GO.add(`session.${name}`);
 /** Tests from a table of calls: their title says which call it is about. */
 const TITLE_OF_A_CALL = /^T6\/(?:nodeapi|providerapi)\/(\w+)/;
 /** Where the names of the main entry point belong, by the file that declares them. */

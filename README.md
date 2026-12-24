@@ -74,6 +74,9 @@ export function wasTooLarge(error: unknown): boolean {
 A node on a private address, such as one on your own computer, is refused. For tests, `allowPrivateAddress` has to be
 given twice: to the client and to `newNodeTransport`.
 
+The connections to the chain server are those of the runtime's `fetch`, and the SDK cannot close them. A caller who needs
+that gives a transport of its own.
+
 ## Bundlers
 
 Vite, Next and webpack bundle the package without polyfills. Do not use webpack 5.114.0, 5.114.1 or 5.114.2: their new

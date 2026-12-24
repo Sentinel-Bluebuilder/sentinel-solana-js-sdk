@@ -107,7 +107,12 @@ export function newInsecureClient(baseUrl: string, options: ClientOptions = {}):
   );
 }
 
-/** A client that checks the certificate of the node and signs every request. */
+/**
+ * A client that checks the certificate of the node and signs every request.
+ *
+ * Right after a channel was opened, `openSession` may fail with the code `channel_not_open`, because the node has not seen
+ * the channel yet. Wait two seconds and ask again with the same channel, a few times. Never open a second one for it.
+ */
 export function newPinnedClient(baseUrl: string, options: PinnedClientOptions): NodeApi {
   const { allowPrivateAddress, fingerprint, signer, timeoutMs, transport } = options;
   return new NodeApi(

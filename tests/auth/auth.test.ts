@@ -8,7 +8,7 @@ import {
   getUtf8Encoder,
   type KeyPairSigner,
 } from '@solana/kit';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import * as auth from '../../src/auth/auth.js';
 import { signBytes, SignatureMissingError, verifyBytes } from '../../src/auth/ed25519.js';
@@ -320,6 +320,19 @@ describe('T2/ed25519-strictness', () => {
       const factor = numberOf(sha512(NEUTRAL, new Uint8Array(getAddressEncoder().encode(address)), message));
       const signature = Uint8Array.from([...NEUTRAL, ...bytesOf(factor * secretOf())]);
       expect(await verifyBytes(address, message, signature)).toBe(false);
+    });
+
+    // Some versions of Node refuse these points too, which would hide a check that is gone.
+    it('refuses both, whatever the runtime says', async () => {
+      const { address } = await signerOf(seed);
+      const usual = Uint8Array.from([...getAddressEncoder().encode(address), ...new Uint8Array(32)]);
+      const verify = vi.spyOn(crypto.subtle, 'verify').mockResolvedValue(true);
+      onTestFinished(() => {
+        verify.mockRestore();
+      });
+      expect(await verifyBytes(address, message, usual)).toBe(true);
+      expect(await verifyBytes(getAddressDecoder().decode(NEUTRAL), message, usual)).toBe(false);
+      expect(await verifyBytes(address, message, Uint8Array.from([...NEUTRAL, ...new Uint8Array(32)]))).toBe(false);
     });
   });
 });

@@ -1,2 +1,2 @@
-any network name accepted|src/version/version.ts|s/if \(!NETWORK_NAMES/if (false \&\& !NETWORK_NAMES/|tests/generated/fixtures.test.ts
+any network name accepted|src/version/version.ts|s/if \(!NETWORK_NAMES/if (false \&\& !NETWORK_NAMES/|tests/version/version.test.ts
 provider uri error without its name|src/providerapi/providerapi.ts|s/await inStep\('parsing provider uri', \(\) => (parsePeerUrl\(providerUri\(provider\)\))\)/$1/|tests/providerapi/providerapi.test.ts

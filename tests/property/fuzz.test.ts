@@ -432,6 +432,19 @@ describe('T9/fuzz-rpc-answer', () => {
     expect(refused).toBeGreaterThan(5);
   });
 
+  // How deep is too deep differs by runtime, so here the error comes for certain.
+  it('keeps the code when the data cannot be written again', async () => {
+    const write = JSON.stringify.bind(JSON) as (...given: unknown[]) => string;
+    const spy = vi.spyOn(JSON, 'stringify').mockImplementation((...given: unknown[]) => {
+      if (Array.isArray(given[0])) throw new RangeError('Maximum call stack size exceeded');
+      return write(...given);
+    });
+    const error = await answerTo(single, 200, '{"error":{"code":-32002,"message":"no","data":[1]}}');
+    spy.mockRestore();
+    expect(error).toBeInstanceOf(RpcError);
+    expect(error).toMatchObject({ code: -32_002, data: undefined });
+  });
+
   it.each(LARGE)('ends with %s', { timeout: 60_000 }, async (_name, text) => {
     const answer = await answerTo(single, 200, text);
     expect(answer).toBeInstanceOf(RpcLostError);

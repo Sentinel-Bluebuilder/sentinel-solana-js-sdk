@@ -174,6 +174,17 @@ interface MathVector {
   readonly usage: { readonly RxBytes: string; readonly Seconds: string; readonly TxBytes: string };
 }
 
+/** How Go reads a basis and takes terms. */
+interface TermsVector {
+  readonly basis: string;
+  readonly error: string;
+  readonly function: 'Basis.Unit' | 'ParseBasis' | 'Terms.Validate';
+  readonly price: string;
+  readonly result: string;
+  readonly text: string;
+  readonly valid: boolean;
+}
+
 const vectors = readVectors<MathVector>('session-math');
 const vectorsOf = (...names: readonly MathVector['function'][]): readonly MathVector[] =>
   vectors.filter((vector) => names.includes(vector.function));
@@ -212,6 +223,46 @@ describe('T2/tolerance-headroom-usage-edges', () => {
     for (const { basis, result, usage } of cases) {
       const ours = { rxBytes: BigInt(usage.RxBytes), seconds: BigInt(usage.Seconds), txBytes: BigInt(usage.TxBytes) };
       expect(session.amountOf(ours, basis), `${basis} ${JSON.stringify(usage)}`).toBe(BigInt(result));
+    }
+  });
+});
+
+describe('T2/session-terms', () => {
+  const vectors = readVectors<TermsVector>('session-math');
+  const vectorsOf = (name: TermsVector['function']): readonly TermsVector[] =>
+    vectors.filter((vector) => vector.function === name);
+
+  it('Basis.Unit equals Go', () => {
+    const cases = vectorsOf('Basis.Unit');
+    expect(cases).toHaveLength(2);
+    for (const { basis, result } of cases) expect(session.unitOf(basis as session.Basis), basis).toBe(BigInt(result));
+  });
+
+  it('ParseBasis equals Go, also in the text of its error', () => {
+    const cases = vectorsOf('ParseBasis');
+    expect(cases.length).toBeGreaterThanOrEqual(10);
+    for (const { error, result, text } of cases) {
+      const ours = { error: '', result: '' };
+      try {
+        ours.result = session.parseBasis(text);
+      } catch (thrown) {
+        ours.error = (thrown as Error).message;
+      }
+      // Go writes a zero byte in another way in its quotes.
+      if (text.includes('\0')) expect(ours.error, text).toContain('invalid basis: ');
+      else expect(ours, text).toEqual({ error, result });
+    }
+  });
+
+  it('Terms.Validate equals Go', () => {
+    const cases = vectorsOf('Terms.Validate');
+    expect(new Set(cases.map(({ valid }) => valid))).toEqual(new Set([true, false]));
+    for (const { basis, price, valid } of cases) {
+      const check = (): void => {
+        session.validateTerms({ basis: basis as session.Basis, price: BigInt(price) });
+      };
+      if (valid) expect(check, basis).not.toThrow();
+      else expect(check, basis).toThrow(session.InvalidBasisError);
     }
   });
 });

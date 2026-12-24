@@ -1,0 +1,17 @@
+a caller who stopped still gets the next address|src/api/peer-dialer.ts|s/signal\.throwIfAborted\(\);//|tests/api/node-transport.test.ts
+the errors of the addresses stand on one line|src/api/peer-dialer.ts|s/join\('\\n'\)/join('')/|tests/api/node-transport.test.ts
+an error that nobody made is in the list|src/api/peer-dialer.ts|s/const errors: unknown\[\] = \[\];/const errors: unknown[] = ['x'];/|tests/api/node-transport.test.ts
+an IPv6 address may go first|src/api/peer-dialer.ts|s/if \(a\.length !== b\.length\) return[^\n]*//|tests/api/node-transport.test.ts
+the order of IPv4 and IPv6 is the one of the resolver|src/api/peer-dialer.ts|s/a\.length - b\.length/a.length + b.length/|tests/api/node-transport.test.ts
+a port where nobody listens is no error|src/api/peer-dialer.ts|s/socket\.once\('error', fail\);//|tests/api/node-transport.test.ts
+the system gives one address only|src/api/peer-dialer.ts|s/\{ all: true \}/{}/|tests/api/node-transport.test.ts
+the system gives no address|src/api/peer-dialer.ts|s/\(\{ address \}\) => address/() => undefined as never/|tests/api/node-transport.test.ts
+only a zone of one letter is cut off|src/api/peer-dialer.ts|s/%\.\*\$/%.\$/|tests/api/node-transport.test.ts
+a zone leaves something behind|src/api/peer-dialer.ts|s/\$\/s, ''\)/\$\/s, 'x')/|tests/api/node-transport.test.ts
+what is no address is not named|src/api/peer-dialer.ts|s/no ip address: /no /|tests/api/node-transport.test.ts
+a name without addresses is not named|src/api/peer-dialer.ts|s/: missing peer addresses//|tests/api/node-transport.test.ts
+no addresses has no name of its own|src/api/peer-dialer.ts|s/name = 'MissingPeerAddrsError'/name = ''/|tests/api/node-transport.test.ts
+the error of the resolver is lost|src/api/peer-dialer.ts|s/, \{ cause: error \}\);/);/|tests/api/node-transport.test.ts
+a refusal of the door has no name|src/door/rpc-error.ts|s/name = 'RpcRefusedError'/name = ''/|tests/door/door.test.ts
+a refusal has a cause that is not there|src/door/rpc-error.ts|s/(super\(message, )details\.cause === undefined \? undefined : (\{ cause: details\.cause \})/$1$2/|tests/door/door.test.ts
+a lost answer has a cause that is not there|src/door/rpc-error.ts|s/(RpcLostErrorDetails = \{\}\) \{\n    super\(message, )details\.cause === undefined \? undefined : /$1/|tests/door/door.test.ts

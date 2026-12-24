@@ -1,0 +1,17 @@
+the least units are asked for whatever the simulation says|src/tx/prepare.ts|s/Math\.max\(MIN_COMPUTE_UNITS,/Math.min(MIN_COMPUTE_UNITS,/|tests/tx/prepare.test.ts
+the used units are not read|src/tx/prepare.ts|s/simulation\.unitsConsumed \?\? 0n/0n/|tests/tx/prepare.test.ts
+the units may pass the most of the chain|src/tx/prepare.ts|s/Math\.min\(withMargin, MAX_COMPUTE_UNITS\)/withMargin/|tests/tx/prepare.test.ts
+the price in version 0 is multiplied by the units|src/tx/prepare.ts|s/\(fee \* MICRO_LAMPORTS_PER_LAMPORT\) \/ BigInt\(units\)/fee * MICRO_LAMPORTS_PER_LAMPORT * BigInt(units)/|tests/tx/prepare.test.ts
+version 0 names a price of nothing|src/tx/prepare.ts|s/price === 0n \?/false ?/|tests/tx/prepare.test.ts
+a missing signature of the payer passes|src/tx/prepare.ts|s/\(paymaster !== undefined && address === draft\.payer\)/address === draft.payer/|tests/tx/prepare.test.ts
+a refused signature is not named|src/tx/prepare.ts|s/throw wrapError\('signing', error\);\n  \}\n\n  for/throw error;\n  }\n\n  for/|tests/tx/prepare.test.ts
+a signature that the paymaster left out has another error|src/tx/prepare.ts|s/signature !== undefined &&//|tests/tx/prepare.test.ts
+a rent payer that is gone is not the fault of the paymaster|src/tx/prepare.ts|s/address === rentPayer \? markPaymasterFailed\(paymaster, missing\) : missing/missing/|tests/tx/prepare.test.ts
+the simulation is not named|src/tx/prepare.ts|s/read\('simulating'/read(''/|tests/tx/prepare.test.ts
+the read of the blockhash is not named|src/tx/prepare.ts|s/read\('fetching latest blockhash'/read(''/|tests/tx/prepare.test.ts
+the cause of a missing blockhash is lost|src/tx/prepare.ts|s/new BlockhashExpiredError\(\{ cause: error \}\)/new BlockhashExpiredError({})/|tests/tx/prepare.test.ts
+the quote is not named|src/tx/prepare.ts|s/wrapError\('quoting fee transfer', error\)/error/|tests/tx/prepare.test.ts
+the signature of the paymaster is not named|src/tx/prepare.ts|s/(signed = await paymaster\.sign\(transaction, signal\);\n  \} catch \(error\) \{\n    throw )[^;]+;/$1error;/|tests/tx/prepare.test.ts
+the program of an instruction in version 0 is not read|src/tx/prepare.ts|s/map\(\(\{ programAddressIndex \}\) => programAddressIndex\)/map(() => -1)/|tests/tx/prepare.test.ts
+one look less for a new blockhash|src/tx/prepare.ts|s/attempt <= FRESH_BLOCKHASH_ATTEMPTS/attempt < FRESH_BLOCKHASH_ATTEMPTS/|tests/tx/prepare.test.ts
+no new blockhash is an error without words|src/tx/prepare.ts|s/'an equal transaction was sent before, and the rpc server gives no newer blockhash'/''/|tests/tx/prepare.test.ts

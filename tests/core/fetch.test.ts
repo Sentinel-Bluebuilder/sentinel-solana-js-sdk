@@ -144,6 +144,13 @@ describe('T1/batch-one-missing', () => {
 describe('T4/size-filter-on-wire', () => {
   const filter = (offset: number, value: number): core.Memcmp => ({ bytes: Uint8Array.of(value), offset });
 
+  it('takes bytes of the right length only', () => {
+    expect(core.exactBytes(Uint8Array.of(1, 2), 2)).toEqual(Uint8Array.of(1, 2));
+    for (const wrong of [[], [1], [1, 2, 3]]) {
+      expect(() => core.exactBytes(Uint8Array.from(wrong), 2)).toThrow(RangeError);
+    }
+  });
+
   it('sends the kind and the size', async () => {
     fake.set(A, OWNER, data(5));
     fake.set(B, OWNER, data(6));

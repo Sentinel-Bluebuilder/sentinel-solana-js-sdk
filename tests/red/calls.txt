@@ -1,0 +1,8 @@
+the blockhash is read before the simulation|src/tx/prepare.ts|s/(  signal\?\.throwIfAborted\(\);\n\n  const \[signer\] = job\.signers;)/  (context as any).early = await context.rpc.getLatestBlockhash().send();\n$1/; s/const answer = await rpc\.getLatestBlockhash\(/const answer = (context as any).early ?? await rpc.getLatestBlockhash(/|tests/tx/calls.test.ts
+the next read of the status does not wait|src/tx/confirm.ts|s/    const status = await unlessStopped\(wait, 'reading the status'(.*?)end\(status\);\n/    void (async () => { const status = await unlessStopped(wait, 'reading the status'$1end(status); })();\n/s|tests/tx/calls.test.ts
+the next read of the height does not wait|src/tx/confirm.ts|s/const found = await (unlessStopped\(wait, 'reading the block height', readEnd\));\n\s+if \(found !== undefined\) end\(found\);/void $1.then((found) => { if (found !== undefined) end(found); });/|tests/tx/calls.test.ts
+a failed check of the network is kept|src/tx/tx.ts|s/(await checkNetwork\(context\.rpc[^\n]+)\n    this\.#networkChecked = true;/this.#networkChecked = true;\n    $1/|tests/tx/calls.test.ts
+a failed read of the fees is kept|src/tx/tx.ts|s/(const samples = present\(await rpc\.getRecentPrioritizationFees)/this.#fees.set(key, { samples: [], until: now + FEE_CACHE_MS });\n    $1/|tests/tx/calls.test.ts
+a payment is simulated twice|src/tx/prepare.ts|s/const simulation = await (simulate\([^;]+\));/await $1;\n  const simulation = await $1;/|tests/tx/calls.test.ts
+a waiting payment asks twice as often|src/tx/confirm.ts|s/POLL_INTERVAL_MS = 1_000/POLL_INTERVAL_MS = 500/|tests/tx/calls.test.ts
+the network is asked before each payment|src/tx/tx.ts|s/if \(this\.#networkChecked\) return;//|tests/tx/calls.test.ts

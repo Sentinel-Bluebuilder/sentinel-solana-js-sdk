@@ -28,10 +28,10 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | sdk.operator | Tested | 31 | 30 | 0 | 1 | 0 |
 | sdk.read | Tested | 18 | 8 | 0 | 10 | 0 |
 | sdk.user | Tested | 13 | 12 | 0 | 1 | 0 |
-| session | Tested | 9 | 3 | 3 | 3 | 0 |
+| session | Verified (Go vectors) | 9 | 3 | 6 | 0 | 0 |
 | tx | Tested | 5 | 3 | 0 | 2 | 0 |
 | voucher | Verified (Go vectors) | 4 | 3 | 1 | 0 | 0 |
-| **all** | | 462 | 205 | 11 | 246 | 0 |
+| **all** | | 462 | 205 | 14 | 243 | 0 |
 
 ## Used in README.md and the examples, and not Verified
 
@@ -40,11 +40,11 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 
 ## Ids of the test plan
 
-974 ids, 124 open: no test file has them. 459 are there only as a pattern, such as `T3/$name`.
+985 ids, 119 open: no test file has them. 459 are there only as a pattern, such as `T3/$name`.
 
 - T1: 17: `T1/go/paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL`, `T1/go/program/integration/TestClient_OpenNodeAndDiscover`, `T1/go/tx/faults/TestSend_NoConnectionIsUnsent`, `T1/go/tx/integration/TestSend_ConfirmsOverWebsocket`, `T1/go/tx/integration/TestSend_WithFixedPriorityFee`, `T1/go/tx/paymaster_legacy/TestPaymasterConfig_ResolveLegacy`, `T1/go/tx/tx/TestClassify_FormatsRPCErrorAndPreservesCause`, `T1/go/tx/tx/TestSend_DoesNotAttributeSimulatedOtherProgramErrorToDVPN`, `T1/go/tx/tx/TestSend_LandedCustomWithoutLogsUsesGeneratedErrors`, `T1/go/tx/tx/TestSend_ReturnsLandedErrorWhenTransactionFetchFails`, `T1/go/tx/tx/TestSend_ReturnsLandedProgramError`, `T1/go/tx/tx/TestSender_Send_DecodesConfiguredProgramErrors`, `T1/go/tx/tx/TestWatchWS_SubscribesAtRequestedCommitment`, `T1/go/version/version/TestCurrent`, `T1/go/version/version/TestCheckNetwork`, `T1/go/version/version/TestParseProgramID`, `T1/mainnet-needs-address`
 - T2: 35: `T2/dvpn/account/Channel`, `T2/dvpn/address/Channel`, `T2/dvpn/account/Config`, `T2/dvpn/address/Config`, `T2/dvpn/account/Grant`, `T2/dvpn/address/Grant`, `T2/dvpn/account/Lease`, `T2/dvpn/address/Lease`, `T2/dvpn/account/Node`, `T2/dvpn/address/Node`, `T2/dvpn/account/NodeUnbonding`, `T2/dvpn/address/NodeUnbonding`, `T2/dvpn/account/Plan`, `T2/dvpn/address/Plan`, `T2/dvpn/account/Provider`, `T2/dvpn/address/Provider`, `T2/dvpn/account/ProviderUnbonding`, `T2/dvpn/address/ProviderUnbonding`, `T2/dvpn/account/Subscription`, `T2/dvpn/address/Subscription`, `T2/dvpn/account/User`, `T2/dvpn/address/User`, `T2/distributor/account/ClaimBitmap`, `T2/distributor/address/ClaimBitmap`, `T2/distributor/account/Config`, `T2/distributor/address/Config`, `T2/distributor/account/Roots`, `T2/distributor/address/Roots`, `T2/distributor/account/ScheduleBuffer`, `T2/distributor/address/ScheduleBuffer`, `T2/distributor/account/VestingState`, `T2/distributor/address/VestingState`, `T2/paid-seconds-edges`, `T2/priority-fee-edges`, `T2/transaction-v1-message`
-- T4: 19: `T4/server-behind`, `T4/timeout-on-send`, `T4/landed-and-failed`, `T4/silent-websocket`, `T4/blockhash-server-lags`, `T4/door-refusal-looks-unsent`, `T4/paymaster-bad-signature`, `T4/two-senders-one-journal`, `T4/slow-simulation`, `T4/old-slot-answer`, `T4/failed-check-asked-again`, `T4/failed-read-throws`, `T4/status-reads-never-overlap`, `T4/clock-off-before-payment`, `T4/call-budget`, `T4/reads-ask-base64`, `T4/compute-limit-on-wire`, `T4/one-simulation`, `T4/node-delisted-before-payment`
+- T4: 14: `T4/server-behind`, `T4/timeout-on-send`, `T4/landed-and-failed`, `T4/silent-websocket`, `T4/blockhash-server-lags`, `T4/door-refusal-looks-unsent`, `T4/paymaster-bad-signature`, `T4/two-senders-one-journal`, `T4/old-slot-answer`, `T4/failed-read-throws`, `T4/clock-off-before-payment`, `T4/reads-ask-base64`, `T4/one-simulation`, `T4/node-delisted-before-payment`
 - T5: 8: `T5/dvpn/close_grant`, `T5/dvpn/close_node`, `T5/dvpn/delist_node`, `T5/dvpn/open_grant`, `T5/dvpn/update_grant`, `T5/dvpn/withdraw_node_bond`, `T5/transaction/v1`, `T5/transaction/v0`
 - T7: 13: `T7/ListNodeSessions`, `T7/GetNodeSession`, `T7/CloseNodeSession`, `T7/ListPositions`, `T7/ListRedemptions`, `T7/RedeemNow`, `T7/ListRosterNodes`, `T7/AddRosterNodes`, `T7/RemoveRosterNodes`, `T7/ListLeases`, `T7/ListIssuedTickets`, `T7/ProbeNow`, `T7/KeepNow`
 - T8: 15: `T8/node-22`, `T8/node-24`, `T8/node-26`, `T8/bun`, `T8/chromium`, `T8/firefox`, `T8/webkit`, `T8/bundle-vite`, `T8/bundle-next`, `T8/bundle-webpack`, `T8/system-windows`, `T8/system-macos`, `T8/system-linux`, `T8/two-tabs`, `T8/compressed-answers`
@@ -403,8 +403,8 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `computeUnits` | Tested | T5/dvpn/market<br>T1/go/program/batch/TestComputeUnits<br>T1/go/program/batch/TestSplitBatches_UnknownKind | the size is not used<br>and 3 more | – | a real run |
-| `findCause` | Tested | T6/${name}/%s<br>T1/go/auth/auth/TestVerifyMetadata<br>T3/cost-preview<br>and 24 more | findCause looks at the first error only | – | a real run |
+| `computeUnits` | Tested | T5/dvpn/market<br>T1/go/program/batch/TestComputeUnits<br>T1/go/program/batch/TestSplitBatches_UnknownKind | the size is not used<br>and 4 more | – | a real run |
+| `findCause` | Tested | T6/${name}/%s<br>T1/go/auth/auth/TestVerifyMetadata<br>T3/cost-preview<br>and 27 more | findCause looks at the first error only | – | a real run |
 | `live` | Verified | T6/live-session<br>T1/go/program/program/TestLive | a listing never ends<br>and 2 more | T6/live-session (2026-12-24, devnet) | – |
 | `nodeUri` | Tested | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | – | a real run |
 | `parseCountry` | Tested | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | – | a real run |
@@ -412,7 +412,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `parseId` | Tested | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | – | a real run |
 | `providerUri` | Verified | T1/program-texts | a country stays in lower case<br>and 5 more | T12/example sell-a-plan (2026-12-24, devnet) | – |
 | `sortedUniqueSubjects` | Verified | T3/dvpn/channel-errors<br>T1/go/program/batch/TestSplitBatches<br>T1/go/program/client/TestClient_RemainingAccounts_WritableNonSigners<br>and 1 more | batches are sorted by text<br>and 7 more | T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>T3/dvpn, T3/check-agrees (2026-12-24, local Linux, tests/chain file by file) | – |
-| `splitBatches` | Tested | T5/dvpn/market<br>T1/go/program/batch/TestSplitBatches<br>T1/go/program/batch/TestSplitBatches_UnknownKind<br>and 1 more | batches are sorted by text<br>and 7 more | – | a real run |
+| `splitBatches` | Tested | T5/dvpn/market<br>T1/go/program/batch/TestSplitBatches<br>T1/go/program/batch/TestSplitBatches_UnknownKind<br>and 1 more | batches are sorted by text<br>and 8 more | – | a real run |
 | `streamAccrued` | Verified | T3/dvpn/stream-channel-life-cycle<br>T1/go/program/program/TestStreamAccrued<br>T2/stream-accrued-edges<br>and 1 more | a stream has no limit<br>and 6 more | T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>T3/dvpn, T3/check-agrees (2026-12-24, local Linux, tests/chain file by file) | – |
 | `streamEvents` | Verified | T1/go/core/logs/TestStreamEvents<br>T5/grant-life-cycle<br>T13/redaction: the server of the subscriptions | streamEvents gives the events of a failed transaction | T5/grant-life-cycle (2026-12-24, devnet) | – |
 
@@ -459,10 +459,10 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `Kora.address` | Tested | T5/kora<br>T13/redaction: the chain server: %s<br>T13/redaction: what the caller gives<br>and 1 more | the source step is not named<br>and 1 more | – | a real run |
-| `Kora.feeTransfer` | Tested | T5/kora<br>T13/redaction: the chain server: %s<br>Kora.feeTransfer | the source step is not named<br>and 1 more | – | a real run |
+| `Kora.address` | Tested | T13/redaction: the chain server: %s<br>T13/redaction: what the caller gives<br>T5/kora<br>and 1 more | the source step is not named<br>and 1 more | – | a real run |
+| `Kora.feeTransfer` | Tested | T13/redaction: the chain server: %s<br>T5/kora<br>Kora.feeTransfer | the source step is not named<br>and 1 more | – | a real run |
 | `Kora.sign` | Tested | Kora.sign (T1/go/paymaster/kora/TestKora_Sign_ReportsDisabledMethod) | the source step is not named<br>and 1 more | – | a real run |
-| `new Kora` | Tested | T5/kora<br>T13/redaction: the chain server: %s<br>T13/redaction: what the caller gives<br>and 5 more | the source step is not named<br>and 1 more | – | a real run |
+| `new Kora` | Tested | T13/redaction: the chain server: %s<br>T13/redaction: what the caller gives<br>T5/kora<br>and 5 more | the source step is not named<br>and 1 more | – | a real run |
 
 ## providerapi
 
@@ -587,22 +587,22 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `session.amountOf` | Verified (Go vectors) | T9/property-money<br>T1/go/session/session/TestUsage_Amount<br>T2/tolerance-headroom-usage-edges | owed rounds down<br>and 12 more | – | – |
 | `session.headroom` | Verified (Go vectors) | T9/property-money<br>T1/go/session/session/TestHeadroom<br>T2/tolerance-headroom-usage-edges | owed rounds down<br>and 12 more | – | – |
 | `session.owed` | Verified | T7/live-daemon<br>T6/live-session<br>T9/property-money<br>and 4 more | owed rounds down<br>and 10 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
-| `session.parseBasis` | Tested | T1/go/session/session/TestBasis_MarshalText<br>T2/session-terms | every basis is accepted | – | a real run |
+| `session.parseBasis` | Verified (Go vectors) | T1/go/session/session/TestBasis_MarshalText<br>T2/session-terms | every basis is accepted | – | – |
 | `session.prepayBlock` | Verified | T7/live-daemon<br>T6/live-session<br>T9/property-money<br>and 1 more | owed rounds down<br>and 14 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
 | `session.termsOf` | Verified | T7/live-daemon<br>T6/live-session<br>T14/compiler<br>and 1 more | termsOf swaps the prices | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
 | `session.tolerance` | Verified (Go vectors) | T9/property-money<br>T1/go/session/session/TestTolerance<br>T2/tolerance-headroom-usage-edges | owed rounds down<br>and 12 more | – | – |
-| `session.unitOf` | Tested | T1/go/session/fuzz/FuzzOwed<br>T2/session-terms | owed rounds down<br>and 1 more | – | a real run |
-| `session.validateTerms` | Tested | T1/go/session/session/TestTerms_Validate<br>T2/session-terms | every basis is accepted<br>and 1 more | – | a real run |
+| `session.unitOf` | Verified (Go vectors) | T1/go/session/fuzz/FuzzOwed<br>T2/session-terms | owed rounds down<br>and 1 more | – | – |
+| `session.validateTerms` | Verified (Go vectors) | T1/go/session/session/TestTerms_Validate<br>T2/session-terms | every basis is accepted<br>and 1 more | – | – |
 
 ## tx
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
 | `Sender.preview` | Tested | T3/cost-preview<br>T5/dvpn/market<br>T13/redaction: the chain server: %s<br>and 3 more | a preview does not check the network<br>and 3 more | – | a real run |
-| `Sender.rentPayer` | Tested | T5/dvpn/market<br>Sender.rentPayer (T1/go/tx/paymaster/TestSender_RentPayer)<br>paymaster failure: %s (T1/go/tx/paymaster/TestSender_Send_PaymasterFailure, T4/paymaster-changes-message) | rentPayer is always the signer | – | a real run |
-| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 36 more | a preview does not check the network<br>and 8 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 7 more | – |
+| `Sender.rentPayer` | Tested | T5/dvpn/market<br>Sender.rentPayer (T1/go/tx/paymaster/TestSender_RentPayer)<br>paymaster failure: %s (T1/go/tx/paymaster/TestSender_Send_PaymasterFailure)<br>and 1 more | rentPayer is always the signer | – | a real run |
+| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 45 more | a preview does not check the network<br>and 11 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 7 more | – |
 | `Sender.settle` | Verified | T5/grant-life-cycle<br>T13/redaction: the chain server: %s<br>Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-send) | settle asks without looking at the network | T5/grant-life-cycle (2026-12-24, devnet) | – |
-| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 42 more | a preview does not check the network<br>and 8 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 7 more | – |
+| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 51 more | a preview does not check the network<br>and 11 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 7 more | – |
 
 ## voucher
 

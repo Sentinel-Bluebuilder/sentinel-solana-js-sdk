@@ -2,7 +2,7 @@ import type { Base64EncodedWireTransaction } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
 import type { CallResult, Door } from '../../src/door/door.js';
-import { RpcError, RpcLostError } from '../../src/door/rpc-error.js';
+import { RpcError, RpcLostError, RpcRefusedError } from '../../src/door/rpc-error.js';
 import { newClient } from '../../src/door/rpc.js';
 import { good, reply, rpcError, rpcServer } from './rpc-server.js';
 import type { Handler } from './rpc-server.js';
@@ -212,5 +212,17 @@ describe('the parts of an error', () => {
     const error = await ended.catch((thrown: unknown) => thrown);
     expect(error).toBeInstanceOf(RpcError);
     expect(error).toMatchObject(want);
+  });
+
+  it('a refusal of the door has its own name', () => {
+    expect(new RpcRefusedError('queue').name).toBe('RpcRefusedError');
+  });
+
+  it('has a cause only when there is one', () => {
+    const cause = new Error('socket hang up');
+    expect('cause' in new RpcError('busy', {})).toBe(false);
+    expect('cause' in new RpcLostError('no answer')).toBe(false);
+    expect(new RpcError('busy', { cause }).cause).toBe(cause);
+    expect(new RpcLostError('no answer', { cause }).cause).toBe(cause);
   });
 });

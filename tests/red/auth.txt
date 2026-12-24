@@ -39,7 +39,7 @@ a missing body has another hash|src/auth/request.ts|s/request.body \?\? new Uint
 the same nonce every time|src/auth/request.ts|s/crypto.getRandomValues\(new Uint8Array\(NONCE_BYTES\)\)/new Uint8Array(NONCE_BYTES)/|tests/auth/request.test.ts tests/generated/vectors.test.ts
 old header name|src/auth/request.ts|s/X-Sentinel-Signer/X-Sentinel-Key/|tests/auth/request.test.ts tests/generated/vectors.test.ts
 time in milliseconds|src/auth/auth.ts|s/Math.floor\(time.getTime\(\) \/ MS_PER_SECOND\)/time.getTime()/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
-time rounded up|src/auth/auth.ts|s/Math.floor/Math.ceil/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+time rounded up|src/auth/auth.ts|s/Math.floor/Math.ceil/|tests/package/exports.test.ts
 Base64 not checked|src/auth/ticket.ts|s/if \(!BASE64.test\(text\)\)[^;]*;//|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
 line breaks refused|src/auth/ticket.ts|s/encoded.replace\([^;]*;/encoded;/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
 length not checked|src/auth/ticket.ts|s/if \(bytes\.length < size\)/if (false)/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
