@@ -15,5 +15,5 @@ the user pays without being asked|src/paymaster/kora.ts|s/config\.fallback \?\? 
 the server does not get its key|src/paymaster/kora.ts|s/\{ apiKey: config\.apiKey \}/{}/|tests/paymaster/kora.test.ts
 every refusal is taken for a method that is off|src/paymaster/kora.ts|s/if \(findCause\(error, UnexpectedStatusError\)\?\.status !== HTTP_METHOD_NOT_ALLOWED\) throw error;//|tests/paymaster/kora.test.ts
 a transaction without a payer goes to the server|src/paymaster/kora.ts|s/if \(feePayer === undefined\) throw[^;]+;//|tests/paymaster/kora.test.ts
-the read of the mint cannot be stopped|src/paymaster/kora.ts|s/send\(signal && \{ abortSignal: signal \}\)/send()/|tests/paymaster/kora.test.ts
+the read of the mint cannot be stopped|src/paymaster/kora.ts|s/send\(abortable\(signal\)\)/send()/|tests/paymaster/kora.test.ts
 the price and the limit are not said|src/paymaster/kora.ts|s/fee exceeds max: [^`]+`/fee exceeds max`/|tests/paymaster/kora.test.ts

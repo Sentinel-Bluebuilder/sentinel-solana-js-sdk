@@ -11,6 +11,7 @@ import type {
 } from '@solana/kit';
 
 import { checkNames } from '../validate/validate.js';
+import { abortable } from './wait.js';
 import { wrapError } from './wrap-error.js';
 
 const FETCH_NAMES: Readonly<Record<keyof FetchOptions, true>> = { minContextSlot: true, signal: true };
@@ -132,7 +133,7 @@ export class AccountReader<TValue> {
     const config = { ...slotConfig(commitment, minContextSlot), encoding: 'base64' } as const;
     const { context, value } = await answerOf(
       { doing: `fetching ${this.#type.name} account ${address}`, minContextSlot },
-      rpc.getAccountInfo(address, config).send(signal && { abortSignal: signal }),
+      rpc.getAccountInfo(address, config).send(abortable(signal)),
     );
     return this.decode(infoOf(address, context.slot, value));
   }
@@ -168,7 +169,7 @@ export class AccountReader<TValue> {
     } as const;
     const { context, value } = await answerOf(
       { doing: `finding ${this.#type.name} accounts`, minContextSlot },
-      rpc.getProgramAccounts(programId, config).send(signal && { abortSignal: signal }),
+      rpc.getProgramAccounts(programId, config).send(abortable(signal)),
     );
 
     return value
@@ -209,7 +210,7 @@ export async function fetchAccountInfos(
     const config = { ...slotConfig(commitment, minContextSlot), encoding: 'base64' } as const;
     const { context, value } = await answerOf(
       { doing: `fetching ${String(part.length)} accounts`, minContextSlot },
-      rpc.getMultipleAccounts(part, config).send(signal && { abortSignal: signal }),
+      rpc.getMultipleAccounts(part, config).send(abortable(signal)),
     );
     if (value.length !== part.length) {
       throw new Error(`fetching accounts: expected ${String(part.length)} accounts, got ${String(value.length)}`);

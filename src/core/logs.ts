@@ -2,11 +2,11 @@ import { getBase64Encoder } from '@solana/kit';
 import type { Address, LogsNotificationsApi, ReadonlyUint8Array, RpcSubscriptions, Signature } from '@solana/kit';
 
 import { checkAddress, checkNames } from '../validate/validate.js';
+import { BASE64 } from './bytes.js';
 import { subscribe } from './watch.js';
 
 const NAMES: Readonly<Record<keyof StreamOptions, true>> = { commitment: true, signal: true };
 
-const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const DATA_PREFIX = 'Program data: ';
 const ENDED = /^Program \w+ (?:success$|failed)/;
 const INVOKED = /^Program (\w+) invoke \[([1-9]\d*)\]$/;

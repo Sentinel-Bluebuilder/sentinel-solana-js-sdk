@@ -50,22 +50,36 @@ const VERIFY_NAMES: Readonly<Record<keyof VerifyMetadataOptions, true>> = {
   signal: true,
 };
 
+/** The name of the event that ends a session. */
 export const EVENT_CLOSED = 'closed';
+/** The name of the event with which a node asks for the next voucher. */
 export const EVENT_VOUCHER_REQUEST = 'voucher_request';
 
 /** Why a node closed a session. */
 export const REASON_CLIENT = 'closed by client';
+/** The API gives only the words, without a description. */
 export const REASON_CLOSE_GRACE = 'close grace elapsed';
+/** The credit is used up. */
 export const REASON_CREDIT_EXHAUSTED = 'credit exhausted';
+/** The data cap is reached. */
 export const REASON_DATA_CAP_REACHED = 'data cap reached';
+/** The API gives only the word, without a description. */
 export const REASON_IDLE = 'idle';
+/** The lease is not funded for the session. */
 export const REASON_LEASE_NOT_FUNDED = 'lease not funded';
+/** The API gives only the words, without a description. */
 export const REASON_NO_ENFORCER = 'no enforcer';
+/** The operator closed it. */
 export const REASON_OPERATOR = 'closed by operator';
+/** The position is closed on the chain. */
 export const REASON_POSITION_CLOSED = 'position closed on chain';
+/** The position is closing. */
 export const REASON_POSITION_CLOSING = 'position closing';
+/** The API gives only the word, without a description. */
 export const REASON_REPLACED = 'replaced';
+/** The API gives only the words, without a description. */
 export const REASON_RETRY = 'retrying close';
+/** The ticket has expired. */
 export const REASON_TICKET_EXPIRED = 'ticket expired';
 
 /** The node to ask, and what its answer is checked against. */

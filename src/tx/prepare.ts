@@ -33,8 +33,9 @@ import type {
 } from '@solana/kit';
 
 import { decodeTxError } from '../core/tx-error.js';
+import { abortable, sleep } from '../core/wait.js';
 import { messageOf, wrapError } from '../core/wrap-error.js';
-import { abortable, present, sleep } from './confirm.js';
+import { present } from './confirm.js';
 import type { SendContext, SignedTransaction } from './confirm.js';
 import {
   BlockhashExpiredError,
@@ -55,7 +56,7 @@ import {
   resolvePayer,
 } from './paymaster.js';
 import type { FeeTransfer, Paymaster, TokenFee } from './paymaster.js';
-import { estimatePriorityFee } from './priority-fee.js';
+import { estimatePriorityFee, MICRO_LAMPORTS_PER_LAMPORT } from './priority-fee.js';
 import type { PriorityFeeSample } from './priority-fee.js';
 import { programError } from './program-error.js';
 import { isTransient, namesBlockhash, readRpcFailure } from './rpc-failure.js';
@@ -64,7 +65,6 @@ const FRESH_BLOCKHASH_ATTEMPTS = 20;
 const FRESH_BLOCKHASH_INTERVAL_MS = 500;
 const MAX_ACCOUNTS_V1 = 64;
 const MAX_COMPUTE_UNITS = 1_400_000;
-const MICRO_LAMPORTS_PER_LAMPORT = 1_000_000n;
 const MIN_COMPUTE_UNITS = 5_000;
 // Fits a signed column of 64 bits, where an app may keep its records.
 const NEVER_REACHED = 0x7fff_ffff_ffff_ffffn;
@@ -87,6 +87,7 @@ export interface Job {
   readonly version: 0 | 1;
 }
 
+/** A signed transaction, and what its receipt says about it. */
 export interface PreparedTransaction extends SignedTransaction {
   readonly computeUnitLimit: number;
   readonly feePayer: Address;

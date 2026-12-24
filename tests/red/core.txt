@@ -28,9 +28,9 @@ an older answer is accepted|src/core/fetch.ts|s/minContextSlot !== undefined && 
 the very slot is refused|src/core/fetch.ts|s/slot < minContextSlot/slot <= minContextSlot/|tests/core/fetch.test.ts tests/program/client.test.ts
 the slot is not sent|src/core/fetch.ts|s/, \.\.\.\(minContextSlot !== undefined && \{ minContextSlot \}\)//|tests/core/fetch.test.ts tests/program/client.test.ts
 the commitment is not sent|src/core/fetch.ts|s/\.\.\.\(commitment && \{ commitment \}\), //|tests/core/fetch.test.ts tests/program/client.test.ts
-fetch ignores the signal|src/core/fetch.ts|s/getAccountInfo\(address, config\)\.send\(signal && \{ abortSignal: signal \}\)/getAccountInfo(address, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
-the batch ignores the signal|src/core/fetch.ts|s/getMultipleAccounts\(part, config\)\.send\(signal && \{ abortSignal: signal \}\)/getMultipleAccounts(part, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
-find ignores the signal|src/core/fetch.ts|s/getProgramAccounts\(programId, config\)\.send\(signal && \{ abortSignal: signal \}\)/getProgramAccounts(programId, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
+fetch ignores the signal|src/core/fetch.ts|s/getAccountInfo\(address, config\)\.send\(abortable\(signal\)\)/getAccountInfo(address, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
+the batch ignores the signal|src/core/fetch.ts|s/getMultipleAccounts\(part, config\)\.send\(abortable\(signal\)\)/getMultipleAccounts(part, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
+find ignores the signal|src/core/fetch.ts|s/getProgramAccounts\(programId, config\)\.send\(abortable\(signal\)\)/getProgramAccounts(programId, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
 the cause of a failed read is lost|src/core/fetch.ts|s/throw wrapError\(doing, error\)/throw new Error(doing)/|tests/core/fetch.test.ts tests/program/client.test.ts
 token program and mint are swapped|src/core/pda.ts|s/encode\(seeds\.tokenProgram\), encode\(seeds\.mint\)/encode(seeds.mint), encode(seeds.tokenProgram)/|tests/generated/vectors.test.ts
 the wrong loader|src/core/pda.ts|s/BPFLoaderUpgradeab1e11111111111111111111111/BPFLoader2111111111111111111111111111111111/|tests/core/pda.test.ts

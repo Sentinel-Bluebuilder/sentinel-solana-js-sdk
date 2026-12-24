@@ -1,4 +1,4 @@
-import { AccountRole } from '@solana/kit';
+import { AccountRole, getI64Decoder } from '@solana/kit';
 import type {
   AccountMeta,
   AccountSignerMeta,
@@ -22,6 +22,11 @@ import { checkNames } from '../validate/validate.js';
 const NAMES: Readonly<Record<keyof ClientOptions, true>> = { commitment: true, network: true, rpc: true };
 
 const MS_PER_SECOND = 1000;
+
+/** The account in which the chain keeps its time. */
+// eslint-disable-next-line sentinel/no-address -- the same on every network
+export const CLOCK = 'SysvarC1ock11111111111111111111111111111111' as Address;
+const CLOCK_TIME_OFFSET = 32;
 
 const SYSTEM_PROGRAM = '11111111111111111111111111111111' as Address;
 // A grant for every subject names this one.
@@ -177,6 +182,16 @@ export class Client implements GrantSource {
     return address;
   }
 
+  /**
+   * The time of the chain, in Unix seconds. The program goes by it when something ends or can be closed, and writes it
+   * into what it opens. The clock of this computer can be off.
+   */
+  async chainTime(options?: FetchOptions): Promise<bigint> {
+    // There is exactly one for each address, or the read fails.
+    const [clock] = (await this.accountInfos([CLOCK], options)) as readonly [AccountInfo];
+    return clockTime(clock);
+  }
+
   /** Makes sure that the program uses the token of the network. */
   async checkMint(options?: FetchOptions): Promise<void> {
     const { mint } = await this.config(options);
@@ -281,6 +296,12 @@ export class Client implements GrantSource {
     const [config] = await dvpn.findConfigPda({ programAddress: this.network.programId });
     return this.associatedTokenAddress(config);
   }
+}
+
+/** The time in the clock account. */
+export function clockTime({ data }: AccountInfo): bigint {
+  if (data === undefined) throw new Error('the server has no clock account');
+  return getI64Decoder().decode(data, CLOCK_TIME_OFFSET);
 }
 
 /** The subjects of a batch, as the instruction wants them behind its own accounts. */

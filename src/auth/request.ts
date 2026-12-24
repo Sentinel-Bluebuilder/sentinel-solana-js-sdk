@@ -9,17 +9,24 @@ import {
   type ReadonlyUint8Array,
 } from '@solana/kit';
 
+import { concatBytes } from '../core/bytes.js';
 import { exactBytes } from '../core/fetch.js';
 import { DOMAIN_API_REQUEST, sha256, sign, unixSeconds } from './auth.js';
 
 const MAX_U16 = 0xffff;
 const MAX_U8 = 0xff;
-const NONCE_BYTES = 16;
 
+/** The nonce in Base64. */
 export const HEADER_NONCE = 'X-Sentinel-Nonce';
+/** The signature in Base64. */
 export const HEADER_SIGNATURE = 'X-Sentinel-Signature';
+/** The address of the signer. */
 export const HEADER_SIGNER = 'X-Sentinel-Signer';
+/** When it was signed, in seconds since 1970. */
 export const HEADER_TIMESTAMP = 'X-Sentinel-Timestamp';
+
+/** The length of a nonce. */
+export const NONCE_BYTES = 16;
 
 /** How far the clocks of a client and a server may be apart. */
 export const MAX_REQUEST_SKEW_SECONDS = 60n;
@@ -59,7 +66,7 @@ export function newNonce(): Nonce {
 export async function requestMessage(request: Request, signedUnix: bigint, nonce: Nonce): Promise<Uint8Array> {
   const method = getUtf8Encoder().encode(request.method);
   const path = getUtf8Encoder().encode(request.path);
-  return concat([
+  return concatBytes([
     // As in Go, a length stops at the largest value of its field, and the text is written in full all the same.
     getU8Encoder().encode(Math.min(method.length, MAX_U8)),
     method,
@@ -81,14 +88,4 @@ export async function signRequest(
   const signedUnix = unixSeconds(now);
   const message = await requestMessage(request, signedUnix, nonce);
   return { nonce, signature: await sign(signer, DOMAIN_API_REQUEST, message), signedUnix, signer: signer.address };
-}
-
-function concat(parts: readonly ReadonlyUint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
-  let offset = 0;
-  for (const part of parts) {
-    out.set(part, offset);
-    offset += part.length;
-  }
-  return out;
 }

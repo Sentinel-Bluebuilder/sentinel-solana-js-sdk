@@ -7,17 +7,28 @@ const REDEEM_STREAMS_PER_ITEM_BYTES = 33;
 const REDEEM_VOUCHERS_BASE_BYTES = 269;
 const REDEEM_VOUCHERS_PER_ITEM_BYTES = 105;
 
+/** The most channels that one transaction can fund. */
 export const CAPACITY_FUND = 50;
+/** The most subjects that one transaction can sweep. */
 export const CAPACITY_SWEEP = 55;
+/** The size of a transaction that every server takes. */
 export const DEFAULT_MAX_TRANSACTION_BYTES = 1232;
 
+/** What `fundChannels` costs without a channel; each channel adds its own part. */
 export const FUND_BASE_COMPUTE_UNITS = 17_600;
+/** What each channel adds to `fundChannels`. */
 export const FUND_PER_ITEM_COMPUTE_UNITS = 2_700;
+/** What `redeemStreams` costs without a channel. */
 export const REDEEM_STREAMS_BASE_COMPUTE_UNITS = 8_200;
+/** What each channel adds to `redeemStreams`. */
 export const REDEEM_STREAMS_PER_ITEM_COMPUTE_UNITS = 3_000;
+/** What `redeemVouchers` costs without a voucher. */
 export const REDEEM_VOUCHERS_BASE_COMPUTE_UNITS = 8_100;
+/** What each voucher adds to `redeemVouchers`. */
 export const REDEEM_VOUCHERS_PER_ITEM_COMPUTE_UNITS = 17_700;
+/** What a sweep costs without a subject. */
 export const SWEEP_BASE_COMPUTE_UNITS = 12_500;
+/** What each subject adds to a sweep. */
 export const SWEEP_PER_ITEM_COMPUTE_UNITS = 2_300;
 
 /** The program takes the subjects of a batch only in the order of their bytes, each one once. */

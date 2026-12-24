@@ -86,6 +86,7 @@ export function builder<TBuilder extends Builder>(
       rentPayer: payer,
       vault: await client.vaultAddress(),
     };
+    // `builder` is typed by its input; the compiler cannot follow that through the fields that are filled in here.
     return build(filled as never, { programAddress: programId });
   };
 }
@@ -97,5 +98,6 @@ export function changer<TBuilder extends Builder>(
   unchanged: Readonly<Record<Changeable<InputOf<TBuilder>>, null>>,
 ): BuildChange<TBuilder> {
   const buildAll = builder(client, build);
+  // Together the two parts are the whole input, which the compiler cannot see for a type that is still open.
   return (input) => buildAll({ ...unchanged, ...input } as never);
 }

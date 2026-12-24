@@ -1,14 +1,17 @@
 import { guardLog, type Log } from '../core/guard-log.js';
+import { HTTP_TOO_MANY_REQUESTS } from '../core/http-status.js';
+import { sleep } from '../core/wait.js';
 import { RpcLostError, RpcRefusedError } from './rpc-error.js';
 import type { CallResult } from './door.js';
 
-const HTTP_TOO_MANY_REQUESTS = 429;
 const MAX_RANDOM_PART = 0.2;
 const READ_PREFIXES = ['get', 'is', 'simulate'];
 
 /** How long one call waits for a resting server, all its tries together. */
 export const CALL_WAIT_BUDGET_MS = 10_000;
+/** The pause before a read whose answer got lost goes out again. */
 export const LOST_READ_PAUSE_MS = 500;
+/** The rest of a server that wants to be paid first. */
 export const REST_CREDIT_MS = 600_000;
 const REST_FIRST_MS = 1000;
 const REST_GROWTH = 2;
@@ -160,20 +163,4 @@ export async function pause(ms: number, caller: Caller): Promise<boolean> {
 /** Adds up to a fifth, so that many clients do not come back at the same moment. It never shortens the wait. */
 export function withRandomPart(ms: number, random: Random): number {
   return ms * (1 + MAX_RANDOM_PART * random());
-}
-
-/** Ends when the time is over, the signal is aborted, or a function in `wakers` is called. */
-function sleep(ms: number, signal?: AbortSignal, wakers?: Set<() => void>): Promise<void> {
-  return new Promise((resolve) => {
-    const wake = (): void => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', wake);
-      wakers?.delete(wake);
-      resolve();
-    };
-    const timer = setTimeout(wake, Math.ceil(ms));
-    signal?.addEventListener('abort', wake);
-    wakers?.add(wake);
-    if (signal?.aborted === true) wake();
-  });
 }

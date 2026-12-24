@@ -2,7 +2,7 @@
 import type { Address } from '@solana/kit';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { chainTime, findLostChannels, type LostChannel } from '../../examples/find-channel.js';
+import { findLostChannels, type LostChannel } from '../../examples/find-channel.js';
 import { describeChain } from '../support/chain.js';
 import { Market } from '../support/market.js';
 
@@ -38,7 +38,7 @@ describeChain('T12/find-lost-channel', () => {
     await pay(ESCROW);
     market.chain.wait(1);
 
-    const startedAt = await chainTime(client);
+    const startedAt = await client.chainTime();
     expect(startedAt).toBe(market.chain.now);
     const lost: LostChannel = { escrow: ESCROW, node, owner: market.user.address, startedAt };
     // A clock that is a day ahead changes nothing: only the one of the chain is asked.

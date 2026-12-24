@@ -4,24 +4,14 @@ import type { Client, Keyed } from 'sentinel-solana-js-sdk';
 import type { Channel } from 'sentinel-solana-js-sdk/dvpn';
 import { channelEscrowFilter, channelNodeFilter, channelOwnerFilter } from 'sentinel-solana-js-sdk/dvpn/filters';
 
-const CLOCK = 'SysvarC1ock11111111111111111111111111111111' as Address;
-const CLOCK_TIME_OFFSET = 32;
-
 /** What is known about the payment. */
 export interface LostChannel {
   /** Exactly what was paid in. */
   readonly escrow: bigint;
   readonly node: Address;
   readonly owner: Address;
-  /** What `chainTime` gave before the payment. The clock of this computer can be off, and would hide the channel. */
+  /** Keep `await read.chainTime()` before you pay. The clock of this computer can be off, and would hide the channel. */
   readonly startedAt: bigint;
-}
-
-/** The time of the chain, in Unix seconds: the one that is written into a channel. Keep it before you pay. */
-export async function chainTime(read: Client): Promise<bigint> {
-  const [clock] = await read.accountInfos([CLOCK]);
-  if (clock?.data === undefined) throw new Error('the server has no clock account');
-  return new DataView(Uint8Array.from(clock.data).buffer).getBigInt64(CLOCK_TIME_OFFSET, true);
 }
 
 /**

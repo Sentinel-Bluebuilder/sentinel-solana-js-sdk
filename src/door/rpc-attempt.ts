@@ -22,6 +22,7 @@ const HIDDEN = '***';
  */
 const MIN_KEY_LENGTH = 8;
 
+/** Where a request goes, and how long it may take. */
 export interface AttemptConfig {
   /** For one request, not for a whole call with its repeats. */
   readonly timeoutMs: number;

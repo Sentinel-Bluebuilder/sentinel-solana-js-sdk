@@ -1,5 +1,7 @@
 import type { Address } from '@solana/kit';
 
+import { TOKEN_2022_PROGRAM } from './programs.js';
+
 const ANCHOR_ERROR_LINE =
   /^Program log: AnchorError .*Error Code: ([A-Za-z][A-Za-z0-9]*)\. Error Number: ([0-9]+)\. Error Message: (.*)$/;
 const CUSTOM_ERROR_CODE = /custom program error: 0x([0-9a-fA-F]+)/;
@@ -9,8 +11,6 @@ const MAX_U32 = 0xffff_ffff;
 const OUTPUT_PREFIXES = ['Program log:', 'Program data:', 'Program return:'];
 
 const SYSTEM_PROGRAM = '11111111111111111111111111111111';
-// eslint-disable-next-line sentinel/no-address -- the same on every network
-const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 
 // In the order of their codes, from 0.
 const SYSTEM_ERRORS: readonly StaticErrorDetail[] = [

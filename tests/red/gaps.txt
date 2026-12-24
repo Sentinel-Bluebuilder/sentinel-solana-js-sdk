@@ -27,7 +27,7 @@ status 300 is no redirect|src/api/validated-transport.ts|s/status >= HTTP_MULTIP
 a redirect leaves its connection open|src/api/validated-transport.ts|s/      discard\(response\);\n//|tests/api/validated-transport.test.ts
 a space after the content type is a fault|src/api/validated-transport.ts|s/, ''\)\.trim\(\)\.toLowerCase/, '').toLowerCase/|tests/api/validated-transport.test.ts
 the waits of a node call have no limit together|src/api/validated-transport.ts|s/budgetMs -= delayMs/budgetMs += delayMs/|tests/api/validated-transport.test.ts
-a wait leaves its timer when the caller stops|src/api/validated-transport.ts|s/      clearTimeout\(timer\);\n      signal/      signal/|tests/api/validated-transport.test.ts
+a wait leaves its timer when the caller stops|src/core/wait.ts|s/      clearTimeout\(timer\);\n//|tests/api/validated-transport.test.ts
 the waits of a call outside the door have no limit together|src/door/door.ts|s/budgetMs -= delayMs/budgetMs += delayMs/|tests/door/door-rest.test.ts
 a call outside the door does not know its deadline|src/door/door.ts|s/caller\.deadline === undefined \? undefined : caller\.deadline - performance\.now\(\)/undefined/; s/if \(!\(await pause\(withRandomPart\(delayMs, parts\.door\.random\), caller\)\)\)/if (!(await pause(withRandomPart(delayMs, parts.door.random), { ...caller, deadline: undefined })))/|tests/door/door-rest.test.ts
 a stop during a wait outside the door hides the refusal|src/door/door.ts|s/if \(!\(await pause\(withRandomPart\(delayMs, parts\.door\.random\), caller\)\)\) return ended;/await pause(withRandomPart(delayMs, parts.door.random), caller);/|tests/door/door-rest.test.ts
@@ -64,3 +64,5 @@ the old form with an ipv4 address at the end passes|src/api/public-addr.ts|s/  '
 the nat64 addresses for private use pass|src/api/public-addr.ts|s/  '64:ff9b:1::\/48',\n//|tests/api/peer-url.test.ts
 every nat64 address is refused|src/api/public-addr.ts|s/  '::\/96',\n/  '::\/96',\n  '64:ff9b::\/96',\n/; s/  \{ at: 12, prefix: parsePrefix\('64:ff9b::\/96'\) \},\n//|tests/api/peer-url.test.ts
 a time limit of the paymaster that no timer can keep is taken|src/paymaster/client.ts|s/    checkTime\('timeoutMs', timeoutMs\);\n//|tests/paymaster/client.test.ts
+the start of the epoch is taken for the time|src/program/client.ts|s/CLOCK_TIME_OFFSET = 32/CLOCK_TIME_OFFSET = 8/|tests/program/client.test.ts
+chainTime takes an answer that is too old|src/program/client.ts|s/accountInfos\(\[CLOCK\], options\)/accountInfos([CLOCK])/|tests/program/client.test.ts

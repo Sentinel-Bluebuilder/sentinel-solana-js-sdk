@@ -110,7 +110,7 @@ interface ChannelQuery extends FetchOptions, Payer {
 
 ### ChannelTerms
 
-How a channel is paid: by vouchers of a key, or by time at the price of the node. A stream costs until its channel is closed or empty, used or not, so close it right after use.
+How a channel is paid: by vouchers of a key, or by time at the price of the node. A stream costs until its channel is closed or empty, used or not, so close it right after use.  A channel by vouchers has no highest price: only its escrow limits what is paid, and no check looks at the price per GB. So compare the price in the signed metadata of the node with what you want to pay before you open one.
 
 ```typescript
 type ChannelTerms =
@@ -199,6 +199,7 @@ class Client implements GrantSource {
   constructor(options: ClientOptions);
   accountInfos(addresses: readonly Address[], options: FetchOptions = {}): Promise<readonly AccountInfo[]>;
   associatedTokenAddress(owner: Address): Promise<Address>;
+  chainTime(options?: FetchOptions): Promise<bigint>;
   checkMint(options?: FetchOptions): Promise<void>;
   config(options?: FetchOptions): Promise<dvpn.Config>;
   createTokenAccount(owner: Address, rentPayer: TransactionSigner): Promise<Instruction>;
@@ -750,6 +751,8 @@ interface RpcUrls {
 
 ### SECONDS_PER_HOUR
 
+An hour as the program counts it.
+
 ```typescript
 const SECONDS_PER_HOUR: 3600n;
 ```
@@ -1199,6 +1202,8 @@ const METADATA_TTL_SECONDS: 3600n;
 
 ### auth.METADATA_VERSION
 
+The version of the metadata that this SDK reads.
+
 ```typescript
 const METADATA_VERSION: 1;
 ```
@@ -1327,6 +1332,8 @@ interface SignedTicketRequest {
 ```
 
 ### auth.TICKET_VERSION
+
+The version of the tickets that this SDK reads and writes.
 
 ```typescript
 const TICKET_VERSION: 1;
@@ -1509,7 +1516,7 @@ function hashTicket(ticket: Ticket): Promise<Uint8Array>;
 
 ### auth.newDomain
 
-The domain with this name.
+The domain with this name. It is `NewDomain` of the Go SDK; nothing here needs it, as the domains are written out.
 
 ```typescript
 function newDomain(text: string): Promise<Domain>;
@@ -1711,6 +1718,8 @@ const BASES: readonly ["per_gb", "per_hour"];
 ```
 
 ### session.BYTES_PER_GB
+
+A gigabyte as the program counts it, not 2^30.
 
 ```typescript
 const BYTES_PER_GB: 1000000000n;
@@ -1947,6 +1956,8 @@ class InvalidVoucherSignatureError extends Error {
 ```
 
 ### voucher.MESSAGE_BYTES
+
+The length of a voucher message.
 
 ```typescript
 const MESSAGE_BYTES: 80;
@@ -4026,6 +4037,8 @@ function newNodeTransport(options?: PeerDialerOptions): HttpTransport;
 
 ### APIInfo
 
+`APIInfo` of the node API. What is taken for one is in `apiInfoSchema`.
+
 ```typescript
 interface APIInfo {
   readonly urls: readonly string[];
@@ -4046,6 +4059,8 @@ class AddrNotPublicError extends Error {
 
 ### AmneziaWGExtensions
 
+`AmneziaWGExtensions` of the node API. What is taken for one is in `amneziaWGExtensionsSchema`.
+
 ```typescript
 interface AmneziaWGExtensions {
   readonly obfuscation: AmneziaWGObfuscation;
@@ -4053,6 +4068,8 @@ interface AmneziaWGExtensions {
 ```
 
 ### AmneziaWGMetadata
+
+`AmneziaWGMetadata` of the node API. What is taken for one is in `amneziaWGMetadataSchema`.
 
 ```typescript
 interface AmneziaWGMetadata {
@@ -4063,6 +4080,8 @@ interface AmneziaWGMetadata {
 ```
 
 ### AmneziaWGObfuscation
+
+`AmneziaWGObfuscation` of the node API. What is taken for one is in `amneziaWGObfuscationSchema`.
 
 ```typescript
 interface AmneziaWGObfuscation {
@@ -4087,6 +4106,8 @@ interface AmneziaWGObfuscation {
 
 ### AmneziaWGPeerRequest
 
+`AmneziaWGPeerRequest` of the node API. What is taken for one is in `amneziaWGPeerRequestSchema`.
+
 ```typescript
 interface AmneziaWGPeerRequest {
   readonly publicKey: string;
@@ -4094,6 +4115,8 @@ interface AmneziaWGPeerRequest {
 ```
 
 ### AmneziaWGPeerResponse
+
+`AmneziaWGPeerResponse` of the node API. What is taken for one is in `amneziaWGPeerResponseSchema`.
 
 ```typescript
 interface AmneziaWGPeerResponse {
@@ -4142,6 +4165,8 @@ class ApiTimeoutError extends Error {
 
 ### Bandwidth
 
+`Bandwidth` of the node API. What is taken for one is in `bandwidthSchema`.
+
 ```typescript
 interface Bandwidth {
   readonly downloadBytesPerSecond: bigint;
@@ -4180,6 +4205,8 @@ interface ClientOptions {
 
 ### ClosedEvent
 
+`ClosedEvent` of the node API. What is taken for one is in `closedEventSchema`.
+
 ```typescript
 interface ClosedEvent {
   readonly reason: ClosedReason;
@@ -4187,6 +4214,8 @@ interface ClosedEvent {
 ```
 
 ### ClosedReason
+
+`ClosedReason` of the node API. What is taken for one is in `closedReasonSchema`.
 
 ```typescript
 type ClosedReason =
@@ -4207,6 +4236,8 @@ type ClosedReason =
 
 ### Consumption
 
+`Consumption` of the node API. What is taken for one is in `consumptionSchema`.
+
 ```typescript
 interface Consumption {
   readonly owedBaseUnits: bigint;
@@ -4216,6 +4247,8 @@ interface Consumption {
 ```
 
 ### Credential
+
+`Credential` of the node API. What is taken for one is in `credentialSchema`.
 
 ```typescript
 interface Credential {
@@ -4257,11 +4290,15 @@ interface Discovered {
 
 ### EVENT_CLOSED
 
+The name of the event that ends a session.
+
 ```typescript
 const EVENT_CLOSED: "closed";
 ```
 
 ### EVENT_VOUCHER_REQUEST
+
+The name of the event with which a node asks for the next voucher.
 
 ```typescript
 const EVENT_VOUCHER_REQUEST: "voucher_request";
@@ -4280,6 +4317,8 @@ interface GetLeaseParams {
 
 ### Health
 
+`Health` of the node API. What is taken for one is in `healthSchema`.
+
 ```typescript
 interface Health {
   readonly status: 'ok';
@@ -4297,6 +4336,8 @@ type HttpTransport = (request: HttpRequest) => Promise<Response>;
 
 ### Hysteria2Metadata
 
+`Hysteria2Metadata` of the node API. What is taken for one is in `hysteria2MetadataSchema`.
+
 ```typescript
 interface Hysteria2Metadata {
   readonly obfsPassword: string;
@@ -4307,6 +4348,8 @@ interface Hysteria2Metadata {
 
 ### Hysteria2PeerRequest
 
+`Hysteria2PeerRequest` of the node API. What is taken for one is in `hysteria2PeerRequestSchema`.
+
 ```typescript
 interface Hysteria2PeerRequest {
   readonly uuid: string;
@@ -4314,6 +4357,8 @@ interface Hysteria2PeerRequest {
 ```
 
 ### Hysteria2PeerResponse
+
+`Hysteria2PeerResponse` of the node API. What is taken for one is in `hysteria2PeerResponseSchema`.
 
 ```typescript
 interface Hysteria2PeerResponse {
@@ -4326,6 +4371,8 @@ interface Hysteria2PeerResponse {
 
 ### InboundExtensions
 
+`InboundExtensions` of the node API. What is taken for one is in `inboundExtensionsSchema`.
+
 ```typescript
 interface InboundExtensions {
   readonly reality?: RealityInfo;
@@ -4333,6 +4380,8 @@ interface InboundExtensions {
 ```
 
 ### InboundInfo
+
+`InboundInfo` of the node API. What is taken for one is in `inboundInfoSchema`.
 
 ```typescript
 interface InboundInfo {
@@ -4392,6 +4441,8 @@ type JsonObject = Readonly<Record<string, unknown>>;
 
 ### LeaseState
 
+`LeaseState` of the node API. What is taken for one is in `leaseStateSchema`.
+
 ```typescript
 interface LeaseState {
   readonly consumption: Consumption;
@@ -4401,6 +4452,8 @@ interface LeaseState {
 ```
 
 ### Ledger
+
+`Ledger` of the node API. What is taken for one is in `ledgerSchema`.
 
 ```typescript
 interface Ledger {
@@ -4417,6 +4470,8 @@ interface Ledger {
 
 ### Location
 
+`Location` of the node API. What is taken for one is in `locationSchema`.
+
 ```typescript
 interface Location {
   readonly city?: string;
@@ -4427,6 +4482,8 @@ interface Location {
 ```
 
 ### Metadata
+
+`Metadata` of the node API. What is taken for one is in `metadataSchema`.
 
 ```typescript
 interface Metadata {
@@ -4482,6 +4539,8 @@ type NodeEvent =
 
 ### OpenSessionRequest
 
+`OpenSessionRequest` of the node API. What is taken for one is in `openSessionRequestSchema`.
+
 ```typescript
 interface OpenSessionRequest {
   readonly credential: Credential;
@@ -4492,6 +4551,8 @@ interface OpenSessionRequest {
 ```
 
 ### OpenSessionResponse
+
+`OpenSessionResponse` of the node API. What is taken for one is in `openSessionResponseSchema`.
 
 ```typescript
 interface OpenSessionResponse {
@@ -4506,6 +4567,8 @@ interface OpenSessionResponse {
 
 ### OpenVPNMetadata
 
+`OpenVPNMetadata` of the node API. What is taken for one is in `openVPNMetadataSchema`.
+
 ```typescript
 interface OpenVPNMetadata {
   readonly ca: string;
@@ -4517,6 +4580,8 @@ interface OpenVPNMetadata {
 
 ### OpenVPNPeerRequest
 
+`OpenVPNPeerRequest` of the node API. What is taken for one is in `openVPNPeerRequestSchema`.
+
 ```typescript
 interface OpenVPNPeerRequest {
   readonly uuid: string;
@@ -4524,6 +4589,8 @@ interface OpenVPNPeerRequest {
 ```
 
 ### OpenVPNPeerResponse
+
+`OpenVPNPeerResponse` of the node API. What is taken for one is in `openVPNPeerResponseSchema`.
 
 ```typescript
 interface OpenVPNPeerResponse {
@@ -4538,6 +4605,8 @@ interface OpenVPNPeerResponse {
 
 ### PeerRequest
 
+`PeerRequest` of the node API. What is taken for one is in `peerRequestSchema`.
+
 ```typescript
 interface PeerRequest {
   readonly type: ServiceType;
@@ -4546,6 +4615,8 @@ interface PeerRequest {
 ```
 
 ### PeerResponse
+
+`PeerResponse` of the node API. What is taken for one is in `peerResponseSchema`.
 
 ```typescript
 interface PeerResponse {
@@ -4556,6 +4627,8 @@ interface PeerResponse {
 ```
 
 ### Peers
+
+`Peers` of the node API. What is taken for one is in `peersSchema`.
 
 ```typescript
 interface Peers {
@@ -4592,6 +4665,8 @@ interface PinnedClientOptions extends Omit<ClientOptions, 'transport'> {
 
 ### Position
 
+`Position` of the node API. What is taken for one is in `positionSchema`.
+
 ```typescript
 interface Position {
   readonly consumption: Consumption;
@@ -4600,6 +4675,8 @@ interface Position {
 ```
 
 ### Prices
+
+`Prices` of the node API. What is taken for one is in `pricesSchema`.
 
 ```typescript
 interface Prices {
@@ -4619,11 +4696,15 @@ const REASON_CLIENT: "closed by client";
 
 ### REASON_CLOSE_GRACE
 
+The API gives only the words, without a description.
+
 ```typescript
 const REASON_CLOSE_GRACE: "close grace elapsed";
 ```
 
 ### REASON_CREDIT_EXHAUSTED
+
+The credit is used up.
 
 ```typescript
 const REASON_CREDIT_EXHAUSTED: "credit exhausted";
@@ -4631,11 +4712,15 @@ const REASON_CREDIT_EXHAUSTED: "credit exhausted";
 
 ### REASON_DATA_CAP_REACHED
 
+The data cap is reached.
+
 ```typescript
 const REASON_DATA_CAP_REACHED: "data cap reached";
 ```
 
 ### REASON_IDLE
+
+The API gives only the word, without a description.
 
 ```typescript
 const REASON_IDLE: "idle";
@@ -4643,11 +4728,15 @@ const REASON_IDLE: "idle";
 
 ### REASON_LEASE_NOT_FUNDED
 
+The lease is not funded for the session.
+
 ```typescript
 const REASON_LEASE_NOT_FUNDED: "lease not funded";
 ```
 
 ### REASON_NO_ENFORCER
+
+The API gives only the words, without a description.
 
 ```typescript
 const REASON_NO_ENFORCER: "no enforcer";
@@ -4655,11 +4744,15 @@ const REASON_NO_ENFORCER: "no enforcer";
 
 ### REASON_OPERATOR
 
+The operator closed it.
+
 ```typescript
 const REASON_OPERATOR: "closed by operator";
 ```
 
 ### REASON_POSITION_CLOSED
+
+The position is closed on the chain.
 
 ```typescript
 const REASON_POSITION_CLOSED: "position closed on chain";
@@ -4667,11 +4760,15 @@ const REASON_POSITION_CLOSED: "position closed on chain";
 
 ### REASON_POSITION_CLOSING
 
+The position is closing.
+
 ```typescript
 const REASON_POSITION_CLOSING: "position closing";
 ```
 
 ### REASON_REPLACED
+
+The API gives only the word, without a description.
 
 ```typescript
 const REASON_REPLACED: "replaced";
@@ -4679,17 +4776,23 @@ const REASON_REPLACED: "replaced";
 
 ### REASON_RETRY
 
+The API gives only the words, without a description.
+
 ```typescript
 const REASON_RETRY: "retrying close";
 ```
 
 ### REASON_TICKET_EXPIRED
 
+The ticket has expired.
+
 ```typescript
 const REASON_TICKET_EXPIRED: "ticket expired";
 ```
 
 ### RealityInfo
+
+`RealityInfo` of the node API. What is taken for one is in `realityInfoSchema`.
 
 ```typescript
 interface RealityInfo {
@@ -4703,6 +4806,8 @@ interface RealityInfo {
 
 ### ReleaseTicketsRequest
 
+`ReleaseTicketsRequest` of the node API. What is taken for one is in `releaseTicketsRequestSchema`.
+
 ```typescript
 interface ReleaseTicketsRequest {
   readonly tickets: readonly string[];
@@ -4710,6 +4815,8 @@ interface ReleaseTicketsRequest {
 ```
 
 ### ReleasedTickets
+
+`ReleasedTickets` of the node API. What is taken for one is in `releasedTicketsSchema`.
 
 ```typescript
 interface ReleasedTickets {
@@ -4741,6 +4848,8 @@ type Schema<T = unknown> = SchemaRule & {
 
 ### SendVoucherRequest
 
+`SendVoucherRequest` of the node API. What is taken for one is in `sendVoucherRequestSchema`.
+
 ```typescript
 interface SendVoucherRequest {
   readonly voucher: Voucher;
@@ -4749,11 +4858,15 @@ interface SendVoucherRequest {
 
 ### SendVoucherResponse
 
+`SendVoucherResponse` of the node API. What is taken for one is in `sendVoucherResponseSchema`.
+
 ```typescript
 type SendVoucherResponse = Position;
 ```
 
 ### ServiceMetadata
+
+`ServiceMetadata` of the node API. What is taken for one is in `serviceMetadataSchema`.
 
 ```typescript
 interface ServiceMetadata {
@@ -4764,11 +4877,15 @@ interface ServiceMetadata {
 
 ### ServiceType
 
+`ServiceType` of the node API. What is taken for one is in `serviceTypeSchema`.
+
 ```typescript
 type ServiceType = string;
 ```
 
 ### Session
+
+`Session` of the node API. What is taken for one is in `sessionSchema`.
 
 ```typescript
 interface Session {
@@ -4780,6 +4897,8 @@ interface Session {
 ```
 
 ### Settlement
+
+`Settlement` of the node API. What is taken for one is in `settlementSchema`.
 
 ```typescript
 interface Settlement {
@@ -4793,6 +4912,8 @@ interface Settlement {
 ```
 
 ### TicketUse
+
+`TicketUse` of the node API. What is taken for one is in `ticketUseSchema`.
 
 ```typescript
 interface TicketUse {
@@ -4837,6 +4958,8 @@ class UnexpectedStatusError extends Error {
 
 ### V2RayMetadata
 
+`V2RayMetadata` of the node API. What is taken for one is in `v2RayMetadataSchema`.
+
 ```typescript
 interface V2RayMetadata {
   readonly inbounds: readonly InboundInfo[];
@@ -4845,6 +4968,8 @@ interface V2RayMetadata {
 
 ### V2RayPeerRequest
 
+`V2RayPeerRequest` of the node API. What is taken for one is in `v2RayPeerRequestSchema`.
+
 ```typescript
 interface V2RayPeerRequest {
   readonly uuid: string;
@@ -4852,6 +4977,8 @@ interface V2RayPeerRequest {
 ```
 
 ### V2RayPeerResponse
+
+`V2RayPeerResponse` of the node API. What is taken for one is in `v2RayPeerResponseSchema`.
 
 ```typescript
 interface V2RayPeerResponse {
@@ -4877,6 +5004,8 @@ interface VerifyMetadataOptions {
 
 ### Voucher
 
+`Voucher` of the node API. What is taken for one is in `voucherSchema`.
+
 ```typescript
 interface Voucher {
   readonly cumulative: bigint;
@@ -4885,6 +5014,8 @@ interface Voucher {
 ```
 
 ### VoucherRequestEvent
+
+`VoucherRequestEvent` of the node API. What is taken for one is in `voucherRequestEventSchema`.
 
 ```typescript
 interface VoucherRequestEvent {
@@ -4895,6 +5026,8 @@ interface VoucherRequestEvent {
 
 ### WireGuardMetadata
 
+`WireGuardMetadata` of the node API. What is taken for one is in `wireGuardMetadataSchema`.
+
 ```typescript
 interface WireGuardMetadata {
   readonly port: number;
@@ -4904,6 +5037,8 @@ interface WireGuardMetadata {
 
 ### WireGuardPeerRequest
 
+`WireGuardPeerRequest` of the node API. What is taken for one is in `wireGuardPeerRequestSchema`.
+
 ```typescript
 interface WireGuardPeerRequest {
   readonly publicKey: string;
@@ -4911,6 +5046,8 @@ interface WireGuardPeerRequest {
 ```
 
 ### WireGuardPeerResponse
+
+`WireGuardPeerResponse` of the node API. What is taken for one is in `wireGuardPeerResponseSchema`.
 
 ```typescript
 interface WireGuardPeerResponse {
@@ -4923,6 +5060,8 @@ interface WireGuardPeerResponse {
 
 ### XrayMetadata
 
+`XrayMetadata` of the node API. What is taken for one is in `xrayMetadataSchema`.
+
 ```typescript
 interface XrayMetadata {
   readonly inbounds: readonly InboundInfo[];
@@ -4931,6 +5070,8 @@ interface XrayMetadata {
 
 ### XrayPeerRequest
 
+`XrayPeerRequest` of the node API. What is taken for one is in `xrayPeerRequestSchema`.
+
 ```typescript
 interface XrayPeerRequest {
   readonly uuid: string;
@@ -4938,6 +5079,8 @@ interface XrayPeerRequest {
 ```
 
 ### XrayPeerResponse
+
+`XrayPeerResponse` of the node API. What is taken for one is in `xrayPeerResponseSchema`.
 
 ```typescript
 interface XrayPeerResponse {
@@ -4948,11 +5091,15 @@ interface XrayPeerResponse {
 
 ### amneziaWGExtensionsSchema
 
+The rules for `AmneziaWGExtensions` on the wire.
+
 ```typescript
 const amneziaWGExtensionsSchema: Schema<AmneziaWGExtensions>;
 ```
 
 ### amneziaWGMetadataSchema
+
+The rules for `AmneziaWGMetadata` on the wire.
 
 ```typescript
 const amneziaWGMetadataSchema: Schema<AmneziaWGMetadata>;
@@ -4960,11 +5107,15 @@ const amneziaWGMetadataSchema: Schema<AmneziaWGMetadata>;
 
 ### amneziaWGObfuscationSchema
 
+The rules for `AmneziaWGObfuscation` on the wire.
+
 ```typescript
 const amneziaWGObfuscationSchema: Schema<AmneziaWGObfuscation>;
 ```
 
 ### amneziaWGPeerRequestSchema
+
+The rules for `AmneziaWGPeerRequest` on the wire.
 
 ```typescript
 const amneziaWGPeerRequestSchema: Schema<AmneziaWGPeerRequest>;
@@ -4972,11 +5123,15 @@ const amneziaWGPeerRequestSchema: Schema<AmneziaWGPeerRequest>;
 
 ### amneziaWGPeerResponseSchema
 
+The rules for `AmneziaWGPeerResponse` on the wire.
+
 ```typescript
 const amneziaWGPeerResponseSchema: Schema<AmneziaWGPeerResponse>;
 ```
 
 ### apiInfoSchema
+
+The rules for `APIInfo` on the wire.
 
 ```typescript
 const apiInfoSchema: Schema<APIInfo>;
@@ -4984,11 +5139,15 @@ const apiInfoSchema: Schema<APIInfo>;
 
 ### bandwidthSchema
 
+The rules for `Bandwidth` on the wire.
+
 ```typescript
 const bandwidthSchema: Schema<Bandwidth>;
 ```
 
 ### closedEventSchema
+
+The rules for `ClosedEvent` on the wire.
 
 ```typescript
 const closedEventSchema: Schema<ClosedEvent>;
@@ -4996,17 +5155,23 @@ const closedEventSchema: Schema<ClosedEvent>;
 
 ### closedReasonSchema
 
+The rules for `ClosedReason` on the wire.
+
 ```typescript
 const closedReasonSchema: Schema<ClosedReason>;
 ```
 
 ### consumptionSchema
 
+The rules for `Consumption` on the wire.
+
 ```typescript
 const consumptionSchema: Schema<Consumption>;
 ```
 
 ### credentialSchema
+
+The rules for `Credential` on the wire.
 
 ```typescript
 const credentialSchema: Schema<Credential>;
@@ -5054,11 +5219,15 @@ function encodeValue<T>(schema: Schema<T>, value: T): unknown;
 
 ### healthSchema
 
+The rules for `Health` on the wire.
+
 ```typescript
 const healthSchema: Schema<Health>;
 ```
 
 ### hysteria2MetadataSchema
+
+The rules for `Hysteria2Metadata` on the wire.
 
 ```typescript
 const hysteria2MetadataSchema: Schema<Hysteria2Metadata>;
@@ -5066,11 +5235,15 @@ const hysteria2MetadataSchema: Schema<Hysteria2Metadata>;
 
 ### hysteria2PeerRequestSchema
 
+The rules for `Hysteria2PeerRequest` on the wire.
+
 ```typescript
 const hysteria2PeerRequestSchema: Schema<Hysteria2PeerRequest>;
 ```
 
 ### hysteria2PeerResponseSchema
+
+The rules for `Hysteria2PeerResponse` on the wire.
 
 ```typescript
 const hysteria2PeerResponseSchema: Schema<Hysteria2PeerResponse>;
@@ -5078,11 +5251,15 @@ const hysteria2PeerResponseSchema: Schema<Hysteria2PeerResponse>;
 
 ### inboundExtensionsSchema
 
+The rules for `InboundExtensions` on the wire.
+
 ```typescript
 const inboundExtensionsSchema: Schema<InboundExtensions>;
 ```
 
 ### inboundInfoSchema
+
+The rules for `InboundInfo` on the wire.
 
 ```typescript
 const inboundInfoSchema: Schema<InboundInfo>;
@@ -5090,11 +5267,15 @@ const inboundInfoSchema: Schema<InboundInfo>;
 
 ### leaseStateSchema
 
+The rules for `LeaseState` on the wire.
+
 ```typescript
 const leaseStateSchema: Schema<LeaseState>;
 ```
 
 ### ledgerSchema
+
+The rules for `Ledger` on the wire.
 
 ```typescript
 const ledgerSchema: Schema<Ledger>;
@@ -5102,11 +5283,15 @@ const ledgerSchema: Schema<Ledger>;
 
 ### locationSchema
 
+The rules for `Location` on the wire.
+
 ```typescript
 const locationSchema: Schema<Location>;
 ```
 
 ### metadataSchema
+
+The rules for `Metadata` on the wire.
 
 ```typescript
 const metadataSchema: Schema<Metadata>;
@@ -5130,11 +5315,15 @@ function newPinnedClient(baseUrl: string, options: PinnedClientOptions): NodeApi
 
 ### openSessionRequestSchema
 
+The rules for `OpenSessionRequest` on the wire.
+
 ```typescript
 const openSessionRequestSchema: Schema<OpenSessionRequest>;
 ```
 
 ### openSessionResponseSchema
+
+The rules for `OpenSessionResponse` on the wire.
 
 ```typescript
 const openSessionResponseSchema: Schema<OpenSessionResponse>;
@@ -5142,11 +5331,15 @@ const openSessionResponseSchema: Schema<OpenSessionResponse>;
 
 ### openVPNMetadataSchema
 
+The rules for `OpenVPNMetadata` on the wire.
+
 ```typescript
 const openVPNMetadataSchema: Schema<OpenVPNMetadata>;
 ```
 
 ### openVPNPeerRequestSchema
+
+The rules for `OpenVPNPeerRequest` on the wire.
 
 ```typescript
 const openVPNPeerRequestSchema: Schema<OpenVPNPeerRequest>;
@@ -5154,11 +5347,15 @@ const openVPNPeerRequestSchema: Schema<OpenVPNPeerRequest>;
 
 ### openVPNPeerResponseSchema
 
+The rules for `OpenVPNPeerResponse` on the wire.
+
 ```typescript
 const openVPNPeerResponseSchema: Schema<OpenVPNPeerResponse>;
 ```
 
 ### peerRequestSchema
+
+The rules for `PeerRequest` on the wire.
 
 ```typescript
 const peerRequestSchema: Schema<PeerRequest>;
@@ -5166,11 +5363,15 @@ const peerRequestSchema: Schema<PeerRequest>;
 
 ### peerResponseSchema
 
+The rules for `PeerResponse` on the wire.
+
 ```typescript
 const peerResponseSchema: Schema<PeerResponse>;
 ```
 
 ### peersSchema
+
+The rules for `Peers` on the wire.
 
 ```typescript
 const peersSchema: Schema<Peers>;
@@ -5178,11 +5379,15 @@ const peersSchema: Schema<Peers>;
 
 ### positionSchema
 
+The rules for `Position` on the wire.
+
 ```typescript
 const positionSchema: Schema<Position>;
 ```
 
 ### pricesSchema
+
+The rules for `Prices` on the wire.
 
 ```typescript
 const pricesSchema: Schema<Prices>;
@@ -5190,11 +5395,15 @@ const pricesSchema: Schema<Prices>;
 
 ### publicKeySchema
 
+The rules for `PublicKey` on the wire.
+
 ```typescript
 const publicKeySchema: Schema<Address>;
 ```
 
 ### realityInfoSchema
+
+The rules for `RealityInfo` on the wire.
 
 ```typescript
 const realityInfoSchema: Schema<RealityInfo>;
@@ -5202,11 +5411,15 @@ const realityInfoSchema: Schema<RealityInfo>;
 
 ### releaseTicketsRequestSchema
 
+The rules for `ReleaseTicketsRequest` on the wire.
+
 ```typescript
 const releaseTicketsRequestSchema: Schema<ReleaseTicketsRequest>;
 ```
 
 ### releasedTicketsSchema
+
+The rules for `ReleasedTickets` on the wire.
 
 ```typescript
 const releasedTicketsSchema: Schema<ReleasedTickets>;
@@ -5214,11 +5427,15 @@ const releasedTicketsSchema: Schema<ReleasedTickets>;
 
 ### sendVoucherRequestSchema
 
+The rules for `SendVoucherRequest` on the wire.
+
 ```typescript
 const sendVoucherRequestSchema: Schema<SendVoucherRequest>;
 ```
 
 ### sendVoucherResponseSchema
+
+The rules for `SendVoucherResponse` on the wire.
 
 ```typescript
 const sendVoucherResponseSchema: Schema<Position>;
@@ -5226,11 +5443,15 @@ const sendVoucherResponseSchema: Schema<Position>;
 
 ### serviceMetadataSchema
 
+The rules for `ServiceMetadata` on the wire.
+
 ```typescript
 const serviceMetadataSchema: Schema<ServiceMetadata>;
 ```
 
 ### serviceTypeSchema
+
+The rules for `ServiceType` on the wire.
 
 ```typescript
 const serviceTypeSchema: Schema<string>;
@@ -5238,11 +5459,15 @@ const serviceTypeSchema: Schema<string>;
 
 ### sessionSchema
 
+The rules for `Session` on the wire.
+
 ```typescript
 const sessionSchema: Schema<Session>;
 ```
 
 ### settlementSchema
+
+The rules for `Settlement` on the wire.
 
 ```typescript
 const settlementSchema: Schema<Settlement>;
@@ -5250,11 +5475,15 @@ const settlementSchema: Schema<Settlement>;
 
 ### signedMessageSchema
 
+The rules for `SignedMessage` on the wire.
+
 ```typescript
 const signedMessageSchema: Schema<SignedMessage>;
 ```
 
 ### termsSchema
+
+The rules for `Terms` on the wire.
 
 ```typescript
 const termsSchema: Schema<Terms>;
@@ -5262,11 +5491,15 @@ const termsSchema: Schema<Terms>;
 
 ### ticketUseSchema
 
+The rules for `TicketUse` on the wire.
+
 ```typescript
 const ticketUseSchema: Schema<TicketUse>;
 ```
 
 ### usageSchema
+
+The rules for `Usage` on the wire.
 
 ```typescript
 const usageSchema: Schema<Usage>;
@@ -5274,17 +5507,23 @@ const usageSchema: Schema<Usage>;
 
 ### v2RayMetadataSchema
 
+The rules for `V2RayMetadata` on the wire.
+
 ```typescript
 const v2RayMetadataSchema: Schema<V2RayMetadata>;
 ```
 
 ### v2RayPeerRequestSchema
 
+The rules for `V2RayPeerRequest` on the wire.
+
 ```typescript
 const v2RayPeerRequestSchema: Schema<V2RayPeerRequest>;
 ```
 
 ### v2RayPeerResponseSchema
+
+The rules for `V2RayPeerResponse` on the wire.
 
 ```typescript
 const v2RayPeerResponseSchema: Schema<V2RayPeerResponse>;
@@ -5300,11 +5539,15 @@ function verifyMetadata(signed: SignedMessage, options: VerifyMetadataOptions): 
 
 ### voucherRequestEventSchema
 
+The rules for `VoucherRequestEvent` on the wire.
+
 ```typescript
 const voucherRequestEventSchema: Schema<VoucherRequestEvent>;
 ```
 
 ### voucherSchema
+
+The rules for `Voucher` on the wire.
 
 ```typescript
 const voucherSchema: Schema<Voucher>;
@@ -5312,11 +5555,15 @@ const voucherSchema: Schema<Voucher>;
 
 ### wireGuardMetadataSchema
 
+The rules for `WireGuardMetadata` on the wire.
+
 ```typescript
 const wireGuardMetadataSchema: Schema<WireGuardMetadata>;
 ```
 
 ### wireGuardPeerRequestSchema
+
+The rules for `WireGuardPeerRequest` on the wire.
 
 ```typescript
 const wireGuardPeerRequestSchema: Schema<WireGuardPeerRequest>;
@@ -5324,11 +5571,15 @@ const wireGuardPeerRequestSchema: Schema<WireGuardPeerRequest>;
 
 ### wireGuardPeerResponseSchema
 
+The rules for `WireGuardPeerResponse` on the wire.
+
 ```typescript
 const wireGuardPeerResponseSchema: Schema<WireGuardPeerResponse>;
 ```
 
 ### xrayMetadataSchema
+
+The rules for `XrayMetadata` on the wire.
 
 ```typescript
 const xrayMetadataSchema: Schema<XrayMetadata>;
@@ -5336,11 +5587,15 @@ const xrayMetadataSchema: Schema<XrayMetadata>;
 
 ### xrayPeerRequestSchema
 
+The rules for `XrayPeerRequest` on the wire.
+
 ```typescript
 const xrayPeerRequestSchema: Schema<XrayPeerRequest>;
 ```
 
 ### xrayPeerResponseSchema
+
+The rules for `XrayPeerResponse` on the wire.
 
 ```typescript
 const xrayPeerResponseSchema: Schema<XrayPeerResponse>;
@@ -5368,6 +5623,8 @@ const FEE_TRANSFER_COMPUTE_UNITS: 10000;
 ```
 
 ### FEE_TRANSFER_OVERHEAD_BYTES
+
+How much longer that transfer makes a transaction at most.
 
 ```typescript
 const FEE_TRANSFER_OVERHEAD_BYTES: 256;
@@ -5418,6 +5675,8 @@ interface KoraConfig {
 ## sentinel-solana-js-sdk/providerapi
 
 ### APIInfo
+
+`APIInfo` of the provider API. What is taken for one is in `apiInfoSchema`.
 
 ```typescript
 interface APIInfo {
@@ -5532,6 +5791,8 @@ interface Discovered {
 
 ### Health
 
+`Health` of the provider API. What is taken for one is in `healthSchema`.
+
 ```typescript
 interface Health {
   readonly status: 'ok';
@@ -5585,6 +5846,8 @@ class InvalidResponseError extends Error {
 
 ### IssueTicketRequest
 
+`IssueTicketRequest` of the provider API. What is taken for one is in `issueTicketRequestSchema`.
+
 ```typescript
 interface IssueTicketRequest {
   readonly ticketRequest: string;
@@ -5592,6 +5855,8 @@ interface IssueTicketRequest {
 ```
 
 ### IssueTicketResponse
+
+`IssueTicketResponse` of the provider API. What is taken for one is in `issueTicketResponseSchema`.
 
 ```typescript
 interface IssueTicketResponse {
@@ -5602,6 +5867,8 @@ interface IssueTicketResponse {
 ```
 
 ### Metadata
+
+`Metadata` of the provider API. What is taken for one is in `metadataSchema`.
 
 ```typescript
 interface Metadata {
@@ -5620,6 +5887,8 @@ interface Metadata {
 ```
 
 ### Nodes
+
+`Nodes` of the provider API. What is taken for one is in `nodesSchema`.
 
 ```typescript
 interface Nodes {
@@ -5679,6 +5948,8 @@ class ResponseTooLargeError extends Error {
 
 ### RosterNode
 
+`RosterNode` of the provider API. What is taken for one is in `rosterNodeSchema`.
+
 ```typescript
 interface RosterNode {
   readonly node: Address;
@@ -5728,6 +5999,8 @@ interface VerifyMetadataOptions {
 
 ### apiInfoSchema
 
+The rules for `APIInfo` on the wire.
+
 ```typescript
 const apiInfoSchema: Schema<APIInfo>;
 ```
@@ -5742,11 +6015,15 @@ function discover(options: DiscoverOptions): Promise<Discovered>;
 
 ### healthSchema
 
+The rules for `Health` on the wire.
+
 ```typescript
 const healthSchema: Schema<Health>;
 ```
 
 ### issueTicketRequestSchema
+
+The rules for `IssueTicketRequest` on the wire.
 
 ```typescript
 const issueTicketRequestSchema: Schema<IssueTicketRequest>;
@@ -5754,11 +6031,15 @@ const issueTicketRequestSchema: Schema<IssueTicketRequest>;
 
 ### issueTicketResponseSchema
 
+The rules for `IssueTicketResponse` on the wire.
+
 ```typescript
 const issueTicketResponseSchema: Schema<IssueTicketResponse>;
 ```
 
 ### metadataSchema
+
+The rules for `Metadata` on the wire.
 
 ```typescript
 const metadataSchema: Schema<Metadata>;
@@ -5782,11 +6063,15 @@ function newPinnedClient(baseUrl: string, options: PinnedClientOptions): Provide
 
 ### nodesSchema
 
+The rules for `Nodes` on the wire.
+
 ```typescript
 const nodesSchema: Schema<Nodes>;
 ```
 
 ### publicKeySchema
+
+The rules for `PublicKey` on the wire.
 
 ```typescript
 const publicKeySchema: Schema<Address>;
@@ -5794,11 +6079,15 @@ const publicKeySchema: Schema<Address>;
 
 ### rosterNodeSchema
 
+The rules for `RosterNode` on the wire.
+
 ```typescript
 const rosterNodeSchema: Schema<RosterNode>;
 ```
 
 ### signedMessageSchema
+
+The rules for `SignedMessage` on the wire.
 
 ```typescript
 const signedMessageSchema: Schema<SignedMessage>;

@@ -1,6 +1,7 @@
 import type { RpcResponse } from '@solana/rpc-spec-types';
 
 import { RETRY_BUDGET_MS, retryDelayMs } from '../api/transport.js';
+import { HTTP_PAYMENT_REQUIRED, HTTP_TOO_MANY_REQUESTS } from '../core/http-status.js';
 import { laneOf } from '../lane/lane.js';
 import type { Lane } from '../lane/lane.js';
 import { MAX_TIMER_MS } from '../validate/validate.js';
@@ -18,8 +19,8 @@ import {
 import type { Caller, Leaving, Random } from './door-rest.js';
 import { RpcError, RpcRefusedError } from './rpc-error.js';
 
-const HTTP_PAYMENT_REQUIRED = 402;
-const HTTP_TOO_MANY_REQUESTS = 429;
+/** The door gives its own answer first: only the door knows whether the call went out. */
+const DEADLINE_GRACE_MS = 100;
 const NO_CREDIT_TEXT = 'max usage reached';
 const RPC_CODE_BEHIND = -32005;
 const RPC_CODE_BUSY = -32429;
@@ -43,6 +44,7 @@ export interface Answer {
   readonly status?: number | undefined;
 }
 
+/** The request that goes out once. */
 export interface AttemptRequest {
   readonly payload: unknown;
   readonly signal?: AbortSignal | undefined;
@@ -126,6 +128,7 @@ export class Door {
   }
 }
 
+/** How a door behaves. */
 export interface DoorOptions {
   /** The server is a public one with known limits. */
   readonly limited?: boolean;
@@ -199,9 +202,15 @@ export function doorOf(url: string): Door {
   return door;
 }
 
-/** The same transport with every call ended at the deadline, in the time of `performance.now()`. The nearest one wins. */
+/**
+ * The same transport with every call ended at the deadline, in the time of `performance.now()`. The nearest one wins. A
+ * transport of an app may not look at the deadline, so the wait for it ends here too, a moment later.
+ */
 export function withDeadline(transport: DoorTransport, deadline: number): DoorTransport {
-  return (request) => transport({ ...request, deadline: Math.min(deadline, request.deadline ?? Infinity) });
+  return async (request) => {
+    const nearest = Math.min(deadline, request.deadline ?? Infinity);
+    return endAt(nearest + DEADLINE_GRACE_MS, transport({ ...request, deadline: nearest }));
+  };
 }
 
 /** Sends a call and repeats it while that is safe and there is time. */
@@ -240,13 +249,9 @@ function callerOf({ deadline, signal }: DoorRequest): { readonly caller: Caller;
   if (deadline === undefined) return { caller: { leftMs, signal }, release: () => undefined };
 
   const controller = new AbortController();
-  const timer = setTimeout(
-    () => {
-      controller.abort(new DOMException('the deadline of the call has passed', 'TimeoutError'));
-    },
-    // No deadline can also be given as Infinity.
-    Math.min(Math.max(deadline - performance.now(), 0), MAX_TIMER_MS),
-  );
+  const timer = setTimeout(() => {
+    controller.abort(deadlinePassed());
+  }, msUntil(deadline));
   const both = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
   return {
     caller: { deadline, leftMs, signal: both },
@@ -289,6 +294,25 @@ function callResult(method: string, ended: Omit<Ended, 'result'>, caller: Caller
   return isAborted(caller) && !isTimeout(caller.signal?.reason) ? 'cancelled' : 'lost';
 }
 
+function deadlinePassed(): DOMException {
+  return new DOMException('the deadline of the call has passed', 'TimeoutError');
+}
+
+/** Waits for the answer until the deadline. A later answer is dropped. */
+async function endAt<T>(deadline: number, answer: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(deadlinePassed());
+    }, msUntil(deadline));
+  });
+  try {
+    return await Promise.race([answer, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function isAborted({ signal }: Caller): boolean {
   return signal?.aborted === true;
 }
@@ -301,6 +325,11 @@ function methodsOf(payload: unknown): readonly string[] {
   return (Array.isArray(payload) ? payload : [payload]).map((item: unknown) =>
     typeof item === 'object' && item !== null && 'method' in item && typeof item.method === 'string' ? item.method : '',
   );
+}
+
+/** For a timer. No deadline can also be given as Infinity. */
+function msUntil(deadline: number): number {
+  return Math.min(Math.max(deadline - performance.now(), 0), MAX_TIMER_MS);
 }
 
 async function outcomeOf(answer: Promise<Answer>): Promise<Omit<Ended, 'result'> & Pick<Answer, 'refusals'>> {

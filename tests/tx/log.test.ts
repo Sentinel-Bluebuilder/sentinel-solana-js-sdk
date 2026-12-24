@@ -1,7 +1,7 @@
 // The log of the app is called at every step of a payment. Whatever it does, the payment ends as it would have ended.
 import { address, generateKeyPairSigner, partiallySignTransaction } from '@solana/kit';
 import type { Address, KeyPairSigner } from '@solana/kit';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { DoorTransport } from '../../src/door/door.js';
 import { FailedOnChainError, IndeterminateError, UnsentError } from '../../src/tx/errors.js';
@@ -204,25 +204,37 @@ describe.each(BROKEN)('T4/log-that-throws: a log that %s', (_, end) => {
   });
 });
 
-describe('T4/unknown-error-after-send', () => {
-  /** The transport of an app, with the end of a send as the test wants it. */
-  function wrap({ fake }: Setup, change: (sent: Promise<unknown>) => Promise<unknown>): { transport: DoorTransport } {
-    const { transport } = fake.client;
-    const own = (request: Parameters<DoorTransport>[0]): Promise<unknown> => {
-      const { payload } = request;
-      const answer = transport({ payload });
-      return (payload as { method: string }).method === 'sendTransaction' ? change(answer) : answer;
-    };
-    return { transport: own as DoorTransport };
-  }
+/** The transport of an app, which looks at no signal, with the end of one method as the test wants it. */
+function wrap(
+  { fake }: Setup,
+  change: (ask: () => Promise<unknown>) => Promise<unknown>,
+  method = 'sendTransaction',
+): { transport: DoorTransport } {
+  const { transport } = fake.client;
+  const own = ({ payload }: Parameters<DoorTransport>[0]): Promise<unknown> => {
+    const ask = (): Promise<unknown> => transport({ payload });
+    return (payload as { method: string }).method === method ? change(ask) : ask();
+  };
+  return { transport: own as DoorTransport };
+}
 
+describe('T4/unknown-error-after-send', () => {
   it('is unclear, with the signature, and nothing is signed again', async () => {
     const setup = await setUp();
     const { fake, newSender, signer } = setup;
     newBlockhashEachTry(fake);
-    // The signal of an old polyfill: the runtime cannot join it with its own, and that shows only after the send.
-    const signal = { aborted: false, throwIfAborted: () => undefined } as unknown as AbortSignal;
-    const sender = newSender({}, { client: wrap(setup, (sent) => sent) });
+    // A runtime that cannot join two signals, which shows only after the send.
+    const { signal } = new AbortController();
+    const client = wrap(setup, (ask) => {
+      const any = vi.spyOn(AbortSignal, 'any').mockImplementation(() => {
+        throw new TypeError('not a signal');
+      });
+      onTestFinished(() => {
+        any.mockRestore();
+      });
+      return ask();
+    });
+    const sender = newSender({}, { client });
     const pay = [transfer(signer.address, signer.address)];
     const error = await failure(sender.send(signer, pay, { label: 'open channel', signal }));
     expect(error).toBeInstanceOf(IndeterminateError);
@@ -234,8 +246,8 @@ describe('T4/unknown-error-after-send', () => {
   it('an error without a text does not end the wait', async () => {
     const setup = await setUp();
     const { fake, newSender, signer } = setup;
-    const client = wrap(setup, async (sent) => {
-      await sent;
+    const client = wrap(setup, async (ask) => {
+      await ask();
 
       throw Object.create(null);
     });
@@ -250,6 +262,59 @@ describe('T4/unknown-error-after-send', () => {
       method === 'getSignatureStatuses' ? { result: { context: { slot: 100 }, value } } : undefined;
     const receipt = await newSender().send(signer, [transfer(signer.address, signer.address)]);
     expect(fake.signatures).toEqual([receipt.signature]);
+  });
+});
+
+describe('T4/transport-that-never-answers', () => {
+  const never = new Promise<never>(() => undefined);
+  const confirmTimeoutMs = 1_000;
+
+  it('a send that arrived is followed, and gives its receipt', async () => {
+    const setup = await setUp();
+    const { fake, newSender, signer } = setup;
+    const client = wrap(setup, async (ask) => {
+      await ask();
+      return never;
+    });
+    const sender = newSender({ confirmTimeoutMs }, { client });
+    const receipt = await sender.send(signer, [transfer(signer.address, signer.address)]);
+    expect(fake.signatures).toEqual([receipt.signature]);
+  });
+
+  it('a send that did not arrive is unclear and never unsent, and nothing is signed again', async () => {
+    const setup = await setUp();
+    const { fake, newSender, signer } = setup;
+    const recorded: string[] = [];
+    const sender = newSender({ confirmTimeoutMs }, { client: wrap(setup, () => never) });
+    const beforeSend = ({ signature }: { signature: string }): void => {
+      recorded.push(signature);
+    };
+    const pay = [transfer(signer.address, signer.address)];
+    const error = await failure(sender.send(signer, pay, { beforeSend }));
+    expect(error).toBeInstanceOf(IndeterminateError);
+    expect(recorded).toHaveLength(1);
+    expect(error).toMatchObject({ signature: recorded[0] });
+    expect(fake.sent).toEqual([]);
+  });
+
+  it('the receipt comes without the logs of the chain', async () => {
+    const setup = await setUp();
+    const { fake, newSender, signer } = setup;
+    const client = wrap(setup, () => never, 'getTransaction');
+    const sender = newSender({ confirmTimeoutMs }, { client });
+    const receipt = await sender.send(signer, [transfer(signer.address, signer.address)]);
+    expect(receipt.logsSimulated).toBe(true);
+    expect(fake.signatures).toEqual([receipt.signature]);
+  });
+
+  it('a payment that failed on the chain is told as failed', async () => {
+    const setup = await setUp();
+    const { fake, newSender, signer } = setup;
+    fake.landedErr = CUSTOM_6000;
+    const sender = newSender({ confirmTimeoutMs }, { client: wrap(setup, () => never, 'getTransaction') });
+    const error = await failure(sender.send(signer, [transfer(signer.address, signer.address)]));
+    expect(error).toBeInstanceOf(FailedOnChainError);
+    expect(error).toMatchObject({ cause: { code: 6000 }, signature: fake.signatures[0] });
   });
 });
 

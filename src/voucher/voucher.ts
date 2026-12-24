@@ -10,14 +10,14 @@ import {
 } from '@solana/kit';
 
 import type { Domain } from '../auth/auth.js';
-import { signBytes, verifyBytes } from '../auth/ed25519.js';
+import { SIGNATURE_BYTES, signBytes, verifyBytes } from '../auth/ed25519.js';
 import type { Voucher } from '../generated/dvpn/types/voucher.js';
 
 const CUMULATIVE_OFFSET = 72;
 const OPENED_AT_OFFSET = 64;
-const SIGNATURE_BYTES = 64;
 const SUBJECT_OFFSET = 32;
 
+/** The length of a voucher message. */
 export const MESSAGE_BYTES = 80;
 
 // The SHA-256 of the name after each one.

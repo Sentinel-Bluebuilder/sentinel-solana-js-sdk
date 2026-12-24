@@ -52,6 +52,37 @@ async function setGrant(target: Address, change: Partial<dvpn.GrantArgs> = {}, h
   return address;
 }
 
+describe('Client.chainTime (T1/chain-time)', () => {
+  // eslint-disable-next-line sentinel/no-address -- the same on every network
+  const CLOCK = address('SysvarC1ock11111111111111111111111111111111');
+
+  beforeEach(() => {
+    // Slot, start of the epoch, epoch, next epoch, time: each has another value.
+    const data = new Uint8Array(40);
+    [7n, 1_000n, 8n, 9n, 1_800_000_000n].forEach((value, index) => {
+      new DataView(data.buffer).setBigInt64(index * 8, value, true);
+    });
+    fake.set(CLOCK, addressOf(4), data);
+  });
+
+  it('gives the time of the chain, however far off this computer is', async () => {
+    vi.useFakeTimers({ now: 0 });
+    expect(await client.chainTime()).toBe(1_800_000_000n);
+  });
+
+  it('takes no answer that is older than the caller allows, and stops with the signal', async () => {
+    expect(await client.chainTime({ minContextSlot: 100n })).toBe(1_800_000_000n);
+    await expect(client.chainTime({ minContextSlot: 101n })).rejects.toBeInstanceOf(ServerBehindError);
+    const signal = AbortSignal.abort(new Error('stopped'));
+    await expect(client.chainTime({ signal })).rejects.toThrow('stopped');
+  });
+
+  it('is an error when the server has no clock, and never the time of this computer', async () => {
+    fake.accounts.delete(CLOCK);
+    await expect(client.chainTime()).rejects.toThrow('the server has no clock account');
+  });
+});
+
 describe('Client.createTokenAccount', () => {
   it('asks the associated token program, idempotently, with the payer as signer', async () => {
     const payer = await generateKeyPairSigner();

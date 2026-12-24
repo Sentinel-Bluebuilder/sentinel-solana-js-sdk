@@ -1,7 +1,10 @@
 the other server is sent the payment too|examples/ask-another-server.ts|s/settle\(\{ lastValidBlockHeight, signature \}\)/settle(sent)/|tests/tx/another-server.test.ts
 an expired payment counts as landed|examples/ask-another-server.ts|s/state === 'landed'/state !== 'unknown'/|tests/tx/another-server.test.ts
 the first silent server ends the search|examples/ask-another-server.ts|s/console\.warn\([^\n]*\n/return false;\n/|tests/tx/another-server.test.ts
-the clock of this computer is kept|examples/find-channel.ts|s/return new DataView[^;]*;/return BigInt(Math.floor(Date.now() \/ 1000)) + 5n;/|tests/chain/find-channel.test.ts
+the clock of this computer is kept|src/program/client.ts|s/return clockTime\(clock\);/return BigInt(Math.floor(Date.now() \/ 1000)) + 5n;/|tests/chain/find-channel.test.ts tests/program/client.test.ts
+the approval is for the owner and not for the program|examples/approve.ts|s/address: config,/address: owner.address,/|tests/chain/approve.test.ts
+the approval has no limit|examples/approve.ts|s/encode\(limit\)/encode(2n ** 64n - 1n)/|tests/chain/approve.test.ts
+taking the approval back only makes it zero for somebody else|examples/approve.ts|s/data: Uint8Array\.of\(REVOKE\)/data: Uint8Array.of(17)/|tests/chain/approve.test.ts
 older channels are found too|examples/find-channel.ts|s/value\.openedAt >= startedAt/value.openedAt >= 0n/|tests/chain/find-channel.test.ts
 a channel of the same second is missed|examples/find-channel.ts|s/value\.openedAt >= startedAt/value.openedAt > startedAt/|tests/chain/find-channel.test.ts
 another escrow fits too|examples/find-channel.ts|s/, channelEscrowFilter\(escrow\)\]/]/|tests/chain/find-channel.test.ts

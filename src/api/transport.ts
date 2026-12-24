@@ -1,4 +1,5 @@
-const HTTP_TOO_MANY_REQUESTS = 429;
+import { HTTP_TOO_MANY_REQUESTS } from '../core/http-status.js';
+
 const MAX_SECONDS = 9_223_372_036n; // the longest time.Duration of Go
 const MS_PER_SECOND = 1000;
 const RETRY_ATTEMPTS = 5;

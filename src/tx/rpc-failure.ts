@@ -1,5 +1,6 @@
 import { isSolanaError, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR } from '@solana/kit';
 
+import { HTTP_TOO_MANY_REQUESTS } from '../core/http-status.js';
 import { causesOf, messageOf } from '../core/wrap-error.js';
 import { RpcError, RpcLostError } from '../door/rpc-error.js';
 
@@ -12,7 +13,6 @@ const DIAL_CODES: readonly unknown[] = [
   'UND_ERR_CONNECT_TIMEOUT',
 ];
 const HTTP_SERVER_ERROR = 500;
-const HTTP_TOO_MANY_REQUESTS = 429;
 const RPC_INVALID_PARAMS = -32602;
 const RPC_INVALID_REQUEST = -32600;
 const RPC_METHOD_NOT_FOUND = -32601;

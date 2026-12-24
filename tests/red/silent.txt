@@ -1,0 +1,10 @@
+a transport that never answers is waited for without end|src/door/door.ts|s/return endAt\(nearest \+ DEADLINE_GRACE_MS, (transport\(\{ \.\.\.request, deadline: nearest \}\))\);/return $1;/|tests/door/door-limit.test.ts tests/tx/log.test.ts
+the answer of the door comes too late|src/door/door.ts|s/nearest \+ DEADLINE_GRACE_MS/nearest - DEADLINE_GRACE_MS/|tests/door/door-limit.test.ts
+the first send has no time limit|src/tx/tx.ts|s/await limitedRpc\(context\)\.sendTransaction/await context.rpc.sendTransaction/|tests/tx/log.test.ts
+the logs of a landed payment are waited for without end|src/tx/confirm.ts|s/fetchTransaction\(limited, signature\)/fetchTransaction(context, signature)/|tests/tx/log.test.ts
+the reason of a failure is waited for without end|src/tx/confirm.ts|s/fetchTransaction\(\{ \.\.\.context, rpc: limitedRpc\(context\) \}, signed\.signature\)/fetchTransaction(context, signed.signature)/|tests/tx/log.test.ts
+a daemon that hangs is not noticed|src/daemon/daemon.ts|s/    \{\n      pingIdleConnection: true,\n[^}]*\},/    {},/|tests/daemon/keepalive.test.ts
+a daemon that hangs is noticed only by the next call|src/daemon/daemon.ts|s/pingIdleConnection: true/pingIdleConnection: false/|tests/daemon/keepalive.test.ts
+the time limit of all calls is not known|src/daemon/daemon.ts|s/= \{ defaultTimeoutMs: true \};/= {} as never;/|tests/daemon/keepalive.test.ts
+the time limit of all calls is not used|src/daemon/daemon.ts|s/    \.\.\.options,\n//|tests/daemon/keepalive.test.ts
+the parts of a message lie over each other|src/core/bytes.ts|s/    offset \+= part\.length;\n//|tests/core/bytes.test.ts

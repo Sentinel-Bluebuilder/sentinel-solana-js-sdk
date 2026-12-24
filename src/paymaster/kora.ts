@@ -9,16 +9,16 @@ import type { Address, GetAccountInfoApi, Instruction, ReadonlyUint8Array, Rpc, 
 
 import { UnexpectedStatusError } from '../api/transport.js';
 import { findAssociatedTokenAddress } from '../core/pda.js';
+import { TOKEN_2022_PROGRAM } from '../core/programs.js';
+import { abortable } from '../core/wait.js';
 import { findCause, inStep, wrapError } from '../core/wrap-error.js';
 import type { FeeTransfer, Paymaster } from '../tx/paymaster.js';
 import { checkNames, InvalidConfigError } from '../validate/validate.js';
 import { Client, isFree } from './client.js';
 import type { PayerSigner } from './client.js';
 
-/* eslint-disable sentinel/no-address -- the same on every network */
-const TOKEN_2022_PROGRAM = address('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
+// eslint-disable-next-line sentinel/no-address -- the same on every network
 const TOKEN_PROGRAM = address('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
-/* eslint-enable sentinel/no-address */
 
 const ACCOUNT_TYPE_MINT = 1;
 const DECIMALS_OFFSET = 44;
@@ -38,6 +38,7 @@ const TRANSFER_CHECKED_DECIMALS_OFFSET = 9;
 
 /** What the transfer to the paymaster adds to a transaction at most. */
 export const FEE_TRANSFER_COMPUTE_UNITS = 10_000;
+/** How much longer that transfer makes a transaction at most. */
 export const FEE_TRANSFER_OVERHEAD_BYTES = 256;
 
 const NAMES: Readonly<Record<keyof KoraConfig, true>> = {
@@ -193,7 +194,7 @@ async function fetchMint(rpc: Rpc<GetAccountInfoApi>, mint: Address, signal?: Ab
   let account;
   try {
     const config = { commitment: 'confirmed', encoding: 'base64' } as const;
-    account = (await rpc.getAccountInfo(mint, config).send(signal && { abortSignal: signal })).value;
+    account = (await rpc.getAccountInfo(mint, config).send(abortable(signal))).value;
   } catch (error) {
     throw wrapError(`fetching fee token mint ${mint}`, error);
   }

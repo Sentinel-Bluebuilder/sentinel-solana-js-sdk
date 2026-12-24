@@ -52,3 +52,6 @@
 {"date":"2026-12-25","case":"T15/limit-drift, T15/idl-drift","run":"public run 51648845755","result":"29 of 29: 13 of 14 limits the same, mainnet names none for sendTransaction; program, interfaces and Go files as recorded"}
 {"date":"2026-12-25","case":"T9/mutation","run":"public run 51635828845","result":"5646 of 6144 changes noticed, 91.9 % (code 120a043); 4 of 59 files below 85 %: core/pda, key/key, daemon/daemon, api/node-transport; counts as failed"}
 {"date":"2026-12-25","case":"T8/environments","run":"public run 51649610542","result":"green on Linux and macOS; WebKit 27.2 on the Mac: 21 of 21 with the files built by Vite, webpack and Next.js"}
+{"date":"2026-12-25","case":"T6/live-metadata, T6/live-provider-metadata","network":"devnet","run":"public run 51649599390","result":"5 of 5: the first of 79 nodes proved itself, the third of 40 providers"}
+{"date":"2026-12-25","case":"T5/live-events","network":"devnet","run":"public run 51649599390","result":"1 of 1: 40 transactions, 13 kinds of events, each read by its own parser too"}
+{"date":"2026-12-25","case":"T8/test","run":"public run 51650428480","result":"failed: 3 of 3578 tests, all in the tests themselves (an old option, a name, a signal that Node 22 takes); the code was right"}

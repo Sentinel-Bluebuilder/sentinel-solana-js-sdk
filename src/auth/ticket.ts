@@ -15,6 +15,7 @@ import {
   type ReadonlyUint8Array,
 } from '@solana/kit';
 
+import { BASE64 } from '../core/bytes.js';
 import { exactBytes } from '../core/fetch.js';
 import { PERM_ISSUE_TICKETS } from '../program/program.js';
 import {
@@ -27,12 +28,10 @@ import {
   verify,
   type GrantSource,
 } from './auth.js';
-import type { Nonce } from './request.js';
+import { SIGNATURE_BYTES } from './ed25519.js';
+import { NONCE_BYTES, type Nonce } from './request.js';
 
-const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
-const NONCE_BYTES = 16;
-const SIGNATURE_BYTES = 64;
-
+/** The version of the tickets that this SDK reads and writes. */
 export const TICKET_VERSION = 1;
 
 /** The text is not what a ticket looks like. */

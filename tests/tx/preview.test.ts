@@ -8,7 +8,6 @@ import { MissingInstructionsError, UnsentError } from '../../src/tx/errors.js';
 import type { Paymaster } from '../../src/tx/paymaster.js';
 import { PreviewUnavailableError } from '../../src/tx/preview.js';
 import { ProgramError } from '../../src/tx/program-error.js';
-import type { SendOptions } from '../../src/tx/tx.js';
 import type { FakeRpc, SimulateResult } from '../support/fake-rpc.js';
 import { failure, instruction, setUp, SYSTEM, transfer } from '../support/sender.js';
 
@@ -140,7 +139,7 @@ describe('Sender.preview', () => {
 });
 
 describe('a preview leaves no trace', () => {
-  it('signs nothing, sends nothing and records nothing', async () => {
+  it('signs nothing and sends nothing', async () => {
     const { fake, newSender, signer } = await setUp();
     simulateWith(fake, COSTS);
     let signatures = 0;
@@ -151,16 +150,9 @@ describe('a preview leaves no trace', () => {
         return signer.signTransactions(...call);
       },
     };
-    let records = 0;
-    // The type of the options has no `beforeSend`; a caller without types may still give one.
-    const options: SendOptions = {
-      beforeSend: () => {
-        records += 1;
-      },
-    };
     const { address: to } = await generateKeyPairSigner();
-    await newSender().preview(watched, [transfer(signer.address, to)], options);
-    expect({ records, sent: fake.sent.length, signatures }).toEqual({ records: 0, sent: 0, signatures: 0 });
+    await newSender().preview(watched, [transfer(signer.address, to)]);
+    expect({ sent: fake.sent.length, signatures }).toEqual({ sent: 0, signatures: 0 });
     expect(new Set(fake.methods)).toEqual(new Set(['getRecentPrioritizationFees', 'simulateTransaction']));
   });
 

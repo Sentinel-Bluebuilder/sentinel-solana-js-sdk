@@ -7,6 +7,7 @@ import {
 } from '@solana/kit';
 import { parseJsonWithBigInts } from '@solana/rpc-spec-types';
 
+import { concatBytes } from '../core/bytes.js';
 import { inStep } from '../core/wrap-error.js';
 import { signBytes, verifyBytes } from './ed25519.js';
 import { MAX_REQUEST_SKEW_SECONDS } from './request.js';
@@ -16,6 +17,7 @@ const MS_PER_SECOND = 1000;
 
 /** How long metadata may be valid at most. */
 export const METADATA_TTL_SECONDS = 3600n;
+/** The version of the metadata that this SDK reads. */
 export const METADATA_VERSION = 1;
 
 // The SHA-256 of the name after each one. Written out, because hashing is asynchronous here and messages are not.
@@ -192,7 +194,7 @@ export function decodeSignedMessage<T>(message: SignedMessage, decode: (value: u
   }
 }
 
-/** The domain with this name. */
+/** The domain with this name. It is `NewDomain` of the Go SDK; nothing here needs it, as the domains are written out. */
 export async function newDomain(text: string): Promise<Domain> {
   return sha256(getUtf8Encoder().encode(text));
 }
@@ -204,7 +206,7 @@ export async function sha256(bytes: ReadonlyUint8Array): Promise<Uint8Array> {
 
 /** Signs a message for one purpose. */
 export function sign(signer: MessagePartialSigner, purpose: Domain, message: ReadonlyUint8Array): Promise<Uint8Array> {
-  return signBytes(signer, join(purpose, message));
+  return signBytes(signer, concatBytes([purpose, message]));
 }
 
 /** Seconds since 1970, rounded down. */
@@ -218,7 +220,8 @@ export async function verify(
   purpose: Domain,
   signed: { readonly message: ReadonlyUint8Array; readonly signature: ReadonlyUint8Array },
 ): Promise<void> {
-  if (!(await verifyBytes(signer, join(purpose, signed.message), signed.signature))) throw new InvalidSignatureError();
+  if (!(await verifyBytes(signer, concatBytes([purpose, signed.message]), signed.signature)))
+    throw new InvalidSignatureError();
 }
 
 /** Checks signature, content, time and signer of node or provider metadata, and gives the metadata back. */
@@ -262,11 +265,4 @@ function checkClaims(got: MetadataClaims, { expected, now, ttlSeconds }: Metadat
 
 function domain(hex: string): Domain {
   return getBase16Encoder().encode(hex);
-}
-
-function join(first: ReadonlyUint8Array, second: ReadonlyUint8Array): Uint8Array {
-  const out = new Uint8Array(first.length + second.length);
-  out.set(first);
-  out.set(second, first.length);
-  return out;
 }

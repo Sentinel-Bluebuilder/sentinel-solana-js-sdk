@@ -9,12 +9,14 @@ import type { ApiCaller, CallOptions } from '../api/validated-transport.js';
 import type { SignedMessage } from '../auth/auth.js';
 import type { Terms, Usage } from '../session/session.js';
 
+/** The rules for `PublicKey` on the wire. */
 export const publicKeySchema: Schema<Address> = {
   type: 'string',
   as: 'address',
   pattern: /^[1-9A-HJ-NP-Za-km-z]{32,44}$/,
 };
 
+/** The rules for `SignedMessage` on the wire. */
 export const signedMessageSchema: Schema<SignedMessage> = {
   type: 'object',
   isClosed: true,
@@ -26,6 +28,7 @@ export const signedMessageSchema: Schema<SignedMessage> = {
   },
 };
 
+/** The rules for `Terms` on the wire. */
 export const termsSchema: Schema<Terms> = {
   type: 'object',
   isClosed: true,
@@ -36,6 +39,7 @@ export const termsSchema: Schema<Terms> = {
   },
 };
 
+/** The rules for `Usage` on the wire. */
 export const usageSchema: Schema<Usage> = {
   type: 'object',
   isClosed: true,
@@ -47,6 +51,7 @@ export const usageSchema: Schema<Usage> = {
   },
 };
 
+/** The rules for `Ledger` on the wire. */
 export const ledgerSchema: Schema<Ledger> = {
   type: 'object',
   isClosed: true,
@@ -71,6 +76,7 @@ export const ledgerSchema: Schema<Ledger> = {
   },
 };
 
+/** The rules for `Consumption` on the wire. */
 export const consumptionSchema: Schema<Consumption> = {
   type: 'object',
   isClosed: true,
@@ -82,6 +88,7 @@ export const consumptionSchema: Schema<Consumption> = {
   },
 };
 
+/** The rules for `Position` on the wire. */
 export const positionSchema: Schema<Position> = {
   type: 'object',
   isClosed: true,
@@ -89,6 +96,7 @@ export const positionSchema: Schema<Position> = {
   properties: { consumption: consumptionSchema, ledger: ledgerSchema },
 };
 
+/** The rules for `TicketUse` on the wire. */
 export const ticketUseSchema: Schema<TicketUse> = {
   type: 'object',
   isClosed: true,
@@ -99,6 +107,7 @@ export const ticketUseSchema: Schema<TicketUse> = {
   },
 };
 
+/** The rules for `LeaseState` on the wire. */
 export const leaseStateSchema: Schema<LeaseState> = {
   type: 'object',
   isClosed: true,
@@ -110,6 +119,7 @@ export const leaseStateSchema: Schema<LeaseState> = {
   },
 };
 
+/** The rules for `VoucherRequestEvent` on the wire. */
 export const voucherRequestEventSchema: Schema<VoucherRequestEvent> = {
   type: 'object',
   isClosed: true,
@@ -117,6 +127,7 @@ export const voucherRequestEventSchema: Schema<VoucherRequestEvent> = {
   properties: { consumption: consumptionSchema, ledger: ledgerSchema },
 };
 
+/** The rules for `ClosedReason` on the wire. */
 export const closedReasonSchema: Schema<ClosedReason> = {
   type: 'string',
   enum: [
@@ -136,6 +147,7 @@ export const closedReasonSchema: Schema<ClosedReason> = {
   ],
 };
 
+/** The rules for `ClosedEvent` on the wire. */
 export const closedEventSchema: Schema<ClosedEvent> = {
   type: 'object',
   isClosed: true,
@@ -143,18 +155,21 @@ export const closedEventSchema: Schema<ClosedEvent> = {
   properties: { reason: closedReasonSchema },
 };
 
+/** The rules for `ServiceType` on the wire. */
 export const serviceTypeSchema: Schema<ServiceType> = {
   type: 'string',
   maxLength: 32,
   pattern: /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/,
 };
 
+/** The rules for `WireGuardPeerRequest` on the wire. */
 export const wireGuardPeerRequestSchema: Schema<WireGuardPeerRequest> = {
   type: 'object',
   required: ['public_key'],
   properties: { public_key: { type: 'string', pattern: /^[A-Za-z0-9+/]{43}=$/ } },
 };
 
+/** The rules for `WireGuardPeerResponse` on the wire. */
 export const wireGuardPeerResponseSchema: Schema<WireGuardPeerResponse> = {
   type: 'object',
   required: ['addresses', 'mtu', 'port', 'public_key'],
@@ -166,6 +181,7 @@ export const wireGuardPeerResponseSchema: Schema<WireGuardPeerResponse> = {
   },
 };
 
+/** The rules for `WireGuardMetadata` on the wire. */
 export const wireGuardMetadataSchema: Schema<WireGuardMetadata> = {
   type: 'object',
   required: ['port', 'public_key'],
@@ -175,6 +191,7 @@ export const wireGuardMetadataSchema: Schema<WireGuardMetadata> = {
   },
 };
 
+/** The rules for `RealityInfo` on the wire. */
 export const realityInfoSchema: Schema<RealityInfo> = {
   type: 'object',
   required: ['fingerprint', 'public_key', 'server_name', 'short_id'],
@@ -189,12 +206,14 @@ export const realityInfoSchema: Schema<RealityInfo> = {
   },
 };
 
+/** The rules for `InboundExtensions` on the wire. */
 export const inboundExtensionsSchema: Schema<InboundExtensions> = {
   type: 'object',
   required: [],
   properties: { reality: realityInfoSchema },
 };
 
+/** The rules for `InboundInfo` on the wire. */
 export const inboundInfoSchema: Schema<InboundInfo> = {
   type: 'object',
   required: ['port', 'protocol', 'security', 'transport'],
@@ -209,12 +228,14 @@ export const inboundInfoSchema: Schema<InboundInfo> = {
   },
 };
 
+/** The rules for `V2RayPeerRequest` on the wire. */
 export const v2RayPeerRequestSchema: Schema<V2RayPeerRequest> = {
   type: 'object',
   required: ['uuid'],
   properties: { uuid: { type: 'string', minLength: 32, maxLength: 45 } },
 };
 
+/** The rules for `V2RayPeerResponse` on the wire. */
 export const v2RayPeerResponseSchema: Schema<V2RayPeerResponse> = {
   type: 'object',
   required: ['inbounds', 'uuid'],
@@ -224,18 +245,21 @@ export const v2RayPeerResponseSchema: Schema<V2RayPeerResponse> = {
   },
 };
 
+/** The rules for `V2RayMetadata` on the wire. */
 export const v2RayMetadataSchema: Schema<V2RayMetadata> = {
   type: 'object',
   required: ['inbounds'],
   properties: { inbounds: { type: 'array', items: inboundInfoSchema, minItems: 1, maxItems: 16 } },
 };
 
+/** The rules for `OpenVPNPeerRequest` on the wire. */
 export const openVPNPeerRequestSchema: Schema<OpenVPNPeerRequest> = {
   type: 'object',
   required: ['uuid'],
   properties: { uuid: { type: 'string', minLength: 32, maxLength: 45 } },
 };
 
+/** The rules for `OpenVPNPeerResponse` on the wire. */
 export const openVPNPeerResponseSchema: Schema<OpenVPNPeerResponse> = {
   type: 'object',
   required: ['ca', 'password', 'port', 'protocol', 'tls_crypt', 'username'],
@@ -254,6 +278,7 @@ export const openVPNPeerResponseSchema: Schema<OpenVPNPeerResponse> = {
   },
 };
 
+/** The rules for `OpenVPNMetadata` on the wire. */
 export const openVPNMetadataSchema: Schema<OpenVPNMetadata> = {
   type: 'object',
   required: ['ca', 'port', 'protocol', 'tls_crypt'],
@@ -270,6 +295,7 @@ export const openVPNMetadataSchema: Schema<OpenVPNMetadata> = {
   },
 };
 
+/** The rules for `AmneziaWGObfuscation` on the wire. */
 export const amneziaWGObfuscationSchema: Schema<AmneziaWGObfuscation> = {
   type: 'object',
   required: ['jc', 'jmin', 'jmax', 's1', 's2', 's3', 's4', 'h1', 'h2', 'h3', 'h4'],
@@ -313,18 +339,21 @@ export const amneziaWGObfuscationSchema: Schema<AmneziaWGObfuscation> = {
   },
 };
 
+/** The rules for `AmneziaWGExtensions` on the wire. */
 export const amneziaWGExtensionsSchema: Schema<AmneziaWGExtensions> = {
   type: 'object',
   required: ['obfuscation'],
   properties: { obfuscation: amneziaWGObfuscationSchema },
 };
 
+/** The rules for `AmneziaWGPeerRequest` on the wire. */
 export const amneziaWGPeerRequestSchema: Schema<AmneziaWGPeerRequest> = {
   type: 'object',
   required: ['public_key'],
   properties: { public_key: { type: 'string', pattern: /^[A-Za-z0-9+/]{43}=$/ } },
 };
 
+/** The rules for `AmneziaWGPeerResponse` on the wire. */
 export const amneziaWGPeerResponseSchema: Schema<AmneziaWGPeerResponse> = {
   type: 'object',
   required: ['addresses', 'extensions', 'mtu', 'port', 'public_key'],
@@ -337,6 +366,7 @@ export const amneziaWGPeerResponseSchema: Schema<AmneziaWGPeerResponse> = {
   },
 };
 
+/** The rules for `AmneziaWGMetadata` on the wire. */
 export const amneziaWGMetadataSchema: Schema<AmneziaWGMetadata> = {
   type: 'object',
   required: ['extensions', 'port', 'public_key'],
@@ -347,12 +377,14 @@ export const amneziaWGMetadataSchema: Schema<AmneziaWGMetadata> = {
   },
 };
 
+/** The rules for `XrayPeerRequest` on the wire. */
 export const xrayPeerRequestSchema: Schema<XrayPeerRequest> = {
   type: 'object',
   required: ['uuid'],
   properties: { uuid: { type: 'string', minLength: 32, maxLength: 45 } },
 };
 
+/** The rules for `XrayPeerResponse` on the wire. */
 export const xrayPeerResponseSchema: Schema<XrayPeerResponse> = {
   type: 'object',
   required: ['inbounds', 'uuid'],
@@ -362,18 +394,21 @@ export const xrayPeerResponseSchema: Schema<XrayPeerResponse> = {
   },
 };
 
+/** The rules for `XrayMetadata` on the wire. */
 export const xrayMetadataSchema: Schema<XrayMetadata> = {
   type: 'object',
   required: ['inbounds'],
   properties: { inbounds: { type: 'array', items: inboundInfoSchema, minItems: 1, maxItems: 16 } },
 };
 
+/** The rules for `Hysteria2PeerRequest` on the wire. */
 export const hysteria2PeerRequestSchema: Schema<Hysteria2PeerRequest> = {
   type: 'object',
   required: ['uuid'],
   properties: { uuid: { type: 'string', minLength: 32, maxLength: 45 } },
 };
 
+/** The rules for `Hysteria2PeerResponse` on the wire. */
 export const hysteria2PeerResponseSchema: Schema<Hysteria2PeerResponse> = {
   type: 'object',
   required: ['auth', 'obfs_password', 'port', 'tls_pin'],
@@ -385,6 +420,7 @@ export const hysteria2PeerResponseSchema: Schema<Hysteria2PeerResponse> = {
   },
 };
 
+/** The rules for `Hysteria2Metadata` on the wire. */
 export const hysteria2MetadataSchema: Schema<Hysteria2Metadata> = {
   type: 'object',
   required: ['obfs_password', 'port', 'tls_pin'],
@@ -395,6 +431,7 @@ export const hysteria2MetadataSchema: Schema<Hysteria2Metadata> = {
   },
 };
 
+/** The rules for `PeerRequest` on the wire. */
 export const peerRequestSchema: Schema<PeerRequest> = {
   type: 'object',
   isClosed: true,
@@ -402,6 +439,7 @@ export const peerRequestSchema: Schema<PeerRequest> = {
   properties: { type: serviceTypeSchema, payload: { type: 'json', maxProperties: 32 } },
 };
 
+/** The rules for `PeerResponse` on the wire. */
 export const peerResponseSchema: Schema<PeerResponse> = {
   type: 'object',
   isClosed: true,
@@ -413,6 +451,7 @@ export const peerResponseSchema: Schema<PeerResponse> = {
   },
 };
 
+/** The rules for `ServiceMetadata` on the wire. */
 export const serviceMetadataSchema: Schema<ServiceMetadata> = {
   type: 'object',
   isClosed: true,
@@ -420,6 +459,7 @@ export const serviceMetadataSchema: Schema<ServiceMetadata> = {
   properties: { type: serviceTypeSchema, payload: { type: 'json', maxProperties: 32 } },
 };
 
+/** The rules for `Health` on the wire. */
 export const healthSchema: Schema<Health> = {
   type: 'object',
   isClosed: true,
@@ -430,6 +470,7 @@ export const healthSchema: Schema<Health> = {
   },
 };
 
+/** The rules for `APIInfo` on the wire. */
 export const apiInfoSchema: Schema<APIInfo> = {
   type: 'object',
   isClosed: true,
@@ -445,6 +486,7 @@ export const apiInfoSchema: Schema<APIInfo> = {
   },
 };
 
+/** The rules for `Bandwidth` on the wire. */
 export const bandwidthSchema: Schema<Bandwidth> = {
   type: 'object',
   isClosed: true,
@@ -455,6 +497,7 @@ export const bandwidthSchema: Schema<Bandwidth> = {
   },
 };
 
+/** The rules for `Location` on the wire. */
 export const locationSchema: Schema<Location> = {
   type: 'object',
   isClosed: true,
@@ -467,6 +510,7 @@ export const locationSchema: Schema<Location> = {
   },
 };
 
+/** The rules for `Peers` on the wire. */
 export const peersSchema: Schema<Peers> = {
   type: 'object',
   isClosed: true,
@@ -477,6 +521,7 @@ export const peersSchema: Schema<Peers> = {
   },
 };
 
+/** The rules for `Prices` on the wire. */
 export const pricesSchema: Schema<Prices> = {
   type: 'object',
   isClosed: true,
@@ -488,6 +533,7 @@ export const pricesSchema: Schema<Prices> = {
   },
 };
 
+/** The rules for `Settlement` on the wire. */
 export const settlementSchema: Schema<Settlement> = {
   type: 'object',
   isClosed: true,
@@ -508,6 +554,7 @@ export const settlementSchema: Schema<Settlement> = {
   },
 };
 
+/** The rules for `Metadata` on the wire. */
 export const metadataSchema: Schema<Metadata> = {
   type: 'object',
   isClosed: true,
@@ -547,6 +594,7 @@ export const metadataSchema: Schema<Metadata> = {
   },
 };
 
+/** The rules for `Credential` on the wire. */
 export const credentialSchema: Schema<Credential> = {
   type: 'object',
   isClosed: true,
@@ -559,6 +607,7 @@ export const credentialSchema: Schema<Credential> = {
   },
 };
 
+/** The rules for `Voucher` on the wire. */
 export const voucherSchema: Schema<Voucher> = {
   type: 'object',
   isClosed: true,
@@ -569,6 +618,7 @@ export const voucherSchema: Schema<Voucher> = {
   },
 };
 
+/** The rules for `OpenSessionRequest` on the wire. */
 export const openSessionRequestSchema: Schema<OpenSessionRequest> = {
   type: 'object',
   isClosed: true,
@@ -576,6 +626,7 @@ export const openSessionRequestSchema: Schema<OpenSessionRequest> = {
   properties: { credential: credentialSchema, terms: termsSchema, voucher: voucherSchema, peer: peerRequestSchema },
 };
 
+/** The rules for `OpenSessionResponse` on the wire. */
 export const openSessionResponseSchema: Schema<OpenSessionResponse> = {
   type: 'object',
   isClosed: true,
@@ -594,6 +645,7 @@ export const openSessionResponseSchema: Schema<OpenSessionResponse> = {
   },
 };
 
+/** The rules for `Session` on the wire. */
 export const sessionSchema: Schema<Session> = {
   type: 'object',
   isClosed: true,
@@ -606,6 +658,7 @@ export const sessionSchema: Schema<Session> = {
   },
 };
 
+/** The rules for `ReleaseTicketsRequest` on the wire. */
 export const releaseTicketsRequestSchema: Schema<ReleaseTicketsRequest> = {
   type: 'object',
   isClosed: true,
@@ -615,6 +668,7 @@ export const releaseTicketsRequestSchema: Schema<ReleaseTicketsRequest> = {
   },
 };
 
+/** The rules for `ReleasedTickets` on the wire. */
 export const releasedTicketsSchema: Schema<ReleasedTickets> = {
   type: 'object',
   isClosed: true,
@@ -622,6 +676,7 @@ export const releasedTicketsSchema: Schema<ReleasedTickets> = {
   properties: { tickets: { type: 'array', items: ticketUseSchema, maxItems: 20 } },
 };
 
+/** The rules for `SendVoucherRequest` on the wire. */
 export const sendVoucherRequestSchema: Schema<SendVoucherRequest> = {
   type: 'object',
   isClosed: true,
@@ -629,18 +684,22 @@ export const sendVoucherRequestSchema: Schema<SendVoucherRequest> = {
   properties: { voucher: voucherSchema },
 };
 
+/** The rules for `SendVoucherResponse` on the wire. */
 export const sendVoucherResponseSchema: Schema<SendVoucherResponse> = positionSchema;
 
+/** `AmneziaWGExtensions` of the node API. What is taken for one is in `amneziaWGExtensionsSchema`. */
 export interface AmneziaWGExtensions {
   readonly obfuscation: AmneziaWGObfuscation;
 }
 
+/** `AmneziaWGMetadata` of the node API. What is taken for one is in `amneziaWGMetadataSchema`. */
 export interface AmneziaWGMetadata {
   readonly extensions: AmneziaWGExtensions;
   readonly port: number;
   readonly publicKey: string;
 }
 
+/** `AmneziaWGObfuscation` of the node API. What is taken for one is in `amneziaWGObfuscationSchema`. */
 export interface AmneziaWGObfuscation {
   readonly jc: bigint;
   readonly jmin: bigint;
@@ -660,10 +719,12 @@ export interface AmneziaWGObfuscation {
   readonly i5?: string;
 }
 
+/** `AmneziaWGPeerRequest` of the node API. What is taken for one is in `amneziaWGPeerRequestSchema`. */
 export interface AmneziaWGPeerRequest {
   readonly publicKey: string;
 }
 
+/** `AmneziaWGPeerResponse` of the node API. What is taken for one is in `amneziaWGPeerResponseSchema`. */
 export interface AmneziaWGPeerResponse {
   readonly addresses: readonly string[];
   readonly extensions: AmneziaWGExtensions;
@@ -672,20 +733,24 @@ export interface AmneziaWGPeerResponse {
   readonly publicKey: string;
 }
 
+/** `APIInfo` of the node API. What is taken for one is in `apiInfoSchema`. */
 export interface APIInfo {
   readonly urls: readonly string[];
   readonly tlsSha256: string;
 }
 
+/** `Bandwidth` of the node API. What is taken for one is in `bandwidthSchema`. */
 export interface Bandwidth {
   readonly downloadBytesPerSecond: bigint;
   readonly uploadBytesPerSecond: bigint;
 }
 
+/** `ClosedEvent` of the node API. What is taken for one is in `closedEventSchema`. */
 export interface ClosedEvent {
   readonly reason: ClosedReason;
 }
 
+/** `ClosedReason` of the node API. What is taken for one is in `closedReasonSchema`. */
 export type ClosedReason =
   | 'closed by client'
   | 'close grace elapsed'
@@ -701,12 +766,14 @@ export type ClosedReason =
   | 'retrying close'
   | 'ticket expired';
 
+/** `Consumption` of the node API. What is taken for one is in `consumptionSchema`. */
 export interface Consumption {
   readonly owedBaseUnits: bigint;
   readonly settledBaseUnits: bigint;
   readonly usage: Usage;
 }
 
+/** `Credential` of the node API. What is taken for one is in `credentialSchema`. */
 export interface Credential {
   readonly type: 'channel' | 'ticket' | 'ticket_request';
   readonly channel?: Address;
@@ -720,21 +787,25 @@ export interface GetLeaseParams {
   readonly tickets?: string | undefined;
 }
 
+/** `Health` of the node API. What is taken for one is in `healthSchema`. */
 export interface Health {
   readonly status: 'ok';
   readonly version: string;
 }
 
+/** `Hysteria2Metadata` of the node API. What is taken for one is in `hysteria2MetadataSchema`. */
 export interface Hysteria2Metadata {
   readonly obfsPassword: string;
   readonly port: number;
   readonly tlsPin: string;
 }
 
+/** `Hysteria2PeerRequest` of the node API. What is taken for one is in `hysteria2PeerRequestSchema`. */
 export interface Hysteria2PeerRequest {
   readonly uuid: string;
 }
 
+/** `Hysteria2PeerResponse` of the node API. What is taken for one is in `hysteria2PeerResponseSchema`. */
 export interface Hysteria2PeerResponse {
   readonly auth: string;
   readonly obfsPassword: string;
@@ -742,10 +813,12 @@ export interface Hysteria2PeerResponse {
   readonly tlsPin: string;
 }
 
+/** `InboundExtensions` of the node API. What is taken for one is in `inboundExtensionsSchema`. */
 export interface InboundExtensions {
   readonly reality?: RealityInfo;
 }
 
+/** `InboundInfo` of the node API. What is taken for one is in `inboundInfoSchema`. */
 export interface InboundInfo {
   readonly extensions?: InboundExtensions;
   readonly flow?: '' | 'xtls-rprx-vision';
@@ -756,12 +829,14 @@ export interface InboundInfo {
   readonly transport: 'grpc' | 'tcp' | 'ws';
 }
 
+/** `LeaseState` of the node API. What is taken for one is in `leaseStateSchema`. */
 export interface LeaseState {
   readonly consumption: Consumption;
   readonly ledger: Ledger;
   readonly tickets?: readonly TicketUse[];
 }
 
+/** `Ledger` of the node API. What is taken for one is in `ledgerSchema`. */
 export interface Ledger {
   readonly basis: 'per_gb' | 'per_hour';
   readonly cumulativeBaseUnits: bigint;
@@ -773,6 +848,7 @@ export interface Ledger {
   readonly status: 'open' | 'closing' | 'closed';
 }
 
+/** `Location` of the node API. What is taken for one is in `locationSchema`. */
 export interface Location {
   readonly city?: string;
   readonly country: string;
@@ -780,6 +856,7 @@ export interface Location {
   readonly longitude?: number;
 }
 
+/** `Metadata` of the node API. What is taken for one is in `metadataSchema`. */
 export interface Metadata {
   readonly version: number;
   readonly programId: Address;
@@ -798,6 +875,7 @@ export interface Metadata {
   readonly sdkVersion: string;
 }
 
+/** `OpenSessionRequest` of the node API. What is taken for one is in `openSessionRequestSchema`. */
 export interface OpenSessionRequest {
   readonly credential: Credential;
   readonly terms?: Terms;
@@ -805,6 +883,7 @@ export interface OpenSessionRequest {
   readonly peer: PeerRequest;
 }
 
+/** `OpenSessionResponse` of the node API. What is taken for one is in `openSessionResponseSchema`. */
 export interface OpenSessionResponse {
   readonly sessionId: string;
   readonly peer: PeerResponse;
@@ -814,6 +893,7 @@ export interface OpenSessionResponse {
   readonly ticket?: string;
 }
 
+/** `OpenVPNMetadata` of the node API. What is taken for one is in `openVPNMetadataSchema`. */
 export interface OpenVPNMetadata {
   readonly ca: string;
   readonly port: number;
@@ -821,10 +901,12 @@ export interface OpenVPNMetadata {
   readonly tlsCrypt: string;
 }
 
+/** `OpenVPNPeerRequest` of the node API. What is taken for one is in `openVPNPeerRequestSchema`. */
 export interface OpenVPNPeerRequest {
   readonly uuid: string;
 }
 
+/** `OpenVPNPeerResponse` of the node API. What is taken for one is in `openVPNPeerResponseSchema`. */
 export interface OpenVPNPeerResponse {
   readonly ca: string;
   readonly password: string;
@@ -834,33 +916,39 @@ export interface OpenVPNPeerResponse {
   readonly username: string;
 }
 
+/** `PeerRequest` of the node API. What is taken for one is in `peerRequestSchema`. */
 export interface PeerRequest {
   readonly type: ServiceType;
   readonly payload: JsonObject;
 }
 
+/** `PeerResponse` of the node API. What is taken for one is in `peerResponseSchema`. */
 export interface PeerResponse {
   readonly id: string;
   readonly type: ServiceType;
   readonly payload: JsonObject;
 }
 
+/** `Peers` of the node API. What is taken for one is in `peersSchema`. */
 export interface Peers {
   readonly current: number;
   readonly max: number;
 }
 
+/** `Position` of the node API. What is taken for one is in `positionSchema`. */
 export interface Position {
   readonly consumption: Consumption;
   readonly ledger: Ledger;
 }
 
+/** `Prices` of the node API. What is taken for one is in `pricesSchema`. */
 export interface Prices {
   readonly channelPricePerGb: bigint;
   readonly channelPricePerHour: bigint;
   readonly leasePricePerHour: bigint;
 }
 
+/** `RealityInfo` of the node API. What is taken for one is in `realityInfoSchema`. */
 export interface RealityInfo {
   readonly fingerprint:
     'chrome' | 'firefox' | 'safari' | 'ios' | 'android' | 'edge' | '360' | 'qq' | 'random' | 'randomized';
@@ -869,27 +957,34 @@ export interface RealityInfo {
   readonly shortId: string;
 }
 
+/** `ReleasedTickets` of the node API. What is taken for one is in `releasedTicketsSchema`. */
 export interface ReleasedTickets {
   readonly tickets: readonly TicketUse[];
 }
 
+/** `ReleaseTicketsRequest` of the node API. What is taken for one is in `releaseTicketsRequestSchema`. */
 export interface ReleaseTicketsRequest {
   readonly tickets: readonly string[];
 }
 
+/** `SendVoucherRequest` of the node API. What is taken for one is in `sendVoucherRequestSchema`. */
 export interface SendVoucherRequest {
   readonly voucher: Voucher;
 }
 
+/** `SendVoucherResponse` of the node API. What is taken for one is in `sendVoucherResponseSchema`. */
 export type SendVoucherResponse = Position;
 
+/** `ServiceMetadata` of the node API. What is taken for one is in `serviceMetadataSchema`. */
 export interface ServiceMetadata {
   readonly type: ServiceType;
   readonly payload: JsonObject;
 }
 
+/** `ServiceType` of the node API. What is taken for one is in `serviceTypeSchema`. */
 export type ServiceType = string;
 
+/** `Session` of the node API. What is taken for one is in `sessionSchema`. */
 export interface Session {
   readonly closeReason?: ClosedReason;
   readonly consumption: Consumption;
@@ -897,6 +992,7 @@ export interface Session {
   readonly status: 'active' | 'closing' | 'closed';
 }
 
+/** `Settlement` of the node API. What is taken for one is in `settlementSchema`. */
 export interface Settlement {
   readonly heartbeatSeconds: bigint;
   readonly minChannelPrepayBytes: bigint;
@@ -906,43 +1002,52 @@ export interface Settlement {
   readonly voucherRatePerSecond?: bigint;
 }
 
+/** `TicketUse` of the node API. What is taken for one is in `ticketUseSchema`. */
 export interface TicketUse {
   readonly consumedBytes: bigint;
   readonly ticket: string;
 }
 
+/** `V2RayMetadata` of the node API. What is taken for one is in `v2RayMetadataSchema`. */
 export interface V2RayMetadata {
   readonly inbounds: readonly InboundInfo[];
 }
 
+/** `V2RayPeerRequest` of the node API. What is taken for one is in `v2RayPeerRequestSchema`. */
 export interface V2RayPeerRequest {
   readonly uuid: string;
 }
 
+/** `V2RayPeerResponse` of the node API. What is taken for one is in `v2RayPeerResponseSchema`. */
 export interface V2RayPeerResponse {
   readonly inbounds: readonly InboundInfo[];
   readonly uuid: string;
 }
 
+/** `Voucher` of the node API. What is taken for one is in `voucherSchema`. */
 export interface Voucher {
   readonly cumulative: bigint;
   readonly signature: ReadonlyUint8Array;
 }
 
+/** `VoucherRequestEvent` of the node API. What is taken for one is in `voucherRequestEventSchema`. */
 export interface VoucherRequestEvent {
   readonly consumption: Consumption;
   readonly ledger: Ledger;
 }
 
+/** `WireGuardMetadata` of the node API. What is taken for one is in `wireGuardMetadataSchema`. */
 export interface WireGuardMetadata {
   readonly port: number;
   readonly publicKey: string;
 }
 
+/** `WireGuardPeerRequest` of the node API. What is taken for one is in `wireGuardPeerRequestSchema`. */
 export interface WireGuardPeerRequest {
   readonly publicKey: string;
 }
 
+/** `WireGuardPeerResponse` of the node API. What is taken for one is in `wireGuardPeerResponseSchema`. */
 export interface WireGuardPeerResponse {
   readonly addresses: readonly string[];
   readonly mtu: number;
@@ -950,14 +1055,17 @@ export interface WireGuardPeerResponse {
   readonly publicKey: string;
 }
 
+/** `XrayMetadata` of the node API. What is taken for one is in `xrayMetadataSchema`. */
 export interface XrayMetadata {
   readonly inbounds: readonly InboundInfo[];
 }
 
+/** `XrayPeerRequest` of the node API. What is taken for one is in `xrayPeerRequestSchema`. */
 export interface XrayPeerRequest {
   readonly uuid: string;
 }
 
+/** `XrayPeerResponse` of the node API. What is taken for one is in `xrayPeerResponseSchema`. */
 export interface XrayPeerResponse {
   readonly inbounds: readonly InboundInfo[];
   readonly uuid: string;

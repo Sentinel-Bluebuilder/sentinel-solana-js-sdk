@@ -91,6 +91,8 @@ A difference without a row is a fault. Each row is also a finding to offer to th
 | D79 | tx.go: an error after the send that is none of the known ones is given as it is | `IndeterminateError` with the signature and the error as its cause | such an error does not say what became of the payment, and it must not read as unsent | T4/unknown-error-after-send |
 | D80 | tx/confirm.go: logs of a failed transaction are always texts | what cannot be read is logged, and the failure is told with the error of the status | the chain has said that it failed; a bad answer after that changes nothing | T4/failed-with-unreadable-logs |
 | D81 | a `time.Duration` can be any length | a time in milliseconds above 2^31 - 1 or with a fraction is refused, and a longer wait between two tries is cut to it | a timer in JS ends too long a time after 1 ms, and `AbortSignal.timeout` of Node takes whole numbers only | T1/check-time, T4/longest-wait-between-tries |
+| D82 | no call gives the time of the chain | `Client.chainTime` gives it, and the checks before a payment use the same reader | two apps wanted it: an end or a closing is decided by the chain, and the clock of a user can be off | T1/chain-time, T5/live-chain-time |
+| D83 | tx.go: a send and a read of the logs end when the context of the caller ends | both end with `confirmTimeoutMs`, also when the transport of an app looks at no signal; the send then counts as unclear and is followed | an own transport that never answers would hold a payment without end | T4/transport-that-never-answers |
 
 ## Stays Tested on purpose
 

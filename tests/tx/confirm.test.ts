@@ -3,6 +3,7 @@ import { createSolanaRpcFromTransport, getAddressDecoder, signature } from '@sol
 import type { Base64EncodedWireTransaction } from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { sleep } from '../../src/core/wait.js';
 import { RpcLostError } from '../../src/door/rpc-error.js';
 import type { DoorTransport } from '../../src/door/door.js';
 import {
@@ -10,7 +11,7 @@ import {
   DVPN_ERROR__UNAUTHORIZED,
   DVPN_PROGRAM_ADDRESS,
 } from '../../src/generated/dvpn/index.js';
-import { confirm, fetchLandedLogs, isExpired, present, signatureStatus, sleep } from '../../src/tx/confirm.js';
+import { confirm, fetchLandedLogs, isExpired, present, signatureStatus } from '../../src/tx/confirm.js';
 import type { SendContext, SignedTransaction } from '../../src/tx/confirm.js';
 import {
   BlockhashExpiredError,

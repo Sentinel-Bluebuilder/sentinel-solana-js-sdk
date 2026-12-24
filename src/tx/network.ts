@@ -1,5 +1,6 @@
 import type { GetGenesisHashApi, Rpc } from '@solana/kit';
 
+import { abortable } from '../core/wait.js';
 import { wrapError } from '../core/wrap-error.js';
 import { checkNetworkName, type NetworkName } from '../version/version.js';
 import { isMethodNotFound } from './rpc-failure.js';
@@ -33,7 +34,7 @@ export async function checkNetwork(rpc: Rpc<GetGenesisHashApi>, network: string,
 
   let genesisHash: string;
   try {
-    genesisHash = await rpc.getGenesisHash().send(signal && { abortSignal: signal });
+    genesisHash = await rpc.getGenesisHash().send(abortable(signal));
   } catch (error) {
     if (isMethodNotFound(error)) return;
     throw wrapError('asking the rpc server for its network', error);

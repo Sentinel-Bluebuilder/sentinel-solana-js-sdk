@@ -1,5 +1,6 @@
 import { parseJsonWithBigInts } from '@solana/rpc-spec-types';
 
+import { HTTP_PAYMENT_REQUIRED, HTTP_TOO_MANY_REQUESTS } from '../core/http-status.js';
 import { UnexpectedStatusError } from './transport.js';
 
 const HTTP_BAD_GATEWAY = 502;
@@ -10,13 +11,12 @@ const HTTP_FORBIDDEN = 403;
 const HTTP_INTERNAL_SERVER_ERROR = 500;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_NOT_FOUND = 404;
-const HTTP_PAYMENT_REQUIRED = 402;
 const HTTP_REQUEST_ENTITY_TOO_LARGE = 413;
-const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_UNAUTHORIZED = 401;
 
 /** Bounds an error code that a client reads but does not know: a newer peer may add codes. */
 export const CODE_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
+/** A longer message is not taken for one of the API. */
 export const MAX_ERROR_MESSAGE_BYTES = 256;
 const MESSAGE_PATTERN = /^[\x20-\x7e]*$/;
 
@@ -98,6 +98,7 @@ export class ApiError extends Error {
 /** The codes that a node or a provider can answer with. */
 export type ApiErrorCode = keyof typeof API_ERRORS;
 
+/** What stands for one code. */
 export interface ApiErrorInfo {
   readonly httpStatus: number;
   readonly message: string;

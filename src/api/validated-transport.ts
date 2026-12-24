@@ -1,6 +1,9 @@
 import type { MessagePartialSigner } from '@solana/kit';
 
 import { applyRequestSignature, signRequest } from '../auth/request.js';
+import { concatBytes } from '../core/bytes.js';
+import { HTTP_TOO_MANY_REQUESTS } from '../core/http-status.js';
+import { sleep } from '../core/wait.js';
 import { inStep } from '../core/wrap-error.js';
 import { checkTime } from '../validate/validate.js';
 import { CODE_PATTERN, MAX_ERROR_MESSAGE_BYTES, parseError } from './error.js';
@@ -20,7 +23,6 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_MULTIPLE_CHOICES = 300;
 const HTTP_NO_CONTENT = 204;
 const HTTP_OK = 200;
-const HTTP_TOO_MANY_REQUESTS = 429;
 const JSON_MEDIA_TYPE = 'application/json';
 /** An error is a code and a short message. Reading JSON is slow, so nobody can make the caller read much more. */
 const MAX_ERROR_BODY_BYTES = 16_384;
@@ -87,6 +89,7 @@ export interface ApiCall {
   readonly query?: Readonly<Record<string, string | undefined>>;
 }
 
+/** What the calls of one server have in common. */
 export interface ApiCallerOptions extends ClientOptions {
   /** `https://host:port` */
   readonly baseUrl: string;
@@ -266,7 +269,7 @@ export class ApiCaller {
       });
       if (delayMs === undefined) throw failure;
 
-      await wait(delayMs, signal);
+      await sleep(delayMs, signal);
       budgetMs -= delayMs;
     }
   }
@@ -314,13 +317,7 @@ export async function readBody(
     chunks.push(chunk);
   }
 
-  const body = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return body;
+  return concatBytes(chunks);
 }
 
 function discard(response: Response): void {
@@ -374,18 +371,6 @@ function requireMediaType(headers: Headers, wanted: string): void {
   if (found !== wanted) {
     throw new InvalidResponseError(`response header Content-Type has unexpected value: ${JSON.stringify(found)}`);
   }
-}
-
-function wait(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const wake = (): void => {
-      clearTimeout(timer);
-      signal.removeEventListener('abort', wake);
-      resolve();
-    };
-    const timer = setTimeout(wake, Math.ceil(ms));
-    signal.addEventListener('abort', wake);
-  });
 }
 
 function whenAborted(signal: AbortSignal): Promise<never> {

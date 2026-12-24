@@ -234,6 +234,28 @@ describe('withLane and withDeadline', () => {
     expect(deadlines).toEqual([5, 5]);
   });
 
+  it('ends at the deadline when the transport does not look at it', async () => {
+    const started = performance.now();
+    const silent = (): Promise<never> => new Promise(() => undefined);
+    const error = await run(failure(withDeadline(silent, started + SECOND)({ payload: 0 })));
+    expect(error).toMatchObject({ name: 'TimeoutError' });
+    expect(performance.now() - started).toBeGreaterThanOrEqual(SECOND);
+    expect(performance.now() - started).toBeLessThan(2 * SECOND);
+  });
+
+  it('gives the answer of the door first: only that says that the call never went out', async () => {
+    const chain = fakeChain((request) => (request === 1 ? busy() : { takesMs: 30 * SECOND }));
+    const reading = call(chain, READ);
+    await vi.advanceTimersByTimeAsync(2 * SECOND);
+    expect(chain.arrivals).toHaveLength(2);
+    // The server rests, and the one call that tries has no answer yet: this send waits for it.
+    const late = withDeadline(chain.transport, performance.now() + SECOND);
+    const error = await run(failure(late({ payload: { method: SEND } })));
+    expect(error).toMatchObject({ name: 'RpcRefusedError', reason: 'cancelled' });
+    expect(chain.arrivals).toHaveLength(2);
+    await run(reading);
+  });
+
   it('takes Infinity for no deadline, and does not end the call at once', async () => {
     const chain = fakeChain(() => ({ takesMs: SECOND }));
     const answer = withDeadline(chain.transport, Infinity)({ payload: { method: READ } });

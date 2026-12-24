@@ -285,8 +285,9 @@ export function render(spec, { client, name: api, title }) {
   const consts = [];
   for (const name of names) {
     const { type, code } = convert(schemas[name], name);
-    if (!KNOWN_TYPES[name]) types.push([name, type.startsWith('{') ? `export interface ${name} ${type}` : `export type ${name} = ${type};`]);
-    consts.push(`export const ${schemaName(name)}: Schema<${KNOWN_TYPES[name]?.type ?? name}> = ${code};`);
+    const doc = `/** \`${name}\` of the ${title} API. What is taken for one is in \`${schemaName(name)}\`. */\n`;
+    if (!KNOWN_TYPES[name]) types.push([name, doc + (type.startsWith('{') ? `export interface ${name} ${type}` : `export type ${name} = ${type};`)]);
+    consts.push(`/** The rules for \`${name}\` on the wire. */\nexport const ${schemaName(name)}: Schema<${KNOWN_TYPES[name]?.type ?? name}> = ${code};`);
   }
   const calls = Object.entries(spec.paths).flatMap(([path, methods]) =>
     Object.entries(methods).map(([method, operation]) => callOf(spec, path, method, operation)));

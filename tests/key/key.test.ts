@@ -43,10 +43,9 @@ describe('T1/go/key/key/TestCreate_RefusesExisting', () => {
     expect((await key.load(path)).address).toBe(signer.address);
 
     const before = await readFile(path, 'utf8');
-    await expect(key.create(path, await newSigner())).rejects.toMatchObject({
-      message: `key file already exists: ${path}`,
-      name: 'KeyExistsError',
-    });
+    const refusal: unknown = await key.create(path, await newSigner()).catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(key.KeyExistsError);
+    expect(refusal).toMatchObject({ message: `key file already exists: ${path}`, name: 'KeyExistsError' });
     expect(await readFile(path, 'utf8')).toBe(before);
   });
 

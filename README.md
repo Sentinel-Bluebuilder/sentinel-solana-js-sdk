@@ -38,21 +38,36 @@ const checked = await user.checkChannel({ escrow, node, signer, terms }); // all
 const receipt = await sender.send(signer, [await user.openChannel(checked)]);
 ```
 
+A channel by vouchers has no highest price: only its escrow limits what is paid, and `checkChannel` does not look at the
+price per GB. Compare the price in the signed metadata of the node with what you want to pay before you open one. For a
+stream, `maxRatePerHour` is that limit.
+
 [`examples/open-session.ts`](examples/open-session.ts) is the whole way from finding a node to a session,
 [`examples/sell-a-plan.ts`](examples/sell-a-plan.ts) opens a provider and sells a plan,
 [`examples/ask-another-server.ts`](examples/ask-another-server.ts) asks a second server about an unclear payment,
-[`examples/find-channel.ts`](examples/find-channel.ts) finds a paid channel whose address was lost, and
-[`docs/api.md`](docs/api.md) has every function and type.
+[`examples/find-channel.ts`](examples/find-channel.ts) finds a paid channel whose address was lost,
+[`examples/approve.ts`](examples/approve.ts) lets somebody else pay with the tokens of an owner, up to a limit, and takes
+that back, and [`docs/api.md`](docs/api.md) has every function and type.
 
 ## When a payment fails
 
-Every error of a `Sender` says what happened to the money:
+The class of the error says what happened to the money. `CheckError` comes from the checks, the next five from
+`Sender.send`:
 
-| Error                | Was it paid?             | What to do                                                                              |
-| -------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
-| `UnsentError`        | no, nothing was sent     | send again                                                                              |
-| `FailedOnChainError` | no, only the network fee | read `ProgramError` in its causes                                                       |
-| `IndeterminateError` | **not known**            | ask `sender.settle(...)` with what `beforeSend` recorded; do not send again before that |
+| Error                   | The money               | What to do                                                                  |
+| ----------------------- | ----------------------- | --------------------------------------------------------------------------- |
+| `CheckError`            | nothing paid            | `reason` says why; for `channelExists`, use one of its `channels`           |
+| `UnsentError`           | nothing paid            | read its cause, then send again                                             |
+| `BlockhashExpiredError` | nothing paid            | send again: the old one can never land any more                             |
+| `RetryFailedError`      | nothing paid            | read its cause, then send again                                             |
+| `FailedOnChainError`    | only the network fee    | read `ProgramError` in its causes                                           |
+| `IndeterminateError`    | **unclear: look first** | ask `sender.settle(...)` with what `beforeSend` recorded; do not send again |
+
+When `settle` itself fails, or says `unknown`, the payment stays unclear: ask again later.
+
+When something fails after a channel was opened, for example the call to the node, **the escrow is locked and comes back**,
+except for what the node may redeem. Use the channel with this node again, or get the rest back: `startCloseChannel`, and
+after the waiting time of the program `closeChannel` and `withdrawBalance`.
 
 A paymaster gets the transaction after the user has signed it. If it fails from then on, the error is an
 `IndeterminateError` too, also without a `signature`: look at the account that the payment changes. Kora has to be

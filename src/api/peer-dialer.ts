@@ -1,6 +1,7 @@
 import { lookup as systemLookup } from 'node:dns/promises';
 import { connect, type Socket } from 'node:net';
 
+import { messageOf } from '../core/wrap-error.js';
 import { checkNames } from '../validate/validate.js';
 import { parseAddr, validatePublicAddr } from './public-addr.js';
 
@@ -53,7 +54,7 @@ export function newPeerDialer(options: PeerDialerOptions = {}): Dial {
         errors.push(error);
       }
     }
-    throw new AggregateError(errors, errors.map((error) => (error as Error).message).join('\n'));
+    throw new AggregateError(errors, errors.map(messageOf).join('\n'));
   };
 }
 
@@ -97,7 +98,7 @@ async function resolve(
   try {
     found = parseAddr(host) ? [host] : await lookup(host);
   } catch (error) {
-    throw new Error(`resolving ${JSON.stringify(host)}: ${(error as Error).message}`, { cause: error });
+    throw new Error(`resolving ${JSON.stringify(host)}: ${messageOf(error)}`, { cause: error });
   }
   if (found.length === 0) throw new MissingPeerAddrsError(host);
 

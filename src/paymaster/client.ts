@@ -26,6 +26,7 @@ export class KoraError extends Error {
   }
 }
 
+/** How to reach the server of a paymaster. */
 export interface ClientOptions {
   /** Sent as `X-Api-Key`. */
   readonly apiKey?: string | undefined;
@@ -99,6 +100,7 @@ export class Client {
     }));
   }
 
+  /** Asks who signs as the fee payer, and where the fee token goes. */
   async payerSigner(signal?: AbortSignal): Promise<PayerSigner> {
     return this.#call({ method: 'getPayerSigner', params: () => ({}), signal }, (result) => ({
       paymentAddress: readAddress(result, 'payment_address'),
@@ -106,6 +108,7 @@ export class Client {
     }));
   }
 
+  /** Asks how the server sets its price. */
   async price(signal?: AbortSignal): Promise<Price> {
     return this.#call({ method: 'getConfig', params: () => ({}), signal }, (result) => {
       const type = objectOf(objectOf(result['validation_config'])['price'])['type'];

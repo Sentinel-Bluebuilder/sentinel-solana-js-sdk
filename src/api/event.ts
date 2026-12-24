@@ -1,3 +1,4 @@
+import { concatBytes } from '../core/bytes.js';
 import { chunksOf, ResponseTooLargeError } from './validated-transport.js';
 
 const CARRIAGE_RETURN = 0x0d;
@@ -75,7 +76,7 @@ export async function* decodeEvents(stream: ReadableStream<Uint8Array>): AsyncGe
   let rest = new Uint8Array();
 
   for await (const chunk of chunksOf(stream, 'reading event stream')) {
-    let bytes = append(rest, chunk);
+    let bytes = concatBytes([rest, chunk]);
     for (let end = bytes.indexOf(LINE_FEED) + 1; end > 0; end = bytes.indexOf(LINE_FEED) + 1) {
       checkLine(end);
       const event = frame.add(bytes.subarray(0, end));
@@ -86,13 +87,6 @@ export async function* decodeEvents(stream: ReadableStream<Uint8Array>): AsyncGe
     rest = bytes;
   }
   if (!frame.isEmpty || rest.length > 0) throw new UnexpectedEndError();
-}
-
-function append(first: Uint8Array, second: Uint8Array): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(first.length + second.length);
-  out.set(first);
-  out.set(second, first.length);
-  return out;
 }
 
 function checkLine(size: number): void {

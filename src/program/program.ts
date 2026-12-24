@@ -38,6 +38,7 @@ export const PERMS_PROVIDER =
   dvpn.PERM_START_CLOSE_LEASE |
   dvpn.PERM_CLOSE_LEASE;
 
+/** An hour as the program counts it. */
 export const SECONDS_PER_HOUR = 3600n;
 
 /** The text is no country code. */

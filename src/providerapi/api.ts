@@ -8,12 +8,14 @@ import type { Schema } from '../api/schema.js';
 import type { ApiCaller, CallOptions } from '../api/validated-transport.js';
 import type { SignedMessage } from '../auth/auth.js';
 
+/** The rules for `PublicKey` on the wire. */
 export const publicKeySchema: Schema<Address> = {
   type: 'string',
   as: 'address',
   pattern: /^[1-9A-HJ-NP-Za-km-z]{32,44}$/,
 };
 
+/** The rules for `SignedMessage` on the wire. */
 export const signedMessageSchema: Schema<SignedMessage> = {
   type: 'object',
   isClosed: true,
@@ -25,6 +27,7 @@ export const signedMessageSchema: Schema<SignedMessage> = {
   },
 };
 
+/** The rules for `Health` on the wire. */
 export const healthSchema: Schema<Health> = {
   type: 'object',
   isClosed: true,
@@ -35,6 +38,7 @@ export const healthSchema: Schema<Health> = {
   },
 };
 
+/** The rules for `APIInfo` on the wire. */
 export const apiInfoSchema: Schema<APIInfo> = {
   type: 'object',
   isClosed: true,
@@ -50,6 +54,7 @@ export const apiInfoSchema: Schema<APIInfo> = {
   },
 };
 
+/** The rules for `Metadata` on the wire. */
 export const metadataSchema: Schema<Metadata> = {
   type: 'object',
   isClosed: true,
@@ -81,6 +86,7 @@ export const metadataSchema: Schema<Metadata> = {
   },
 };
 
+/** The rules for `RosterNode` on the wire. */
 export const rosterNodeSchema: Schema<RosterNode> = {
   type: 'object',
   isClosed: true,
@@ -93,6 +99,7 @@ export const rosterNodeSchema: Schema<RosterNode> = {
   },
 };
 
+/** The rules for `Nodes` on the wire. */
 export const nodesSchema: Schema<Nodes> = {
   type: 'object',
   isClosed: true,
@@ -100,6 +107,7 @@ export const nodesSchema: Schema<Nodes> = {
   properties: { nodes: { type: 'array', items: rosterNodeSchema, maxItems: 4096 } },
 };
 
+/** The rules for `IssueTicketRequest` on the wire. */
 export const issueTicketRequestSchema: Schema<IssueTicketRequest> = {
   type: 'object',
   isClosed: true,
@@ -107,6 +115,7 @@ export const issueTicketRequestSchema: Schema<IssueTicketRequest> = {
   properties: { ticket_request: { type: 'string', maxLength: 512, pattern: /^[A-Za-z0-9+/]+={0,2}$/ } },
 };
 
+/** The rules for `IssueTicketResponse` on the wire. */
 export const issueTicketResponseSchema: Schema<IssueTicketResponse> = {
   type: 'object',
   isClosed: true,
@@ -118,26 +127,31 @@ export const issueTicketResponseSchema: Schema<IssueTicketResponse> = {
   },
 };
 
+/** `APIInfo` of the provider API. What is taken for one is in `apiInfoSchema`. */
 export interface APIInfo {
   readonly urls: readonly string[];
   readonly tlsSha256: string;
 }
 
+/** `Health` of the provider API. What is taken for one is in `healthSchema`. */
 export interface Health {
   readonly status: 'ok';
   readonly version: string;
 }
 
+/** `IssueTicketRequest` of the provider API. What is taken for one is in `issueTicketRequestSchema`. */
 export interface IssueTicketRequest {
   readonly ticketRequest: string;
 }
 
+/** `IssueTicketResponse` of the provider API. What is taken for one is in `issueTicketResponseSchema`. */
 export interface IssueTicketResponse {
   readonly ticket: string;
   readonly expiresAt: bigint;
   readonly dataCapBytes: bigint;
 }
 
+/** `Metadata` of the provider API. What is taken for one is in `metadataSchema`. */
 export interface Metadata {
   readonly version: number;
   readonly programId: Address;
@@ -152,10 +166,12 @@ export interface Metadata {
   readonly sdkVersion: string;
 }
 
+/** `Nodes` of the provider API. What is taken for one is in `nodesSchema`. */
 export interface Nodes {
   readonly nodes: readonly RosterNode[];
 }
 
+/** `RosterNode` of the provider API. What is taken for one is in `rosterNodeSchema`. */
 export interface RosterNode {
   readonly node: Address;
   readonly live: boolean;

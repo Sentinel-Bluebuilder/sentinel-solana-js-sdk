@@ -9,13 +9,15 @@ import type {
 } from '@solana/kit';
 
 import { guardLog, type Log } from '../core/guard-log.js';
+import { abortable, sleep } from '../core/wait.js';
 import { findCause, messageOf, wrapError } from '../core/wrap-error.js';
 import type { DoorTransport } from '../door/door.js';
 import { DISTRIBUTOR_PROGRAM_ADDRESS } from '../generated/distributor/index.js';
 import { withLane } from '../lane/lane.js';
+import { DEFAULT_MAX_TRANSACTION_BYTES } from '../program/batch.js';
 import { checkAddress, checkNames, checkTime, InvalidConfigError, MAX_TIMER_MS } from '../validate/validate.js';
 import { validateNetwork, type Network } from '../version/version.js';
-import { abortable, confirm, fetchLandedLogs, present, sleep } from './confirm.js';
+import { confirm, fetchLandedLogs, limitedRpc, present } from './confirm.js';
 import type { SendContext } from './confirm.js';
 import {
   BlockhashExpiredError,
@@ -79,7 +81,7 @@ export const DEFAULT_TX_CONFIG: TxConfig = {
   confirmTimeoutMs: 60_000,
   loadedDataLimitBytes: 8_388_608,
   maxPriorityFeeLamports: 100_000n,
-  maxTransactionBytes: 1_232,
+  maxTransactionBytes: DEFAULT_MAX_TRANSACTION_BYTES,
   priorityFeeLamports: 0n,
   priorityFeeMode: 'auto',
   retries: 3,
@@ -367,7 +369,7 @@ async function record(beforeSend: SendOptions['beforeSend'], sent: InFlight): Pr
 
 async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promise<Result> {
   const { context, paymaster } = job;
-  const { config, label, log, rpc, signal } = context;
+  const { config, label, log, signal } = context;
 
   let prepared: PreparedTransaction;
   try {
@@ -390,7 +392,7 @@ async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promis
 
   const options = { encoding: 'base64', preflightCommitment: config.commitment, skipPreflight: true } as const;
   try {
-    await rpc.sendTransaction(raw, options).send(abortable(signal));
+    await limitedRpc(context).sendTransaction(raw, options).send(abortable(signal));
   } catch (error) {
     // Refused: nothing was forwarded, so the transaction cannot land, unless a paymaster has it too.
     if (isRefused(error) && paymaster === undefined) {

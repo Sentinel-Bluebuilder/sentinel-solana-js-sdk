@@ -4,6 +4,7 @@ import type { TxError } from '../core/tx-error.js';
 import { getDistributorErrorMessage } from '../generated/distributor/index.js';
 import { getDvpnErrorMessage } from '../generated/dvpn/index.js';
 
+// The generated functions take only the codes that they know, and give undefined for any other number all the same.
 const distributorMessage = getDistributorErrorMessage as Lookup;
 const dvpnMessage = getDvpnErrorMessage as Lookup;
 
@@ -23,12 +24,13 @@ export class ProgramError extends Error {
   }
 }
 
-type Lookup = (code: number) => string | undefined;
-
+/** The addresses of the two Sentinel programs. */
 export interface ProgramIds {
   readonly distributor: Address;
   readonly dvpn: Address;
 }
+
+type Lookup = (code: number) => string | undefined;
 
 /** Names an error of a Sentinel program; every other error stays as it is. */
 export function programError(decoded: TxError, ids: ProgramIds): Error {

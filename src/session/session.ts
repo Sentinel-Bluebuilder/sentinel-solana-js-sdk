@@ -6,6 +6,7 @@ const PERCENT = 100n;
 /** The smallest price of a prepaid block, in base units. */
 const MIN_PREPAY_PRICE = 2n;
 
+/** A gigabyte as the program counts it, not 2^30. */
 export const BYTES_PER_GB = 1_000_000_000n;
 
 /** The names of the two bases, as they are on the wire. */

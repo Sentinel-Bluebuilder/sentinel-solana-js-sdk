@@ -21,7 +21,9 @@ const SMALL_ORDER: ReadonlySet<string> = new Set([
   'eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f',
 ]);
 const POINT_BYTES = 32;
-const SIGNATURE_BYTES = 64;
+
+/** The length of a signature. */
+export const SIGNATURE_BYTES = 64;
 
 /** The signer answered, but without a signature of its own. */
 export class SignatureMissingError extends Error {

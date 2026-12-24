@@ -1,7 +1,9 @@
 const FEE_THRESHOLD_MICRO_LAMPORTS = 1_000n;
 const FEE_WINDOW_SLOTS = 20;
 const HALF = 2;
-const MICRO_LAMPORTS_PER_LAMPORT = 1_000_000n;
+
+/** The price of a compute unit is given in millionths of a lamport. */
+export const MICRO_LAMPORTS_PER_LAMPORT = 1_000_000n;
 
 /** One entry of getRecentPrioritizationFees. */
 export interface PriorityFeeSample {

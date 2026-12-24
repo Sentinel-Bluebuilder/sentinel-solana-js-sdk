@@ -60,6 +60,7 @@ export interface FeeTransfer {
   quote(transaction: Transaction, signal?: AbortSignal): Promise<FeeQuote>;
 }
 
+/** What a paymaster asks for one transaction. */
 export interface FeeQuote {
   readonly fee: TokenFee;
   readonly instructions: readonly Instruction[];
@@ -76,6 +77,7 @@ export interface Paymaster {
   sign(transaction: Transaction, signal?: AbortSignal): Promise<Transaction>;
 }
 
+/** What a paymaster takes, and in which token. */
 export interface TokenFee {
   readonly baseUnits: bigint;
   readonly feeToken: Address;

@@ -12,6 +12,7 @@ import type {
 
 import type { Log } from '../core/guard-log.js';
 import { decodeTxError } from '../core/tx-error.js';
+import { abortable, sleep } from '../core/wait.js';
 import { messageOf } from '../core/wrap-error.js';
 import { withDeadline } from '../door/door.js';
 import type { DoorTransport } from '../door/door.js';
@@ -38,6 +39,7 @@ export interface SendContext {
   readonly transport: DoorTransport;
 }
 
+/** What is needed to follow a transaction and to send it again. */
 export interface SignedTransaction {
   readonly lastValidBlockHeight: bigint;
   /** The program of each instruction. */
@@ -70,11 +72,6 @@ interface Wait {
   readonly signed: SignedTransaction;
 }
 
-/** Kit wants the signal left out, not undefined. */
-export function abortable(signal: AbortSignal | undefined): { readonly abortSignal?: AbortSignal } {
-  return signal === undefined ? {} : { abortSignal: signal };
-}
-
 /**
  * Follows a sent transaction and gives the slot it landed in. While it waits, the same signed bytes are sent again:
  * they can land once only, and the first copy may never have arrived.
@@ -104,8 +101,9 @@ export async function fetchLandedLogs(
 ): Promise<readonly string[] | undefined> {
   // All of it is inside: the transaction has landed, and nothing here may take the receipt away.
   return quietly(context, 'reading the logs', async () => {
+    const limited = { ...context, rpc: limitedRpc(context) };
     for (let attempt = 1; ; attempt += 1) {
-      const answer = await fetchTransaction(context, signature);
+      const answer = await fetchTransaction(limited, signature);
       if (answer !== null) return answer.meta?.logMessages ?? undefined;
       if (attempt === LANDED_LOG_ATTEMPTS || context.signal?.aborted === true) return undefined;
       await sleep(LANDED_LOG_INTERVAL_MS, context.signal);
@@ -121,6 +119,11 @@ export function isExpired(height: Height, lastValidBlockHeight: bigint, status: 
   return (
     height.blockHeight > lastValidBlockHeight && status.state === 'unknown' && status.contextSlot >= height.absoluteSlot
   );
+}
+
+/** The server for a step after the send, which ends with `confirmTimeoutMs` even when the transport never answers. */
+export function limitedRpc({ config, transport }: Pick<SendContext, 'config' | 'transport'>): Rpc<SolanaRpcApi> {
+  return createSolanaRpcFromTransport(withDeadline(transport, performance.now() + config.confirmTimeoutMs));
 }
 
 /** Refuses an answer without content; Kit's types do not say that a server may send null. */
@@ -155,20 +158,6 @@ export async function signatureStatus(
     : { chainError, contextSlot, slot, state: 'failed' };
 }
 
-/** Waits; an abort ends the wait early and is no error. */
-export async function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  if (signal?.aborted === true) return;
-  await new Promise<void>((resolve) => {
-    const done = (): void => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', done);
-      resolve();
-    };
-    const timer = setTimeout(done, ms);
-    signal?.addEventListener('abort', done);
-  });
-}
-
 /** Names the reason of a failure on the chain. When nothing can be read, it is what the chain said, as it came. */
 async function fetchProgramError(
   context: SendContext,
@@ -176,7 +165,7 @@ async function fetchProgramError(
   chainError: unknown,
 ): Promise<unknown> {
   const answer = await quietly(context, 'reading the failed transaction', () =>
-    fetchTransaction(context, signed.signature),
+    fetchTransaction({ ...context, rpc: limitedRpc(context) }, signed.signature),
   );
   const meta = answer?.meta;
   const read = (error: unknown, logs: readonly string[]): Promise<Error | undefined> =>
@@ -203,7 +192,7 @@ async function follow(context: SendContext, signed: SignedTransaction): Promise<
   if (context.signal?.aborted === true) return { state: 'unclear' };
 
   const { confirmTimeoutMs } = context.config;
-  const rpc = createSolanaRpcFromTransport(withDeadline(context.transport, performance.now() + confirmTimeoutMs));
+  const rpc = limitedRpc(context);
   const stop = new AbortController();
   const { signal } = stop;
   try {

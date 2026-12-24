@@ -2,6 +2,7 @@ import { getBase64Decoder, getBase64Encoder, isAddress } from '@solana/kit';
 import type { ReadonlyUint8Array } from '@solana/kit';
 import { parseJsonWithBigInts, stringifyJsonWithBigInts } from '@solana/rpc-spec-types';
 
+import { BASE64 } from '../core/bytes.js';
 import { messageOf } from '../core/wrap-error.js';
 import { rawMember, repeatedName } from './repeated.js';
 
@@ -169,10 +170,7 @@ function decodeArray({ items, maxItems = Infinity, minItems = 0 }: ArrayRule, va
 }
 
 function decodeBase64(text: string, place: Place): unknown {
-  // Only the usual form is taken: with its padding, and without anything in between.
-  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(text)) {
-    return fail(place, 'value is no Base64');
-  }
+  if (!BASE64.test(text)) return fail(place, 'value is no Base64');
   return new Uint8Array(getBase64Encoder().encode(text));
 }
 

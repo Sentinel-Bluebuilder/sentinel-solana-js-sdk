@@ -15,7 +15,7 @@ an unread grant counts as a refusal|src/auth/auth.ts|s/throw new GrantUnreadErro
 a byte order mark is skipped|src/auth/auth.ts|s/ignoreBOM: true/ignoreBOM: false/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 JSON errors are not typed|src/auth/auth.ts|s/throw new PayloadDecodeError\(\{ cause: error \}\)/throw error/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 integers are rounded|src/auth/auth.ts|s/parseJsonWithBigInts\(text\)/JSON.parse(text)/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
-the domain is not signed|src/auth/auth.ts|s/out.set\(first\);//|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+the domain is not signed|src/auth/auth.ts|s/concatBytes\(\[purpose, /concatBytes([/g|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 the payload is not covered|src/auth/auth.ts|s/await sha256\(message.payload\)/new Uint8Array(32)/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 the metadata signature is not checked|src/auth/auth.ts|s/await inStep\('verifying metadata signature'[^;]*;//|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 version not compared|src/auth/auth.ts|s/if \(got.version !== expected.version\)/if (false)/|tests/auth/auth.test.ts tests/generated/vectors.test.ts

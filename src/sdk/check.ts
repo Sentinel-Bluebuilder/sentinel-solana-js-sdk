@@ -1,17 +1,10 @@
-import {
-  getAddressDecoder,
-  getAddressEncoder,
-  getI64Decoder,
-  getU32Decoder,
-  getU64Decoder,
-  isOffCurveAddress,
-} from '@solana/kit';
+import { getAddressDecoder, getAddressEncoder, getU32Decoder, getU64Decoder, isOffCurveAddress } from '@solana/kit';
 import type { Address, ReadonlyUint8Array, TransactionSigner } from '@solana/kit';
 
 import { isSmallOrder } from '../auth/ed25519.js';
 import type { AccountInfo, FetchOptions, Keyed } from '../core/fetch.js';
 import * as dvpn from '../generated/dvpn/index.js';
-import { MintMismatchError, type Client, type FindGrantQuery } from '../program/client.js';
+import { CLOCK, clockTime, MintMismatchError, type Client, type FindGrantQuery } from '../program/client.js';
 import { live } from '../program/program.js';
 
 const CHANNEL_ID_BYTES = 32;
@@ -19,9 +12,6 @@ const CHANNEL_ID_BYTES = 32;
 const MAX_CLOCK_SKEW_SECONDS = 50;
 const MS_PER_SECOND = 1000;
 
-// eslint-disable-next-line sentinel/no-address -- the same on every network
-const CLOCK = 'SysvarC1ock11111111111111111111111111111111' as Address;
-const CLOCK_TIME_OFFSET = 32;
 // eslint-disable-next-line sentinel/no-address -- the same on every network
 const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' as Address;
 
@@ -83,6 +73,9 @@ export type CheckReason =
 /**
  * How a channel is paid: by vouchers of a key, or by time at the price of the node. A stream costs until its channel is
  * closed or empty, used or not, so close it right after use.
+ *
+ * A channel by vouchers has no highest price: only its escrow limits what is paid, and no check looks at the price per
+ * GB. So compare the price in the signed metadata of the node with what you want to pay before you open one.
  */
 export type ChannelTerms =
   | { readonly kind: 'stream'; /** The most to pay, in base units. */ readonly maxRatePerHour: bigint }
@@ -262,7 +255,7 @@ export async function checkSubscription(client: Client, query: SubscriptionQuery
 export async function checkSubscriptionEnded(client: Client, address: Address, options: FetchOptions): Promise<void> {
   const [clock, info] = await readAll(client, [CLOCK, address], options);
   const subscription = client.subscriptions.decode(info);
-  if (hasEnded(subscription, chainTime(clock))) return;
+  if (hasEnded(subscription, clockTime(clock))) return;
   throw new CheckError(
     'subscriptionRunning',
     `the subscription runs until ${endOf(subscription)}, and closing it gives nothing of the price back`,
@@ -278,14 +271,9 @@ function alreadyThere(subscription: Keyed<dvpn.Subscription>, now: bigint): Chec
   return new CheckError('subscriptionExists', message, { subscription });
 }
 
-function chainTime({ data }: AccountInfo): bigint {
-  if (data === undefined) throw new Error('the server has no clock account');
-  return getI64Decoder().decode(data, CLOCK_TIME_OFFSET);
-}
-
 /** Gives the time of the chain, after a look at how far the local clock is off. */
 function checkClock(info: AccountInfo): bigint {
-  const now = chainTime(info);
+  const now = clockTime(info);
   const skew = Math.abs(Math.floor(Date.now() / MS_PER_SECOND) - Number(now));
   if (skew > MAX_CLOCK_SKEW_SECONDS) {
     throw new CheckError('clockWrong', `the local clock is ${String(skew)} s off the chain`);

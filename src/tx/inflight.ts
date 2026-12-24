@@ -1,7 +1,8 @@
 import type { Base64EncodedWireTransaction, Signature } from '@solana/kit';
 
-import { wrapError } from '../core/wrap-error.js';
-import { abortable, isExpired, present, signatureStatus } from './confirm.js';
+import { abortable } from '../core/wait.js';
+import { inStep } from '../core/wrap-error.js';
+import { isExpired, present, signatureStatus } from './confirm.js';
 import type { SendContext } from './confirm.js';
 
 /**
@@ -40,10 +41,10 @@ export async function settle(context: SendContext, sent: InFlight): Promise<Outc
   const { lastValidBlockHeight, raw, signature } = sent;
 
   // The height is read first: the status must come from a server at least as far as this.
-  const height = await doing(`reading the block height for ${signature}`, async () =>
+  const height = await inStep(`reading the block height for ${signature}`, async () =>
     present(await rpc.getEpochInfo({ commitment }).send(abortable(signal))),
   );
-  const status = await doing(`reading the status of ${signature}`, () =>
+  const status = await inStep(`reading the status of ${signature}`, () =>
     signatureStatus(rpc, signature, { commitment, searchHistory: true, signal }),
   );
 
@@ -54,14 +55,6 @@ export async function settle(context: SendContext, sent: InFlight): Promise<Outc
   }
 
   const options = { encoding: 'base64', preflightCommitment: commitment, skipPreflight: true } as const;
-  await doing(`sending ${signature} again`, () => rpc.sendTransaction(raw, options).send(abortable(signal)));
+  await inStep(`sending ${signature} again`, () => rpc.sendTransaction(raw, options).send(abortable(signal)));
   return { state: 'unknown' };
-}
-
-async function doing<T>(what: string, call: () => Promise<T>): Promise<T> {
-  try {
-    return await call();
-  } catch (error) {
-    throw wrapError(what, error);
-  }
 }
