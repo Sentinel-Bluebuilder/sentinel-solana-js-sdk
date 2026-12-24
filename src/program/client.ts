@@ -16,7 +16,7 @@ import { ASSOCIATED_TOKEN_PROGRAM, findAssociatedTokenAddress } from '../core/pd
 import { wrapError } from '../core/wrap-error.js';
 import { channelNodeFilter, channelOwnerFilter } from '../generated/dvpn/filters/index.js';
 import * as dvpn from '../generated/dvpn/index.js';
-import { checkNetworkName, type Network } from '../version/version.js';
+import { validateNetwork, type Network } from '../version/version.js';
 import { checkNames } from '../validate/validate.js';
 
 const NAMES: Readonly<Record<keyof ClientOptions, true>> = { commitment: true, network: true, rpc: true };
@@ -96,7 +96,7 @@ export class Client implements GrantSource {
   constructor(options: ClientOptions) {
     checkNames(options, NAMES);
     const { commitment, network, rpc } = options;
-    checkNetworkName(network.name);
+    validateNetwork(network);
     this.network = network;
     this.#rpc = rpc;
     const source = { commitment, programId: network.programId, rpc };

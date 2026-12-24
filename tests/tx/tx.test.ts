@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { TxError } from '../../src/core/tx-error.js';
 import { findCause } from '../../src/core/wrap-error.js';
+import { RpcError } from '../../src/door/rpc-error.js';
+import { defaultRpcConfig, newClient } from '../../src/door/rpc.js';
 import { DISTRIBUTOR_ERROR__UNAUTHORIZED, DISTRIBUTOR_PROGRAM_ADDRESS } from '../../src/generated/distributor/index.js';
 import {
   DVPN_ERROR__OPERATION_PAUSED,
@@ -25,6 +27,7 @@ import { DEFAULT_TX_CONFIG, validateTxConfig } from '../../src/tx/tx.js';
 import type { SenderOptions, SendOptions, TxConfig } from '../../src/tx/tx.js';
 import { InvalidConfigError } from '../../src/validate/validate.js';
 import { blockhashOf, programsOf } from '../support/fake-rpc.js';
+import type { FakeRpc } from '../support/fake-rpc.js';
 import { failure, instruction, newBlockhashEachTry, setUp, SYSTEM, transfer } from '../support/sender.js';
 
 // eslint-disable-next-line sentinel/no-address -- names the network
@@ -57,6 +60,17 @@ describe('DEFAULT_TX_CONFIG', () => {
 });
 
 describe('the first send', () => {
+  it('simulates once for each try, and no send asks the server for its own check (T4/one-simulation)', async () => {
+    const { fake, newSender, signer } = await setUp();
+    newBlockhashEachTry(fake);
+    fake.blockHeight = 300;
+    fake.unconfirmed = true;
+    await failure(newSender({ retries: 1 }).send(signer, [transfer(signer.address, signer.address)]));
+    expect(fake.signatures).toHaveLength(2);
+    expect(fake.calls('simulateTransaction')).toBe(2);
+    for (const options of fake.sendOptions) expect(options).toMatchObject({ skipPreflight: true });
+  });
+
   it('asks the server for no second check, because the sender has simulated already', async () => {
     const { fake, newSender, signer } = await setUp();
     await newSender().send(signer, [transfer(signer.address, signer.address)]);
@@ -255,6 +269,45 @@ describe('program errors', () => {
     expect(error.message).toBe('simulation failed: system error: AccountAlreadyInUse (0): account already in use');
   });
 
+  it('does not take a simulated error of the distributor for ours (T1/go/tx/tx/TestSend_DoesNotAttributeSimulatedOtherProgramErrorToDVPN)', async () => {
+    const { fake, newSender, signer } = await setUp();
+    fake.simulate = () => ({
+      err: custom(6000),
+      logs: dvpnFailed.map((line) => line.replace(DVPN_PROGRAM_ADDRESS, DISTRIBUTOR_PROGRAM_ADDRESS)),
+    });
+    const error = await failure(newSender().send(signer, [instruction(DISTRIBUTOR_PROGRAM_ADDRESS)]));
+    // As in Go, an error that the logs of the distributor name is a TxError.
+    expect(findCause(error, ProgramError)).toBeUndefined();
+    expect(findCause(error, TxError)).toMatchObject({
+      code: DISTRIBUTOR_ERROR__UNAUTHORIZED,
+      program: DISTRIBUTOR_PROGRAM_ADDRESS,
+    });
+  });
+
+  it('gives the name that the landed logs say (T1/go/tx/tx/TestSend_ReturnsLandedProgramError)', async () => {
+    const { fake, newSender, signer } = await setUp();
+    fake.landedErr = custom(2006);
+    fake.logs = [
+      'Program log: AnchorError caused by account: node. Error Code: ConstraintSeeds. Error Number: 2006. ' +
+        'Error Message: A seeds constraint was violated.',
+    ];
+    const error = await failure(newSender().send(signer, [transfer(signer.address, signer.address)]));
+    expect(error).toBeInstanceOf(FailedOnChainError);
+    expect(findCause(error, TxError)).toMatchObject({ code: 2006, errorName: 'ConstraintSeeds' });
+  });
+
+  it('keeps an error of the server with its code and its words (T1/go/tx/tx/TestClassify_FormatsRPCErrorAndPreservesCause)', async () => {
+    const { fake, newSender, signer } = await setUp();
+    fake.fault = (method) =>
+      method === 'simulateTransaction' ? { code: -32603, message: 'internal error' } : undefined;
+    const client = newClient(defaultRpcConfig('localnet', { url: fake.url, wsUrl: fake.url.replace('http', 'ws') }));
+    const error = await failure(
+      newSender({ retries: 0 }, { client }).send(signer, [transfer(signer.address, signer.address)]),
+    );
+    expect(error.message).toBe('simulating: internal error');
+    expect(findCause(error, RpcError)).toMatchObject({ code: -32603 });
+  });
+
   it('does not take the error of another program for ours (T1/go/tx/tx/TestSend_DoesNotAttributeUnrelatedProgramErrorToDVPN)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.landedErr = custom(6000);
@@ -294,7 +347,7 @@ describe('program errors', () => {
     ['its details are left out', { transactionMetaMissing: true }],
     ['the server does not know it', { transactionMissing: true }],
   ])(
-    'names a landed error without logs: %s (T1/go/tx/tx/TestSend_ReturnsStatusErrorWhenTransactionMetadataIsIncomplete)',
+    'names a landed error without logs: %s (T1/go/tx/tx/TestSend_ReturnsStatusErrorWhenTransactionMetadataIsIncomplete, T1/go/tx/tx/TestSend_LandedCustomWithoutLogsUsesGeneratedErrors)',
     async (_, change) => {
       for (const [program, code] of [
         [DVPN_PROGRAM_ADDRESS, DVPN_ERROR__UNAUTHORIZED],
@@ -309,14 +362,31 @@ describe('program errors', () => {
     },
   );
 
-  it('knows the program under its own address', async () => {
-    const { fake, newSender, signer } = await setUp();
-    const programId = address(blockhashOf(7));
-    const network = { mint: SYSTEM, name: 'localnet', programId } as const;
-    fake.landedErr = custom(6000);
-    const error = await failure(newSender({}, { network }).send(signer, [instruction(programId)]));
-    expect(findCause(error, ProgramError)?.program).toBe('dvpn');
-  });
+  it.each<[string, (fake: FakeRpc, programId: string) => void]>([
+    [
+      'landed',
+      (fake) => {
+        fake.landedErr = custom(6000);
+      },
+    ],
+    [
+      'simulated',
+      (fake, programId) => {
+        const logs = dvpnFailed.map((line) => line.replace(DVPN_PROGRAM_ADDRESS, programId));
+        fake.simulate = () => ({ err: custom(6000), logs });
+      },
+    ],
+  ])(
+    'knows the program under its own address: %s (T1/go/tx/tx/TestSender_Send_DecodesConfiguredProgramErrors)',
+    async (_, fail) => {
+      const { fake, newSender, signer } = await setUp();
+      const programId = address(blockhashOf(7));
+      const network = { mint: SYSTEM, name: 'localnet', programId } as const;
+      fail(fake, programId);
+      const error = await failure(newSender({}, { network }).send(signer, [instruction(programId)]));
+      expect(findCause(error, ProgramError)).toMatchObject({ code: DVPN_ERROR__UNAUTHORIZED, program: 'dvpn' });
+    },
+  );
 });
 
 describe.concurrent(
@@ -464,7 +534,7 @@ describe('the network check', () => {
   });
 });
 
-describe('subscriptions', () => {
+describe('subscriptions (T4/silent-websocket)', () => {
   const subscriptions = (notices: readonly unknown[]): RpcSubscriptions<SignatureNotificationsApi> => {
     const subscribe = async function* (): AsyncGenerator {
       yield* notices;

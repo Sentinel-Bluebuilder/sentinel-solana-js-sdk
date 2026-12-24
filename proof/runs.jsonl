@@ -39,3 +39,5 @@
 {"date":"2026-12-24","case":"T9/breaks","run":"public run 51629201688","result":"1092 of 1092 breaks noticed"}
 {"date":"2026-12-24","case":"T8/test","run":"public run 51629135179","result":"Linux and Windows green; the macOS job was not run, GitHub had no machine for it, asked for again"}
 {"date":"2026-12-24","case":"T5/live-reads","network":"devnet","result":"1 of 1","note":"only the case of a sender for another network: findCause names it, nothing signed or sent"}
+{"date":"2026-12-24","case":"T8/test","run":"public run 51635828835","result":"Linux and Windows green; on the Mac 3402 of 3408 and 3391 of 3408 passed, one test and one build were too slow for their limits"}
+{"date":"2026-12-24","case":"T5/live-reads","network":"devnet","result":"1 of 1","note":"only the case that finds a channel by owner, node and exact escrow, among 4282 channels"}

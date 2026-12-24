@@ -2,6 +2,7 @@
 import { generateKeyPairSigner, getBase16Decoder, type TransactionPartialSigner } from '@solana/kit';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { channelEscrowFilter, channelNodeFilter, channelOwnerFilter } from '../../src/generated/dvpn/filters/index.js';
 import * as dvpn from '../../src/generated/dvpn/index.js';
 import type { CallCount } from '../../src/door/door.js';
 import { findCause } from '../../src/core/wrap-error.js';
@@ -77,6 +78,18 @@ describe.skipIf(process.env['SENTINEL_LIVE_READS'] === undefined)('T5/live-reads
     }
   });
 
+  it('finds a channel by its owner, its node and exactly its escrow', async ({ skip }) => {
+    const all = await client.channels.find();
+    const [wanted] = all;
+    if (wanted === undefined) return skip('there is no channel on devnet now');
+    const { escrow, node, owner } = wanted.value;
+    const filters = [channelOwnerFilter(owner), channelNodeFilter(node)];
+    const found = await client.channels.find([...filters, channelEscrowFilter(escrow)]);
+    expect(found.map(({ address }) => address)).toContain(wanted.address);
+    for (const { value } of found) expect(value).toMatchObject({ escrow, node, owner });
+    const other = await client.channels.find([...filters, channelEscrowFilter(2n ** 64n - 1n)]);
+    expect(other).toEqual([]);
+  });
   it('finds no grant for a key that nobody knows', async () => {
     const [owner, signer] = await Promise.all([generateKeyPairSigner(), generateKeyPairSigner()]);
     const query = { owner: owner.address, permission: dvpn.PERM_FUND_CHANNELS, signer: signer.address };

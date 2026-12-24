@@ -12,8 +12,8 @@ import { findCause, messageOf, wrapError } from '../core/wrap-error.js';
 import type { DoorTransport } from '../door/door.js';
 import { DISTRIBUTOR_PROGRAM_ADDRESS } from '../generated/distributor/index.js';
 import { withLane } from '../lane/lane.js';
-import { checkNames, InvalidConfigError } from '../validate/validate.js';
-import type { Network } from '../version/version.js';
+import { checkAddress, checkNames, InvalidConfigError } from '../validate/validate.js';
+import { validateNetwork, type Network } from '../version/version.js';
 import { abortable, confirm, fetchLandedLogs, present, sleep } from './confirm.js';
 import type { SendContext } from './confirm.js';
 import {
@@ -100,7 +100,7 @@ export interface SendOptions {
    * Called with every signed transaction just before it is sent. When it fails, we send nothing. A later call in the
    * same send means that the transaction before it was refused or has expired, both with proof, so it may be replaced.
    * Drop the record on an `UnsentError`: `settle` would send it. Where several tabs or processes share the records, hold
-   * one lock per payment until the send has ended.
+   * one lock per payment until the send has ended. Two senders pay once only when the store refuses the second record.
    */
   readonly beforeSend?: (sent: InFlight) => Promise<void> | void;
   /** In place of the simulated use with its margin. */
@@ -164,6 +164,8 @@ export class Sender {
 
   constructor(options: SenderOptions) {
     checkNames(options, SENDER_NAMES);
+    validateNetwork(options.network);
+    if (options.distributorId !== undefined) checkAddress('distributorId', options.distributorId);
     this.config = { ...DEFAULT_TX_CONFIG, ...options.config };
     validateTxConfig(this.config);
     this.#log = options.log ?? ((): void => undefined);

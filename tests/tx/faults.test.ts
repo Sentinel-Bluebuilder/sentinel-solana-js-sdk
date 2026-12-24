@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
+import type { DoorTransport } from '../../src/door/door.js';
 import {
   BlockhashExpiredError,
   FailedOnChainError,
@@ -146,6 +147,23 @@ describe.concurrent('after the send', () => {
 });
 
 describe.concurrent('a send that is refused', () => {
+  it('without a connection nothing was sent, also after a retry (T1/go/tx/faults/TestSend_NoConnectionIsUnsent)', async ({
+    expect: check,
+  }) => {
+    const { fake, newSender, signer } = await setUpPayment();
+    let dials = 0;
+    const transport: DoorTransport = (request) => {
+      if ((request.payload as { method: string }).method !== 'sendTransaction') return fake.client.transport(request);
+      dials += 1;
+      const cause = Object.assign(new Error('connect'), { code: 'ECONNREFUSED' });
+      return Promise.reject(new TypeError('fetch failed', { cause }));
+    };
+    const sender = newSender({ retries: 1 }, { client: { transport } });
+    check(await failure(sender.send(signer, [transfer(signer.address, signer.address)]))).toBeInstanceOf(UnsentError);
+    check(dials).toBe(2);
+    check(fake.sent).toEqual([]);
+  });
+
   it.for([-32003, -32600, -32601, -32602])(
     '%i means unsent (T1/go/tx/faults/TestSend_ClearRefusalIsUnsent, T1/go/tx/faults/TestSend_ErrorTextNeverMeansExpired)',
     async (code, { expect: check }) => {
@@ -316,6 +334,7 @@ describe.concurrent('expiry', () => {
     const error = await failure(newSender({ retries: 1 }).send(signer, [transfer(signer.address, signer.address)]));
     check(error).toBeInstanceOf(FailedOnChainError);
     check(error).toMatchObject({ priorIndeterminate: true, signature: fake.signatures.at(-1) });
+    check(error.message).toMatch(/^landed and failed, its fee was paid; an earlier try had expired: system error/);
   });
 
   it('a preparation that fails after an expired try is not "unsent" (T1/go/tx/tx/TestSend_RetryPreparationFailureKeepsEarlierSendIndeterminate)', async ({
@@ -336,13 +355,13 @@ describe.concurrent('expiry', () => {
 });
 
 describe('the error classes', () => {
-  it('carry the label and the signature', async () => {
+  it('carry the label and the signature, and say what was spent (T4/landed-and-failed)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.landedErr = CUSTOM_6000;
     const instructions = [transfer(signer.address, signer.address)];
     const error = await failure(newSender().send(signer, instructions, { label: 'open channel' }));
     expect(error).toBeInstanceOf(FailedOnChainError);
     expect(error).toMatchObject({ label: 'open channel', priorIndeterminate: false, signature: fake.signatures[0] });
-    expect(error.message).toMatch(/^open channel: system error/);
+    expect(error.message).toMatch(/^open channel: landed and failed, only its fee was paid: system error/);
   });
 });

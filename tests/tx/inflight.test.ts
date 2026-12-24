@@ -49,6 +49,30 @@ describe('beforeSend', () => {
   });
 });
 
+describe('T4/two-senders-one-journal', () => {
+  it('two senders that begin at the same moment make one payment, when the store refuses the second record', async () => {
+    const { fake, newSender, signer } = await setUp();
+    newBlockhashEachTry(fake);
+    const records = new Map<string, InFlight>();
+    const beforeSend = async (sent: InFlight): Promise<void> => {
+      if (records.has('bill 7')) throw new RangeError('bill 7 is being paid');
+      records.set('bill 7', sent);
+      await Promise.resolve();
+    };
+    // Each has its own memory of what it sent, so only the store stands between them.
+    const pay = (): Promise<unknown> =>
+      newSender().send(signer, [transfer(signer.address, signer.address)], { beforeSend });
+    const ends = await Promise.allSettled([pay(), pay()]);
+
+    const failed = ends.flatMap((end) => (end.status === 'rejected' ? [end.reason as unknown] : []));
+    expect(failed).toHaveLength(1);
+    expect(failed[0]).toBeInstanceOf(UnsentError);
+    expect(findCause(failed[0], RangeError)).toBeDefined();
+    expect(fake.calls('simulateTransaction')).toBe(2);
+    expect(fake.signatures).toEqual([records.get('bill 7')?.signature]);
+  });
+});
+
 describe('Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-send)', () => {
   it.each<[string, (fake: FakeRpc, sent: InFlight) => void, OutcomeState, boolean]>([
     [

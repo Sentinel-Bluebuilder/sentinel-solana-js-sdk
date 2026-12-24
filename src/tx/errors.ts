@@ -48,7 +48,10 @@ export class FailedOnChainError extends SendError {
   readonly signature: Signature;
 
   constructor(cause: unknown, details: FailedOnChainDetails) {
-    super(messageOf(cause), { cause, label: details.label });
+    const what = details.priorIndeterminate
+      ? 'landed and failed, its fee was paid; an earlier try had expired'
+      : 'landed and failed, only its fee was paid';
+    super(`${what}: ${messageOf(cause)}`, { cause, label: details.label });
     this.priorIndeterminate = details.priorIndeterminate;
     this.signature = details.signature;
   }

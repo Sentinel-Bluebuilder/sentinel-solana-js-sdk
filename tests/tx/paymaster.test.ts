@@ -230,7 +230,7 @@ describe('T4/paymaster-has-the-transaction', () => {
   };
 
   it.each(Object.entries(HANDED_OVER))(
-    '%s: nobody pays instead, and it is not called unsent (T4/paymaster-changes-message)',
+    '%s: nobody pays instead, and it is not called unsent (T4/paymaster-changes-message, T4/paymaster-bad-signature)',
     async (_, { change, type }) => {
       const { fake, newSender, paymaster, signer } = await start(change);
       const sender = newSender({ retries: 2 }, { paymaster });

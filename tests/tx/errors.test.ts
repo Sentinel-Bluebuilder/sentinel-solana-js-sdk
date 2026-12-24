@@ -28,7 +28,12 @@ describe('T1/send-error-texts', () => {
       'pay: an earlier try expired, and the next one was not sent: no answer',
       { cause, label },
     ],
-    [new errors.FailedOnChainError(cause, landed), 'FailedOnChainError', 'pay: no answer', { cause, ...landed }],
+    [
+      new errors.FailedOnChainError(cause, landed),
+      'FailedOnChainError',
+      'pay: landed and failed, its fee was paid; an earlier try had expired: no answer',
+      { cause, ...landed },
+    ],
     [
       new errors.IndeterminateError(SIGNATURE, label),
       'IndeterminateError',

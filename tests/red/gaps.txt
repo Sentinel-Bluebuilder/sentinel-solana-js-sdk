@@ -36,3 +36,14 @@ a stop of the caller is counted as lost|src/door/door.ts|s/\? 'cancelled' : 'los
 the code 429 is a clear no|src/door/door.ts|s/    case HTTP_TOO_MANY_REQUESTS:\n//|tests/door/door-rest.test.ts
 a failure without an error is taken for an answer|src/door/door.ts|s/error \?\? new Error\('unknown'\)/error/|tests/door/door-rest.test.ts
 a refusal of the door does not look unsent|src/door/rpc-error.ts|s/, code: CODE_REFUSED \}/ }/|tests/door/door.test.ts
+a send that timed out counts as refused|src/tx/rpc-failure.ts|s/notConnected: cause.neverConnected/notConnected: cause.neverConnected \x7c\x7c cause.timedOut/|tests/tx/door.test.ts
+no connection does not count as unsent|src/tx/rpc-failure.ts|s/return \{ notConnected: true \};/return {};/|tests/tx/faults.test.ts
+the store of the second sender is not asked|src/tx/tx.ts|s/    await record\(beforeSend, /    void record(beforeSend, /|tests/tx/inflight.test.ts
+the server makes its own check too|src/tx/tx.ts|s/skipPreflight: true/skipPreflight: false/|tests/tx/tx.test.ts
+a network without a program passes|src/version/version.ts|s/  checkAddress\('programId', programId\);\n//|tests/version/version.test.ts
+a network without a token passes|src/version/version.ts|s/  checkAddress\('mint', mint\);\n//|tests/version/version.test.ts
+a sender does not look at its network|src/tx/tx.ts|s/    validateNetwork\(options.network\);\n//|tests/version/version.test.ts
+a client looks only at the name|src/program/client.ts|s/validateNetwork\(network\);//|tests/version/version.test.ts
+the distributor of a sender is not looked at|src/tx/tx.ts|s/    if \(options.distributorId !== undefined\) checkAddress[^\n]*\n//|tests/version/version.test.ts
+a failed payment does not name the earlier try|src/tx/errors.ts|s/details\.priorIndeterminate\n      \?/false\n      ?/|tests/tx/faults.test.ts
+a failed payment does not say that its fee was paid|src/tx/errors.ts|s/, only its fee was paid//|tests/tx/faults.test.ts

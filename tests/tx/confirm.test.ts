@@ -235,7 +235,7 @@ describe('T2/confirm/what-ends-it', () => {
     ['the last valid height itself', LAST_VALID, SLOT, false],
     ['one more, and the server of the status has seen it', LAST_VALID + 1, SLOT, true],
     ['one more, and the server of the status is one slot behind', LAST_VALID + 1, SLOT - 1, false],
-  ])('expiry: %s', async (_, blockHeight, statusSlot, isOver) => {
+  ])('expiry: %s (T4/blockhash-server-lags)', async (_, blockHeight, statusSlot, isOver) => {
     const { calls, context } = serve({
       answers: { getEpochInfo: () => height(blockHeight), getSignatureStatuses: () => unknown(statusSlot) },
       label: 'pay',
@@ -314,7 +314,7 @@ describe('T2/confirm/failed-on-chain', () => {
     expect((end as Error).cause).toMatchObject({ code: DVPN_ERROR__UNAUTHORIZED });
   });
 
-  it('names it too when the transaction cannot be read, and says so', async () => {
+  it('names it too when the transaction cannot be read, and says so (T1/go/tx/tx/TestSend_ReturnsLandedErrorWhenTransactionFetchFails)', async () => {
     const { context, logs } = serve({ answers: { ...failed, getTransaction: fails } });
     const { end } = await follow(context);
     expect((end as Error).cause).toMatchObject({ code: DVPN_ERROR__OPERATION_PAUSED });
@@ -365,7 +365,7 @@ describe('T2/confirm/subscription', () => {
     };
   }
 
-  it('ends the wait with the slot of a success', async () => {
+  it('ends the wait with the slot of a success (T1/go/tx/tx/TestWatchWS_SubscribesAtRequestedCommitment)', async () => {
     const { asked, rpcSubscriptions, signals } = subscribe([{ context: { slot: 77n }, value: { err: null } }]);
     const { context } = serve({ rpcSubscriptions });
     expect(await follow(context)).toEqual({ at: 0, end: 77n });

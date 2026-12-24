@@ -10,15 +10,20 @@ import type { Lane } from '../../src/lane/lane.js';
 import type { FakeRpc } from '../support/fake-rpc.js';
 import { failure, newBlockhashEachTry, setUp, transfer } from '../support/sender.js';
 
-async function setUpDoor(config: Partial<TxConfig> = {}): Promise<{
+async function setUpDoor(
+  config: Partial<TxConfig> = {},
+  timeoutMs = 10_000,
+): Promise<{
   readonly fake: FakeRpc;
+  readonly logs: readonly string[];
   readonly pay: () => ReturnType<Sender['send']>;
 }> {
-  const { fake, newSender, signer } = await setUp();
+  const { fake, logs, newSender, signer } = await setUp();
   newBlockhashEachTry(fake);
-  const client = newClient(defaultRpcConfig('localnet', { url: fake.url, wsUrl: fake.url.replace('http', 'ws') }));
+  const wsUrl = fake.url.replace('http', 'ws');
+  const client = newClient({ ...defaultRpcConfig('localnet', { url: fake.url, wsUrl }), timeoutMs });
   const sender = newSender(config, { client });
-  return { fake, pay: () => sender.send(signer, [transfer(signer.address, signer.address)]) };
+  return { fake, logs, pay: () => sender.send(signer, [transfer(signer.address, signer.address)]) };
 }
 
 describe.concurrent('a payment through the door', () => {
@@ -66,6 +71,32 @@ describe.concurrent('a payment through the door', () => {
     fake.blockHeight = 300;
     fake.unconfirmed = true;
     check(await failure(pay())).toBeInstanceOf(BlockhashExpiredError);
+  });
+
+  // The server takes longer than one call may last. Each try would have a blockhash of its own, so a second signature
+  // would be a second payment.
+  it('a send that runs into its time limit is followed, and never signed again (T4/timeout-on-send)', async ({
+    expect: check,
+  }) => {
+    const { fake, logs, pay } = await setUpDoor({ confirmTimeoutMs: 10_000, retries: 2 }, 300);
+    fake.delays.set('sendTransaction', 700);
+    const receipt = await pay();
+    check(logs.join('\n')).toContain('no clear answer to the send; following the signature');
+    check(logs.join('\n')).toContain('no answer in 300 ms');
+    check(fake.signatures).toEqual([receipt.signature]);
+    check(fake.calls('simulateTransaction')).toBe(1);
+  });
+
+  it('a send that runs into its time limit and is seen nowhere stays unclear (T4/timeout-on-send)', async ({
+    expect: check,
+  }) => {
+    const { fake, pay } = await setUpDoor({ confirmTimeoutMs: 1_500, retries: 2 }, 300);
+    fake.unconfirmed = true;
+    fake.delays.set('sendTransaction', 700);
+    const error = await failure(pay());
+    check(error).toBeInstanceOf(IndeterminateError);
+    check(fake.signatures).toEqual([findCause(error, IndeterminateError)?.signature]);
+    check(fake.calls('simulateTransaction')).toBe(1);
   });
 
   it('without a status it ends on time and is unclear', async ({ expect: check }) => {

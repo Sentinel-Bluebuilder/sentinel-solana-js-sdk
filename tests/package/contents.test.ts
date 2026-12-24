@@ -29,7 +29,7 @@ describe('T13/package-contents', { timeout: 60_000 }, () => {
     const listed = execFileSync('npm pack --dry-run --json --ignore-scripts', { encoding: 'utf8', shell: true });
     const [packed] = JSON.parse(listed) as Packed[];
     files = (packed?.files ?? []).map(({ path }) => path);
-  }, 60_000);
+  }, 180_000);
 
   it('has the built files, the licence and the README, and nothing else', () => {
     expect(files).toEqual(expect.arrayContaining(['LICENSE', 'README.md', 'dist/index.d.ts', 'dist/index.js']));

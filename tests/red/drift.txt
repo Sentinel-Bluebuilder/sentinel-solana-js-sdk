@@ -1,0 +1,12 @@
+a lower limit of the server passes|tests/support/server-limits.ts|s/server < ours \?/server < 0 ?/|tests/drift/limits.test.ts
+an equal limit counts as too low|tests/support/server-limits.ts|s/server < ours \?/server <= ours ?/|tests/drift/limits.test.ts
+a server that names no limit fails the run|tests/support/server-limits.ts|s/\? 'not known'/? 'too many'/|tests/drift/limits.test.ts
+a text that is no number counts|tests/support/server-limits.ts|s/\/\^\\d\+\$\/\.test\(text\)/text !== 'unlimited'/|tests/drift/limits.test.ts
+a refusing server is not read|tests/support/server-limits.ts|s/(await response\.arrayBuffer\(\);)/$1\n    if (!response.ok) return undefined;/|tests/drift/limits.test.ts
+the calls carry something|tests/support/server-limits.ts|s/params: \[\]/params: [method]/|tests/drift/limits.test.ts
+a server that is not there fails the run|tests/support/server-limits.ts|s/return undefined; \/\/ no answer[^\n]*/return 0;/|tests/drift/limits.test.ts
+only the first method is asked|tests/support/server-limits.ts|s/of limits\) \{/of [...limits].slice(0, 1)) {/|tests/drift/limits.test.ts
+a run that saw nothing looks like a good one|tests/support/drift.ts|s/notKnown\.length === looks\.length/looks.length < 0/|tests/drift/warnings.test.ts
+what changed is not named|tests/support/drift.ts|s/changed\.length > 0/changed.length < 0/|tests/drift/warnings.test.ts
+what could not be read is not named|tests/support/drift.ts|s/notKnown\.length > 0/notKnown.length < 0/|tests/drift/warnings.test.ts
+a second line of a warning is lost|tests/support/drift.ts|s/\.replaceAll\('\\n', '%0A'\)//|tests/drift/warnings.test.ts

@@ -16,7 +16,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | daemon | Tested | 32 | 23 | 0 | 9 | 0 |
 | distributor | Tested | 23 | 17 | 0 | 6 | 0 |
 | dvpn | Tested | 108 | 59 | 0 | 49 | 0 |
-| dvpn/filters | Tested | 138 | 5 | 0 | 133 | 0 |
+| dvpn/filters | Tested | 138 | 7 | 0 | 131 | 0 |
 | helpers | Verified | 12 | 12 | 0 | 0 | 0 |
 | keys | Tested | 3 | 1 | 0 | 2 | 0 |
 | node-transport | Verified | 1 | 1 | 0 | 0 | 0 |
@@ -31,20 +31,19 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | session | Verified (Go vectors) | 9 | 3 | 6 | 0 | 0 |
 | tx | Verified | 5 | 5 | 0 | 0 | 0 |
 | voucher | Verified (Go vectors) | 4 | 3 | 1 | 0 | 0 |
-| **all** | | 462 | 227 | 14 | 221 | 0 |
+| **all** | | 462 | 229 | 14 | 219 | 0 |
 
 ## Used in README.md and the examples, and not Verified
 
-- examples/find-channel.ts: `channelNodeFilter` is Tested; missing: a real run
-- examples/find-channel.ts: `channelEscrowFilter` is Tested; missing: a real run
+Nothing.
 
 ## Ids of the test plan
 
-1025 ids, 112 open: no test file has them. 459 are there only as a pattern, such as `T3/$name`.
+1026 ids, 90 open: no test file has them. 459 are there only as a pattern, such as `T3/$name`.
 
-- T1: 16: `T1/go/paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL`, `T1/go/program/integration/TestClient_OpenNodeAndDiscover`, `T1/go/tx/faults/TestSend_NoConnectionIsUnsent`, `T1/go/tx/integration/TestSend_ConfirmsOverWebsocket`, `T1/go/tx/integration/TestSend_WithFixedPriorityFee`, `T1/go/tx/paymaster_legacy/TestPaymasterConfig_ResolveLegacy`, `T1/go/tx/tx/TestClassify_FormatsRPCErrorAndPreservesCause`, `T1/go/tx/tx/TestSend_DoesNotAttributeSimulatedOtherProgramErrorToDVPN`, `T1/go/tx/tx/TestSend_LandedCustomWithoutLogsUsesGeneratedErrors`, `T1/go/tx/tx/TestSend_ReturnsLandedErrorWhenTransactionFetchFails`, `T1/go/tx/tx/TestSend_ReturnsLandedProgramError`, `T1/go/tx/tx/TestSender_Send_DecodesConfiguredProgramErrors`, `T1/go/tx/tx/TestWatchWS_SubscribesAtRequestedCommitment`, `T1/go/version/version/TestCurrent`, `T1/go/version/version/TestCheckNetwork`, `T1/go/version/version/TestParseProgramID`
+- T1: 4: `T1/go/paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL`, `T1/go/program/integration/TestClient_OpenNodeAndDiscover`, `T1/go/tx/integration/TestSend_ConfirmsOverWebsocket`, `T1/go/tx/integration/TestSend_WithFixedPriorityFee`
 - T2: 35: `T2/dvpn/account/Channel`, `T2/dvpn/address/Channel`, `T2/dvpn/account/Config`, `T2/dvpn/address/Config`, `T2/dvpn/account/Grant`, `T2/dvpn/address/Grant`, `T2/dvpn/account/Lease`, `T2/dvpn/address/Lease`, `T2/dvpn/account/Node`, `T2/dvpn/address/Node`, `T2/dvpn/account/NodeUnbonding`, `T2/dvpn/address/NodeUnbonding`, `T2/dvpn/account/Plan`, `T2/dvpn/address/Plan`, `T2/dvpn/account/Provider`, `T2/dvpn/address/Provider`, `T2/dvpn/account/ProviderUnbonding`, `T2/dvpn/address/ProviderUnbonding`, `T2/dvpn/account/Subscription`, `T2/dvpn/address/Subscription`, `T2/dvpn/account/User`, `T2/dvpn/address/User`, `T2/distributor/account/ClaimBitmap`, `T2/distributor/address/ClaimBitmap`, `T2/distributor/account/Config`, `T2/distributor/address/Config`, `T2/distributor/account/Roots`, `T2/distributor/address/Roots`, `T2/distributor/account/ScheduleBuffer`, `T2/distributor/address/ScheduleBuffer`, `T2/distributor/account/VestingState`, `T2/distributor/address/VestingState`, `T2/paid-seconds-edges`, `T2/priority-fee-edges`, `T2/transaction-v1-message`
-- T4: 10: `T4/server-behind`, `T4/timeout-on-send`, `T4/landed-and-failed`, `T4/silent-websocket`, `T4/blockhash-server-lags`, `T4/paymaster-bad-signature`, `T4/two-senders-one-journal`, `T4/clock-off-before-payment`, `T4/one-simulation`, `T4/node-delisted-before-payment`
+- T4: 1: `T4/server-behind`
 - T5: 8: `T5/dvpn/close_grant`, `T5/dvpn/close_node`, `T5/dvpn/delist_node`, `T5/dvpn/open_grant`, `T5/dvpn/update_grant`, `T5/dvpn/withdraw_node_bond`, `T5/transaction/v1`, `T5/transaction/v0`
 - T7: 13: `T7/ListNodeSessions`, `T7/GetNodeSession`, `T7/CloseNodeSession`, `T7/ListPositions`, `T7/ListRedemptions`, `T7/RedeemNow`, `T7/ListRosterNodes`, `T7/AddRosterNodes`, `T7/RemoveRosterNodes`, `T7/ListLeases`, `T7/ListIssuedTickets`, `T7/ProbeNow`, `T7/KeepNow`
 - T8: 14: `T8/node-22`, `T8/node-24`, `T8/node-26`, `T8/bun`, `T8/chromium`, `T8/firefox`, `T8/webkit`, `T8/bundle-vite`, `T8/bundle-next`, `T8/bundle-webpack`, `T8/system-windows`, `T8/system-macos`, `T8/system-linux`, `T8/two-tabs`
@@ -53,7 +52,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 - T12: 2: `T12/no-airdrop-call`, `T12/no-browser-storage`
 - T13: 3: `T13/audit`, `T13/secret-scan`, `T13/fuzz-parsers`
 - T14: 5: `T14/unknown-change`, `T14/wrong-unit`, `T14/unchecked-payment`, `T14/wrong-audience`, `T14/bigint-only`
-- T15: 4: `T15/idl-drift`, `T15/openapi-drift`, `T15/proto-drift`, `T15/go-drift`
+- T15: 3: `T15/openapi-drift`, `T15/proto-drift`, `T15/go-drift`
 
 ## auth
 
@@ -147,7 +146,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
 | `findChannelPda` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 14 more | findChannelPda uses another seed | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
-| `findConfigPda` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 37 more | findConfigPda uses another seed | T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 3 more | – |
+| `findConfigPda` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 37 more | findConfigPda uses another seed | T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 4 more | – |
 | `findGrantPda` | Verified | T3/dvpn/delegated-channel-life-cycle<br>T3/dvpn/channel-errors<br>T3/check-agrees/channel<br>and 10 more | findGrantPda uses another seed | T5/grant-life-cycle (2026-12-24, devnet)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 1 more | – |
 | `findLeasePda` | Verified | T3/dvpn/grants<br>T3/dvpn/lease-life-cycle<br>T3/dvpn/lease-errors<br>and 1 more | findLeasePda uses another seed | T5/dvpn/market (2026-12-24, devnet)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 2 more | – |
 | `findNodePda` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 16 more | findNodePda uses another seed | T5/dvpn/market (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 5 more | – |
@@ -261,14 +260,14 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 |---|---|---|---|---|---|
 | `channelBumpFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
 | `channelCloseStartedAtFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
-| `channelEscrowFilter` | Tested | T12/find-lost-channel<br>T2/%s/filters<br>T1/filter-of-wrong-length | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
+| `channelEscrowFilter` | Verified | T12/find-lost-channel<br>T2/%s/filters<br>T1/filter-of-wrong-length<br>and 1 more | the owner of a channel is looked for at the node<br>and 1 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
 | `channelIdFilter` | Tested | T2/%s/filters<br>T1/filter-of-wrong-length | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
 | `channelModeFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
-| `channelNodeFilter` | Tested | T12/find-lost-channel<br>T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
+| `channelNodeFilter` | Verified | T12/find-lost-channel<br>T2/%s/filters<br>T5/live-reads | the owner of a channel is looked for at the node<br>and 1 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
 | `channelNodeOpenedAtFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
 | `channelOpenedAtFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
 | `channelOpenerFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
-| `channelOwnerFilter` | Verified | T12/find-lost-channel<br>T2/%s/filters<br>T7/live-daemon<br>and 4 more | the owner of a channel is looked for at the node<br>and 1 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
+| `channelOwnerFilter` | Verified | T12/find-lost-channel<br>T2/%s/filters<br>T7/live-daemon<br>and 5 more | the owner of a channel is looked for at the node<br>and 1 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 9 more | – |
 | `channelRatePerHourFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
 | `channelRedeemedFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
 | `channelRentRecipientFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
@@ -403,12 +402,12 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
 | `computeUnits` | Verified | T5/dvpn/market<br>T1/go/program/batch/TestComputeUnits<br>T1/go/program/batch/TestSplitBatches_UnknownKind | the size is not used<br>and 4 more | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
-| `findCause` | Verified | T6/${name}/%s<br>T1/go/auth/auth/TestVerifyMetadata<br>T3/cost-preview<br>and 33 more | the errors of a list are not looked at<br>and 3 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
+| `findCause` | Verified | T6/${name}/%s<br>T1/go/auth/auth/TestVerifyMetadata<br>T3/cost-preview<br>and 34 more | the errors of a list are not looked at<br>and 3 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
 | `live` | Verified | T6/live-session<br>T1/go/program/program/TestLive | a listing never ends<br>and 2 more | T6/live-session (2026-12-24, devnet) | – |
-| `nodeUri` | Verified | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
-| `parseCountry` | Verified | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
+| `nodeUri` | Verified | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
+| `parseCountry` | Verified | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
 | `parseEvents` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 31 more | a call whose end is missing still runs<br>and 10 more | T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 1 more | – |
-| `parseId` | Verified | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
+| `parseId` | Verified | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
 | `providerUri` | Verified | T1/program-texts | a country stays in lower case<br>and 5 more | T12/example sell-a-plan (2026-12-24, devnet) | – |
 | `sortedUniqueSubjects` | Verified | T3/dvpn/channel-errors<br>T1/go/program/batch/TestSplitBatches<br>T1/go/program/client/TestClient_RemainingAccounts_WritableNonSigners<br>and 2 more | batches are sorted by text<br>and 7 more | T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>T3/dvpn, T3/check-agrees (2026-12-24, local Linux, tests/chain file by file) | – |
 | `splitBatches` | Verified | T5/dvpn/market<br>T1/go/program/batch/TestSplitBatches<br>T1/go/program/batch/TestSplitBatches_UnknownKind<br>and 1 more | batches are sorted by text<br>and 8 more | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
@@ -481,13 +480,13 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `ConnectedRpcClient.transport` | Verified | T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>T4/null-answer<br>T4/silent-server<br>and 6 more | other default values<br>and 5 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
-| `Door.calls` | Verified | T1/go/cli/door_limit_internal/TestDoor_StaysBelowThePublicLimit (T4/door-window)<br>T1/go/cli/door_limit_internal/TestDoor_TheSameBurstIsRefusedWithoutLimits<br>T4/http-402-credit<br>and 12 more | the limits are switched off<br>and 23 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
+| `ConnectedRpcClient.transport` | Verified | T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>T4/null-answer<br>T4/silent-server<br>and 6 more | other default values<br>and 5 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
+| `Door.calls` | Verified | T1/go/cli/door_limit_internal/TestDoor_StaysBelowThePublicLimit (T4/door-window)<br>T1/go/cli/door_limit_internal/TestDoor_TheSameBurstIsRefusedWithoutLimits<br>T4/http-402-credit<br>and 12 more | the limits are switched off<br>and 23 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
 | `Door.setLog` | Tested | T1/go/cli/door_internal/TestDoor_OutOfCredit | without credit the call goes on<br>and 7 more | – | a real run |
 | `connect` | Verified | T8/node-closed-pool<br>T1/go/cli/commitment/TestValidate_RefusesTheProcessedCommitment<br>T7/live-daemon<br>and 11 more | the configuration is not checked<br>and 5 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 8 more | – |
-| `defaultRpcConfig` | Verified | T8/node-closed-pool<br>T1/go/cli/door/TestDoor_CountsWhatReachesTheServer (T4/door-counts-equal-wire)<br>T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>and 30 more | mainnet has a default address<br>and 10 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 10 more | – |
-| `newClient` | Verified | T1/go/cli/door/TestDoor_CountsWhatReachesTheServer (T4/door-counts-equal-wire)<br>T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>T1/go/cli/door/TestDoor_ACallThatNeverLeftIsNotCounted<br>and 15 more | other default values<br>and 9 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
-| `withLane` | Verified | withLane and withDeadline<br>T5/live-reads | the lane inside wins over the outer one<br>and 1 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
+| `defaultRpcConfig` | Verified | T8/node-closed-pool<br>T1/go/cli/door/TestDoor_CountsWhatReachesTheServer (T4/door-counts-equal-wire)<br>T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>and 31 more | mainnet has a default address<br>and 10 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 11 more | – |
+| `newClient` | Verified | T1/go/cli/door/TestDoor_CountsWhatReachesTheServer (T4/door-counts-equal-wire)<br>T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>T1/go/cli/door/TestDoor_ACallThatNeverLeftIsNotCounted<br>and 16 more | other default values<br>and 9 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
+| `withLane` | Verified | withLane and withDeadline<br>T5/live-reads | the lane inside wins over the outer one<br>and 1 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
 
 ## sdk.admin
 
@@ -543,21 +542,21 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
 | `AccountReader.fetch` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/channel-errors<br>and 24 more | the options of fetch are not looked at<br>and 15 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 8 more | – |
-| `AccountReader.fetchBatch` | Verified | T1/core-fetch (T1/go/core/fetch/TestFetch, T1/go/core/fetch/TestFindAccounts, T4/failed-read-throws)<br>T1/batch-101-addresses<br>T1/batch-one-missing (T1/go/core/fetch/TestFetchBatch)<br>and 6 more | the options of fetch are not looked at<br>and 19 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
+| `AccountReader.fetchBatch` | Verified | T1/core-fetch (T1/go/core/fetch/TestFetch, T1/go/core/fetch/TestFindAccounts, T4/failed-read-throws)<br>T1/batch-101-addresses<br>T1/batch-one-missing (T1/go/core/fetch/TestFetchBatch)<br>and 6 more | the options of fetch are not looked at<br>and 19 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
 | `AccountReader.fetchMaybeBatch` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T1/core-fetch (T1/go/core/fetch/TestFetch, T1/go/core/fetch/TestFindAccounts, T4/failed-read-throws)<br>T1/batch-101-addresses<br>and 10 more | the options of fetch are not looked at<br>and 19 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 8 more | – |
-| `AccountReader.find` | Verified | T12/find-lost-channel<br>T1/core-fetch (T1/go/core/fetch/TestFetch, T1/go/core/fetch/TestFindAccounts, T4/failed-read-throws)<br>the options of a read<br>and 14 more | the options of fetch are not looked at<br>and 18 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 10 more | – |
-| `Client.accountInfos` | Verified | T3/check-agrees/subscription<br>T3/distributor/claim<br>T3/distributor/vesting<br>and 12 more | the options of a client for reads are not looked at<br>and 2 more | T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 6 more | – |
-| `Client.associatedTokenAddress` | Verified | T3/distributor/claim<br>T3/distributor/claim-that-is-wrong<br>T3/distributor/vesting<br>and 18 more | the options of a client for reads are not looked at<br>and 6 more | T5/dvpn/market (2026-12-24, devnet)<br>T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126)<br>and 6 more | – |
-| `Client.checkMint` | Verified | T5/live-reads<br>T1/go/program/client/TestClient_Config<br>the options of a read | the options of a client for reads are not looked at<br>and 4 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
-| `Client.config` | Verified | T3/dvpn/initialize-config<br>T3/dvpn/governance<br>T7/live-daemon<br>and 10 more | the options of a client for reads are not looked at<br>and 4 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 12 more | – |
+| `AccountReader.find` | Verified | T12/find-lost-channel<br>T1/core-fetch (T1/go/core/fetch/TestFetch, T1/go/core/fetch/TestFindAccounts, T4/failed-read-throws)<br>the options of a read<br>and 14 more | the options of fetch are not looked at<br>and 18 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 11 more | – |
+| `Client.accountInfos` | Verified | T3/check-agrees/subscription<br>T3/distributor/claim<br>T3/distributor/vesting<br>and 12 more | the options of a client for reads are not looked at<br>and 2 more | T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 7 more | – |
+| `Client.associatedTokenAddress` | Verified | T3/distributor/claim<br>T3/distributor/claim-that-is-wrong<br>T3/distributor/vesting<br>and 18 more | the options of a client for reads are not looked at<br>and 6 more | T5/dvpn/market (2026-12-24, devnet)<br>T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126)<br>and 7 more | – |
+| `Client.checkMint` | Verified | T5/live-reads<br>T1/go/program/client/TestClient_Config<br>the options of a read | the options of a client for reads are not looked at<br>and 4 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
+| `Client.config` | Verified | T3/dvpn/initialize-config<br>T3/dvpn/governance<br>T7/live-daemon<br>and 10 more | the options of a client for reads are not looked at<br>and 4 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 13 more | – |
 | `Client.createTokenAccount` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 2 more | the options of a client for reads are not looked at<br>and 5 more | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
-| `Client.findGrant` | Verified | T5/live-reads<br>T1/go/program/client/TestClient_FindGrant<br>T1/go/program/client/TestClient_FindGrant_ExpiredOrForeignAccountAbsent | the options of a client for reads are not looked at<br>and 10 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
+| `Client.findGrant` | Verified | T5/live-reads<br>T1/go/program/client/TestClient_FindGrant<br>T1/go/program/client/TestClient_FindGrant_ExpiredOrForeignAccountAbsent | the options of a client for reads are not looked at<br>and 10 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
 | `Client.findOpenChannels` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/find-channels<br>T1/find-open-channels<br>and 1 more | the options of a client for reads are not looked at<br>and 12 more | T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>T3/dvpn, T3/check-agrees (2026-12-24, local Linux, tests/chain file by file) | – |
-| `Client.grantAddress` | Verified | T5/live-reads<br>T1/go/program/client/TestClient_FindGrant<br>T1/go/program/client/TestClient_GrantAddress_OwnerNeedsNone | the options of a client for reads are not looked at<br>and 9 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
-| `Client.hasGrant` | Verified | T5/live-reads<br>T1/go/program/client/TestClient_FindGrant<br>T1/grant-expiry-chain-time | the options of a client for reads are not looked at<br>and 11 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
-| `Client.rentOf` | Verified | T3/rent-from-chain<br>T3/cost-preview<br>T5/live-reads<br>and 1 more | the options of a client for reads are not looked at<br>and 6 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
-| `Client.vaultAddress` | Verified | T5/live-reads<br>T1/client-token-accounts<br>T4/check-before-channel<br>and 1 more | the options of a client for reads are not looked at<br>and 1 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
-| `new Client` | Verified | T5/live-reads<br>the parts of the SDK alone<br>Client.createTokenAccount<br>and 13 more | the options of a client for reads are not looked at<br>and 36 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet) | – |
+| `Client.grantAddress` | Verified | T5/live-reads<br>T1/go/program/client/TestClient_FindGrant<br>T1/go/program/client/TestClient_GrantAddress_OwnerNeedsNone | the options of a client for reads are not looked at<br>and 9 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
+| `Client.hasGrant` | Verified | T5/live-reads<br>T1/go/program/client/TestClient_FindGrant<br>T1/grant-expiry-chain-time | the options of a client for reads are not looked at<br>and 11 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
+| `Client.rentOf` | Verified | T3/rent-from-chain<br>T3/cost-preview<br>T5/live-reads<br>and 1 more | the options of a client for reads are not looked at<br>and 6 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
+| `Client.vaultAddress` | Verified | T5/live-reads<br>T1/client-token-accounts<br>T4/check-before-channel<br>and 1 more | the options of a client for reads are not looked at<br>and 1 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
+| `new Client` | Verified | T5/live-reads<br>the parts of the SDK alone<br>Client.createTokenAccount<br>and 14 more | the options of a client for reads are not looked at<br>and 36 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
 | `newSentinel` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 43 more | the admin gets the calls of a user<br>and 1 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 11 more | – |
 | `watch` | Verified | T1/go/core/watch/TestWatch<br>the options of watch and streamEvents<br>T5/dvpn/market<br>and 1 more | the options of watch are not looked at<br>and 1 more | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
 
@@ -599,9 +598,9 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 |---|---|---|---|---|---|
 | `Sender.preview` | Verified | T3/cost-preview<br>T5/dvpn/market<br>T13/redaction: the chain server: %s<br>and 3 more | a preview does not check the network<br>and 3 more | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
 | `Sender.rentPayer` | Verified | T5/dvpn/market<br>Sender.rentPayer (T1/go/tx/paymaster/TestSender_RentPayer)<br>paymaster failure: %s (T1/go/tx/paymaster/TestSender_Send_PaymasterFailure)<br>and 1 more | rentPayer is always the signer | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
-| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 49 more | the names of a sender are not looked at<br>and 15 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 10 more | – |
+| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 50 more | the names of a sender are not looked at<br>and 15 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 11 more | – |
 | `Sender.settle` | Verified | T5/grant-life-cycle<br>T11/soak-24h<br>T13/redaction: the chain server: %s<br>and 3 more | settle asks without looking at the network | T5/grant-life-cycle (2026-12-24, devnet) | – |
-| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 56 more | the names of a sender are not looked at<br>and 15 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 10 more | – |
+| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 58 more | the names of a sender are not looked at<br>and 15 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 11 more | – |
 
 ## voucher
 

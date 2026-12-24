@@ -153,13 +153,13 @@ describe('Client.payerSigner', () => {
   it('ends on time, and when the caller gives up', async () => {
     const { fake } = await setUp();
     fake.silent = true;
-    const error = await failure(new Client(fake.url, { timeoutMs: 50 }).payerSigner());
-    expect(findCause(error, DOMException)?.name).toBe('TimeoutError');
-
     const reason = new Error('enough');
     const stop = AbortSignal.abort(reason);
     expect((await failure(new Client(fake.url).payerSigner(stop))).message).toContain('enough');
-    expect(fake.methods).toHaveLength(1);
+    expect(fake.methods).toEqual([]);
+
+    const error = await failure(new Client(fake.url, { timeoutMs: 50 }).payerSigner());
+    expect(findCause(error, DOMException)?.name).toBe('TimeoutError');
   });
 
   it('does not show the key in the address', async () => {

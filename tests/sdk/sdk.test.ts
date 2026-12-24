@@ -293,7 +293,7 @@ describe('T4/check-before-channel', () => {
         setClock(NOW - 51n);
       },
     ],
-  ])('stops: %s', async (reason, change) => {
+  ])('stops: %s (T4/clock-off-before-payment, T4/node-delisted-before-payment)', async (reason, change) => {
     await change();
     expect(await reasonOf(sdk.user.checkChannel(channel()))).toBe(reason);
   });

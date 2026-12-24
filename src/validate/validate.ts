@@ -1,3 +1,5 @@
+import { isAddress } from '@solana/kit';
+
 /** A configuration that cannot work. The message names the field and the rule. */
 export class InvalidConfigError extends Error {
   override readonly name = 'InvalidConfigError';
@@ -5,6 +7,11 @@ export class InvalidConfigError extends Error {
   constructor(detail: string, options?: ErrorOptions) {
     super(`invalid configuration: ${detail}`, options);
   }
+}
+
+/** Refuses what is no address. Without one a generated function would take the address of the program that it knows. */
+export function checkAddress(name: string, value: unknown): void {
+  if (typeof value !== 'string' || !isAddress(value)) throw new InvalidConfigError(`${name} is not an address`);
 }
 
 /** Refuses what is no SHA-256: a transport that gets none takes any certificate. */

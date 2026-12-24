@@ -785,7 +785,7 @@ interface SendOptions {
    * Called with every signed transaction just before it is sent. When it fails, we send nothing. A later call in the
    * same send means that the transaction before it was refused or has expired, both with proof, so it may be replaced.
    * Drop the record on an `UnsentError`: `settle` would send it. Where several tabs or processes share the records, hold
-   * one lock per payment until the send has ended.
+   * one lock per payment until the send has ended. Two senders pay once only when the store refuses the second record.
    */
   readonly beforeSend?: (sent: InFlight) => Promise<void> | void;
   /** In place of the simulated use with its margin. */

@@ -31,7 +31,7 @@ streams need fewer units|src/program/batch.ts|s/REDEEM_STREAMS_PER_ITEM_COMPUTE_
 a batch may be too large|src/program/batch.ts|s/if \(subjects\.length > most\)/if (false)/|tests/program/batch.test.ts
 the order is not checked|src/program/batch.ts|s/last !== undefined && compareBytes\(last, bytes\) >= 0/false/|tests/program/batch.test.ts
 two equal subjects are accepted|src/program/batch.ts|s/bytes\) >= 0/bytes) > 0/|tests/program/batch.test.ts
-the network name is not checked|src/program/client.ts|s/    checkNetworkName\(network\.name\);\n//|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the network name is not checked|src/version/version.ts|s/  checkNetworkName\(name\);\n//|tests/version/version.test.ts
 the mint is not compared|src/program/client.ts|s/mint !== this\.network\.mint/false/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 the generated program id is used|src/program/client.ts|s/programId: network\.programId/programId: dvpn.DVPN_PROGRAM_ADDRESS/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 the config of another program|src/program/client.ts|s/findConfigPda\(\{ programAddress: this\.network\.programId \}\)/findConfigPda()/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
