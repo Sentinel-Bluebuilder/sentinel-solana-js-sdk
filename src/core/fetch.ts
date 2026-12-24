@@ -115,7 +115,7 @@ export class AccountReader<TValue> {
     this.#type = type;
   }
 
-  /** Decodes an account that was read as it is. */
+  /** @internal Decodes an account that was read as it is. */
   decode(info: AccountInfo): Keyed<TValue> {
     if (info.data === undefined) throw new AccountNotFoundError(this.#type.name, info.address);
     if (info.owner !== this.#source.programId) throw new OwnerMismatchError(info.address);

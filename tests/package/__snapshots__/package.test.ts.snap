@@ -62,7 +62,6 @@ exports[`T10/entry-points > the main one offers exactly these names 1`] = `
   "parseId",
   "providerUri",
   "session",
-  "settle",
   "sortedUniqueSubjects",
   "splitBatches",
   "streamAccrued",

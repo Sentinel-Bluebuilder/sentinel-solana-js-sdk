@@ -10,6 +10,7 @@ import {
   TransientRpcError,
   UnsentError,
 } from '../../src/tx/errors.js';
+import { blockhashOf } from '../support/fake-rpc.js';
 import type { Fault } from '../support/fake-rpc.js';
 import { failure, newBlockhashEachTry, setUp, transfer } from '../support/sender.js';
 import type { Setup } from '../support/sender.js';
@@ -237,27 +238,45 @@ describe.concurrent('expiry', () => {
     check(fake.signatures).toHaveLength(2);
   });
 
-  it.for<[string, (setup: Setup) => void, boolean]>([
-    [
-      'landed, and the status reads recover',
-      ({ fake }) => {
-        fake.fault = (method, call) => (method === 'getSignatureStatuses' && call <= 6 ? { status: 500 } : undefined);
-      },
-      true,
-    ],
-    [
-      'landed, and no status read works',
-      ({ fake }) => {
-        fake.fault = (method) => (method === 'getSignatureStatuses' ? { status: 500 } : undefined);
-      },
-      false,
-    ],
+  it('pays once with the second signature when the first can never land (T4/expired-with-proof)', async ({
+    expect: check,
+  }) => {
+    const { fake, newSender, signer } = await setUp();
+    fake.blockHeight = 300;
+    let simulations = 0;
+    fake.simulate = () => {
+      simulations += 1;
+      fake.blockhash = blockhashOf(simulations);
+      fake.unconfirmed = simulations === 1;
+      return { unitsConsumed: 5_000 };
+    };
+    const receipt = await newSender({ retries: 3 }).send(signer, [transfer(signer.address, signer.address)]);
+    check(fake.signatures).toHaveLength(2);
+    check([...fake.statuses.keys()]).toEqual([receipt.signature]);
+    check(receipt.signature).toBe(fake.signatures[1]);
+  });
+
+  it.for([0, 2, 4, 6, Infinity])(
+    'past the height, %d failed reads of the status: one payment (T4/status-reads-fail-0-2-4-6-all)',
+    async (failing, { expect: check }) => {
+      const { fake, newSender, signer } = await setUpPayment();
+      fake.blockHeight = 300;
+      fake.fault = (method, call) =>
+        method === 'getSignatureStatuses' && call <= failing ? { status: 500 } : undefined;
+      const sent = newSender({ confirmTimeoutMs: 5_000 }).send(signer, [transfer(signer.address, signer.address)]);
+      if (failing === Infinity) check(await failure(sent)).toBeInstanceOf(IndeterminateError);
+      else await sent;
+      check([...fake.statuses.keys()]).toEqual(fake.signatures);
+      check(fake.signatures).toHaveLength(1);
+    },
+  );
+
+  it.for<[string, (setup: Setup) => void]>([
     [
       'landed but not confirmed yet',
       ({ fake }) => {
         fake.landedStatus = 'processed';
       },
-      false,
     ],
     [
       'the server of the status is behind the expiry',
@@ -265,18 +284,16 @@ describe.concurrent('expiry', () => {
         fake.statusSlot = 99;
         fake.unconfirmed = true;
       },
-      false,
     ],
   ])(
     'past the height, %s: one signature (T1/go/tx/tx/TestSend_ExpiryNeedsProof, T4/expired-without-proof)',
-    async ([, prepare, lands], { expect: check }) => {
+    async ([, prepare], { expect: check }) => {
       const setup = await setUpPayment();
       const { fake, newSender, signer } = setup;
       fake.blockHeight = 300;
       prepare(setup);
       const sent = newSender({ confirmTimeoutMs: 5_000 }).send(signer, [transfer(signer.address, signer.address)]);
-      if (lands) await sent;
-      else check(await failure(sent)).toBeInstanceOf(IndeterminateError);
+      check(await failure(sent)).toBeInstanceOf(IndeterminateError);
       check(fake.signatures).toHaveLength(1);
     },
   );

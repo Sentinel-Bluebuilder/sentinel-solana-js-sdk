@@ -14,3 +14,5 @@
 {"date":"2026-12-24","case":"T5/sweep","run":"devnet, at the start of a daemon run","instructions":["close_channel","withdraw_user_balance","withdraw_provider_bond"],"result":"landed: withdraw_provider_bond 5Lj87geitfXujK7xxkZws96pSRBNMcKVHPYh4duEV9NP4yP3E3PKHFtgi4Y2fCfnSKwRrLo4fSa26qcyhLap4Jbe"}
 {"date":"2026-12-24","case":"T8","run":"public run 51593197737, first jobs","result":"suite on Node 26 passed; Firefox 162.0.1 passed with Vite and Next; the webpack page did not load its code, open"}
 {"date":"2026-12-24","case":"T8/node-22, T8/node-24, T8/node-26, T8/bun, T8/chromium, T8/firefox, T8/webkit, T8/bundle-vite, T8/bundle-next, T8/compressed-answers","run":"public run 51593197737","result":"passed with Vite and Next; T8/bundle-webpack failed, open"}
+{"date":"2026-12-24","case":"T8/two-tabs","run":"local, headless Edge","result":"6 of 6 with Edge, 8 of 8 red proofs"}
+{"date":"2026-12-24","case":"T13/secret-scan, T13/audit","run":"local, source, package and history","result":"nothing found; npm audit 0"}

@@ -1853,14 +1853,6 @@ Refuses terms with an unknown basis.
 function validateTerms(terms: Terms): void;
 ```
 
-### settle
-
-Asks once what became of a transaction. Only an answer from the chain settles it: a read that fails is an error, and a server that has not seen the expiry yet leaves it unknown. While it can still land it is sent again: the same signed bytes land once only, and the first copy may never have left.
-
-```typescript
-function settle(context: SendContext, sent: InFlight): Promise<Outcome>;
-```
-
 ### sortedUniqueSubjects
 
 The subjects in the order that the program asks for, each one once.

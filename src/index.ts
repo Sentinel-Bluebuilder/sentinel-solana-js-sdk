@@ -48,7 +48,7 @@ export { newOperator, type Operator } from './sdk/operator.js';
 export { newSentinel, type Sentinel } from './sdk/sdk.js';
 export { newUser, type User } from './sdk/user.js';
 export * from './tx/errors.js';
-export { settle, type InFlight, type Outcome } from './tx/inflight.js';
+export type { InFlight, Outcome } from './tx/inflight.js';
 export { WrongNetworkError } from './tx/network.js';
 export { PreviewUnavailableError, type BalanceChange, type CostPreview } from './tx/preview.js';
 export { ProgramError } from './tx/program-error.js';

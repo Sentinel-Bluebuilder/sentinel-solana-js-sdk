@@ -30,7 +30,10 @@ const GENERATED_FOR_USERS = /^(?:get\w+Instruction(?:Async)?|find\w+Pda|parse\w+
 /** Calls that a run only saw refused, or did not make at all, whatever the text of its test says. */
 const NOT_PROVEN = { 'T7/live-daemon': ['startSession', 'stopSession', 'getSession', 'watchSession'] };
 /** A test that goes through a whole area by a table, and fails when it leaves a name out. The compiler cannot see that. */
-const WHOLE_AREAS = { 'dvpn/filters': 'T2/%s/filters' };
+const WHOLE_AREAS = [
+  [/^dvpn\/filters /, 'T2/%s/filters'],
+  [/^(?:distributor|dvpn) parse\w+Event$/, 'T2/%s/events'],
+];
 /** One line for each method: a break of one line says nothing about the next, so it has to name its method. */
 const ONE_LINE_EACH = /^src\/sdk\/(?:admin|operator|user)\.ts$/;
 /** The methods of the user that are more than one line. */
@@ -213,7 +216,12 @@ function callables({ checker, entries, program }) {
         `src/generated/dvpn/instructions/${inner.replace(/^get|Instruction(?:Async)?$/g, '').replace(/^./, (c) => c.toLowerCase())}.ts`,
       );
     }
-    if (files[0] === 'src/sdk/user.ts' && CHECKS.test(name.split('.').at(-1))) files.push('src/sdk/check.ts');
+    if (files[0] === 'src/sdk/user.ts') {
+      const method = name.split('.').at(-1);
+      if (CHECKS.test(method)) files.push('src/sdk/check.ts');
+      // Its type does not say which instruction it makes.
+      if (method === 'openSubscription') files.push('src/generated/dvpn/instructions/openSubscription.ts');
+    }
     if (!found.has(key)) found.set(key, { area, files, name });
   };
   const isError = (node) => /\bextends \w*Error\b/.test(node.getText().slice(0, node.getText().indexOf('{')));
@@ -352,6 +360,8 @@ function blocksOf(file, checker) {
       .filter(({ expression }) => expression.getText() === maker.name?.text)
       .flatMap((one) => [...one.arguments]);
   };
+  /** What the file does before each test belongs to all of them. */
+  const hooks = file.statements.filter((one) => /^before(?:All|Each)\(/.test(one.getText()));
   const look = (node, above) => {
     let next = above;
     if (ts.isCallExpression(node)) {
@@ -365,7 +375,7 @@ function blocksOf(file, checker) {
         if (isTest) {
           if (above === undefined)
             blocks.push({
-              calls: callsIn([node, ...handedOver(node)], checker),
+              calls: callsIn([node, ...handedOver(node), ...hooks], checker),
               direct: callsIn([node], checker, fileOf(file)),
               hasVectors: /\breadVectors\b/.test(node.getText()),
               file: fileOf(file),
@@ -422,7 +432,8 @@ function build() {
     if (keysOfBuilder.has(`${files[0]} ${name}`))
       for (const [other, one] of found) if (one.files.slice(1).includes(files[0])) keys.push(other);
     const isIn = ({ calls }) => keys.some((one) => calls.has(one));
-    const mine = blocks.filter((block) => isIn(block) || WHOLE_AREAS[area] === block.title);
+    const whole = WHOLE_AREAS.find(([names]) => names.test(`${area} ${name}`))?.[1];
+    const mine = blocks.filter((block) => isIn(block) || block.title === whole);
     const method = name.split('.').at(-1);
     const isReal = (run) =>
       isListed(run, files) &&

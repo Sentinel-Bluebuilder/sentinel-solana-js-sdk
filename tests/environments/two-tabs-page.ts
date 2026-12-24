@@ -18,22 +18,22 @@ const sender = new Sender({
   network: { mint: SYSTEM, name: 'localnet', programId: DVPN_PROGRAM_ADDRESS },
 });
 
-/** One lamport from the wallet to itself. */
-const transfer: Instruction = {
+/** A few lamports from the wallet to itself. Another bill is another amount: equal payments would be one transaction. */
+const transfer = (bill: string): Instruction => ({
   accounts: [
     { address: signer.address, role: AccountRole.WRITABLE_SIGNER },
     { address: signer.address, role: AccountRole.WRITABLE },
   ],
-  data: new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]),
+  data: new Uint8Array([2, 0, 0, 0, bill.charCodeAt(0), 0, 0, 0, 0, 0, 0, 0]),
   programAddress: SYSTEM,
-};
+});
 
 /** Pays the bill and says what came of it, an error by its name. */
 async function pay(bill: string): Promise<string> {
   try {
     return await journal.pay({
       bill,
-      instructions: [transfer],
+      instructions: [transfer(bill)],
       isPaid: () => Promise.resolve(false),
       sender,
       signer,

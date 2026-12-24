@@ -15,6 +15,7 @@ interface BillRecord {
 export interface Payment {
   /** Your own name for what is paid: one bill, one name. */
   readonly bill: string;
+  /** Different for each bill. Two equal payments at the same moment can be one transaction, which pays only once. */
   readonly instructions: readonly Instruction[];
   /** Reads the account that the payment changes, from this slot on: is the bill paid? */
   readonly isPaid: (slot: bigint) => Promise<boolean>;

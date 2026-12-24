@@ -31,7 +31,13 @@ try {
   await scenario('both tabs at once', async ({ chain, first, second }) => {
     chain.delays.set('sendTransaction', 300);
     const said = await Promise.all([pay(first), pay(second)]);
-    same('answers', said.toSorted().join(), 'PaymentPendingError,paid now');
+    // The other tab finds the payment open, or done when it comes late.
+    same('paying tabs', said.filter((one) => one === 'paid now').length, 1);
+    same(
+      'other answers',
+      said.every((one) => ['PaymentPendingError', 'paid before', 'paid now'].includes(one)),
+      true,
+    );
     same('the second tab later', await pay(second), 'paid before');
     same('payments', chain.signatures.length, 1);
   });
@@ -52,8 +58,14 @@ try {
     same('arrived before', chain.signatures.length, 0);
 
     chain.delays.clear();
-    same('the second tab sends the same bytes', await pay(second), 'PaymentPendingError');
-    same('and then sees them land', await pay(second), 'paid before');
+    // The browser frees the lock of a closed tab a moment later. Then the second tab sends the same bytes again.
+    let said = 'PaymentPendingError';
+    for (let tries = 0; said === 'PaymentPendingError' && tries < 100; tries += 1) {
+      said = await pay(second);
+      await sleep();
+    }
+    same('the second tab then sees them land', said, 'paid before');
+    same('sent again', chain.calls('sendTransaction') > 1, true);
     same('payments', chain.signatures.length, 1);
   });
 
@@ -65,6 +77,15 @@ try {
     same('payments', chain.signatures.length, 0);
     chain.simulate = () => ({ unitsConsumed: 5_000 });
     same('the bill can be paid after that', await pay(first), 'paid now');
+  });
+
+  await scenario('the server refuses a payment that is in the journal', async ({ chain, first, second }) => {
+    chain.fault = (method) => (method === 'sendTransaction' ? { code: -32_602, message: 'refused' } : undefined);
+    same('refused', (await pay(first)).startsWith('UnsentError'), true);
+    chain.fault = () => undefined;
+    // Nothing is left of it, or it would be sent after all.
+    same('the other tab pays', await pay(second), 'paid now');
+    same('payments', chain.signatures.length, 1);
   });
 
   await scenario('two bills are two payments', async ({ chain, first, second }) => {

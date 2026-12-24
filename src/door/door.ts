@@ -70,6 +70,7 @@ export type CallResult = 'answered' | 'busy' | 'cancelled' | 'credit' | 'lost' |
  * reaches the server. When the server refuses one call, all of them wait together, and one tries again.
  */
 export class Door {
+  /** @internal */
   readonly random: Random;
   readonly #calls = new Map<string, CallCount>();
   readonly #limit: Limit | undefined;
@@ -95,18 +96,19 @@ export class Door {
     return [...this.#calls.values()];
   }
 
-  /** Counts one call. */
+  /** @internal Counts one call. */
   count(method: string, result: CallResult): void {
     const key = `${method} ${result}`;
     this.#calls.set(key, { count: (this.#calls.get(key)?.count ?? 0) + 1, method, result });
   }
 
-  /** Tells the door how a call ended. */
+  /** @internal Tells the door how a call ended. */
   leave(leaving: Leaving): void {
     this.#rest.leave(leaving);
   }
 
   /**
+   * @internal
    * Lets a call through when the server neither rests nor is at its limit. It gives `true` to the one call that tries
    * after a rest; its end has to be told to `leave` in every case.
    */
