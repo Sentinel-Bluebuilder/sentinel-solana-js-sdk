@@ -64,6 +64,7 @@ exports[`T10/entry-points > the main one offers exactly these names 1`] = `
   "session",
   "sortedUniqueSubjects",
   "splitBatches",
+  "splitPairs",
   "streamAccrued",
   "streamEvents",
   "voucher",

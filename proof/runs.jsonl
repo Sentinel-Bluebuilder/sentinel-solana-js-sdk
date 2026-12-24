@@ -56,3 +56,5 @@
 {"date":"2026-12-25","case":"T5/live-events","network":"devnet","run":"public run 51649599390","result":"1 of 1: 40 transactions, 13 kinds of events, each read by its own parser too"}
 {"date":"2026-12-25","case":"T8/test","run":"public run 51650428480","result":"failed: 3 of 3578 tests, all in the tests themselves (an old option, a name, a signal that Node 22 takes); the code was right"}
 {"date":"2026-12-25","case":"T8/test","run":"public run 51653801634","result":"green on Linux, Windows and macOS: 3563 tests (Windows 3378, without those of the real program)"}
+{"date":"2026-12-25","case":"T8/test","run":"this computer, commit 5c7c8ed and the new name in the snapshot","result":"green on Linux: 3699 tests; on Windows 3513 and one snapshot without the new name splitPairs, then renewed"}
+{"date":"2026-12-25","case":"T9/breaks of the list stop","run":"this computer, commit 5c7c8ed","result":"39 of 39 breaks of the repairs of the payment path noticed"}
