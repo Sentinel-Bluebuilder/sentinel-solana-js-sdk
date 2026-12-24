@@ -26,3 +26,10 @@ the options of fetchBatch are not looked at|src/core/fetch.ts|s/(async fetchBatc
 the options of fetchMaybeBatch are not looked at|src/core/fetch.ts|s/(null\)\[\]> \{\n)    checkFetchOptions\(options\);\n/$1/|tests/core/fetch.test.ts
 the options of find are not looked at|src/core/fetch.ts|s/(async find\([^\n]*\n)    checkFetchOptions\(options\);\n/$1/|tests/core/fetch.test.ts
 the options of accountInfos are not looked at|src/program/client.ts|s/    checkFetchOptions\(options\);\n//|tests/program/client.test.ts
+an address is looked at without its type|src/validate/validate.ts|s/typeof value !== 'string' \x7c\x7c !isAddress\(value\)/!isAddress(value as string)/|tests/validate/validate.test.ts
+any text is an address|src/validate/validate.ts|s/ \x7c\x7c !isAddress\(value\)//|tests/validate/validate.test.ts
+a wrong address is refused without its field|src/validate/validate.ts|s/\$\{name\} is not an address/it is not an address/|tests/validate/validate.test.ts
+a pin with text before it is taken|src/validate/validate.ts|s/\^\[0-9a-f\]/[0-9a-f]/|tests/validate/validate.test.ts
+an unknown name is refused without the name|src/validate/validate.ts|s/\$\{unknown\} is not known/it is not known/|tests/validate/validate.test.ts
+a wrong configuration has the name of any error|src/validate/validate.ts|s/readonly name = 'InvalidConfigError'/readonly name = 'Error'/|tests/validate/validate.test.ts
+a stop does not reach the question for the metadata of a node|src/nodeapi/nodeapi.ts|s/getMetadata\(\{ signal \}\)/getMetadata({})/|tests/nodeapi/nodeapi.test.ts

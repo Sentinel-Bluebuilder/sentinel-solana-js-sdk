@@ -49,6 +49,7 @@ describe('T1/go/nodeapi/nodeapi/TestDiscover', () => {
     readonly allowPrivateAddress?: boolean;
     readonly change?: Partial<generated.Metadata>;
     readonly extra?: object;
+    readonly signal?: AbortSignal;
     readonly uri?: (url: string) => string;
     readonly uriLen?: number;
   }
@@ -72,6 +73,7 @@ describe('T1/go/nodeapi/nodeapi/TestDiscover', () => {
       node: { owner: OWNER, ...uriField(given.uri ? given.uri(url) : url, given.uriLen) },
       nodeAddress: NODE,
       programId: PROGRAM,
+      signal: given.signal,
       transport: plainTransport,
     });
     return { found, metadata, port: Number(url.split(':').at(-1)), server };
@@ -100,6 +102,17 @@ describe('T1/go/nodeapi/nodeapi/TestDiscover', () => {
     const { found } = await run(given);
     const error: unknown = await found.catch((reason: unknown) => reason);
     expect(findCause(error, InvalidResponseError)).toBeDefined();
+  });
+
+  it('says that the address of the node is wrong', async () => {
+    const { found } = await run({ uri: () => '' });
+    await expect(found).rejects.toThrow(/^parsing node uri: invalid peer url: /);
+  });
+
+  it('asks nothing after the caller has stopped', async () => {
+    const { found, server } = await run({ signal: AbortSignal.abort(new Error('stopped')) });
+    await expect(found).rejects.toThrow('stopped');
+    expect(server.received).toEqual([]);
   });
 
   it('says which api url is wrong', async () => {

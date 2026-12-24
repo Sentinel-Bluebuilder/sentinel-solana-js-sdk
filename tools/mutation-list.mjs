@@ -15,23 +15,41 @@ const SLOWER = { tx: 8 };
  */
 const GENERATED = ['src/nodeapi/api.ts', 'src/providerapi/api.ts'];
 
-const testsOf = (folder) =>
+/** Sources that tests of another folder go through. One that is gone is an error: the score would fall without a word. */
+const TESTED_ELSEWHERE = {
+  'src/core/wait.ts': ['tests/api/validated-transport.test.ts', 'tests/door/door-limit.test.ts', 'tests/tx/stop.test.ts'],
+  'src/validate/validate.ts': ['tests/tx/tx.test.ts'],
+};
+
+const testsIn = (folder) =>
   existsSync(`tests/${folder}`)
     ? readdirSync(`tests/${folder}`)
         .filter((name) => name.endsWith('.test.ts'))
         .map((name) => `tests/${folder}/${name}`)
     : [];
 
+const folderOf = (path) => path.split('/')[1];
+
+function testsOf(source) {
+  const elsewhere = TESTED_ELSEWHERE[source] ?? [];
+  const gone = elsewhere.filter((path) => !existsSync(path));
+  if (gone.length > 0) throw new Error(`${source}: not here: ${gone.join(', ')}`);
+  return [...testsIn(folderOf(source)), ...elsewhere];
+}
+
+const weightOf = (source) =>
+  statSync(source).size * Math.max(...testsOf(source).map((path) => SLOWER[folderOf(path)] ?? 1));
+
 function jobsOf(wanted) {
   const sources = readdirSync('src', { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name !== 'generated' && (wanted === '' || entry.name === wanted))
-    .filter(({ name }) => testsOf(name).length > 0)
+    .filter(({ name }) => testsIn(name).length > 0)
     .flatMap(({ name: folder }) =>
       readdirSync(`src/${folder}`)
         .filter((name) => name.endsWith('.ts') && name !== 'index.ts')
         .map((name) => `src/${folder}/${name}`)
         .filter((source) => !GENERATED.includes(source))
-        .map((source) => ({ source, weight: statSync(source).size * (SLOWER[folder] ?? 1) })),
+        .map((source) => ({ source, weight: weightOf(source) })),
     )
     .sort((a, b) => b.weight - a.weight);
   if (sources.length === 0) throw new Error('no source with tests is here');
@@ -49,7 +67,7 @@ function jobsOf(wanted) {
 
 const [first = '', second = ''] = process.argv.slice(2);
 if (first === '--tests') {
-  const tests = testsOf(/^src\/([a-z]+)\/[\w-]+\.ts$/.exec(second)?.[1] ?? '');
+  const tests = /^src\/[a-z]+\/[\w-]+\.ts$/.test(second) ? testsOf(second) : [];
   if (tests.length === 0) throw new Error(`no tests for ${JSON.stringify(second)}`);
   console.log(tests.join('\n'));
 } else {

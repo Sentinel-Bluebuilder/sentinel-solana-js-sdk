@@ -38,7 +38,7 @@
     "fmt-check": "prettier --check src tests",
     "generate": "node tools/generate.mjs",
     "lint": "eslint . --max-warnings 0",
-    "lint-selftest": "node tools/lint-selftest.mjs && node tools/generate-api.mjs --selftest",
+    "lint-selftest": "node tools/lint-selftest.mjs && node tools/generate-api.mjs --selftest && node tools/mutation-report.mjs --selftest",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

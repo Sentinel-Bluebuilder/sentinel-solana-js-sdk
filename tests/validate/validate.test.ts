@@ -1,6 +1,91 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkTime, InvalidConfigError, MAX_TIMER_MS } from '../../src/validate/validate.js';
+import {
+  checkAddress,
+  checkFingerprint,
+  checkNames,
+  checkTime,
+  InvalidConfigError,
+  MAX_TIMER_MS,
+} from '../../src/validate/validate.js';
+
+function refusal(check: () => void): unknown {
+  try {
+    check();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
+describe('T1/check-address', () => {
+  const PROGRAM = '11111111111111111111111111111111';
+
+  it.each([undefined, null, 5, {}, '', PROGRAM.slice(1), `${PROGRAM} `])('refuses %j', (value) => {
+    const error = refusal(() => {
+      checkAddress('programId', value);
+    });
+    expect(error).toBeInstanceOf(InvalidConfigError);
+    expect(error).toMatchObject({
+      message: 'invalid configuration: programId is not an address',
+      name: 'InvalidConfigError',
+    });
+  });
+
+  it('takes an address', () => {
+    expect(() => {
+      checkAddress('programId', PROGRAM);
+    }).not.toThrow();
+  });
+});
+
+describe('T1/check-fingerprint', () => {
+  const GOOD = '0123456789abcdef'.repeat(4);
+
+  it.each([
+    ['nothing', ''],
+    ['a digit too few', GOOD.slice(1)],
+    ['a digit too many in front', `0${GOOD}`],
+    ['a digit too many at the end', `${GOOD}0`],
+    ['a new line at the end', `${GOOD}\n`],
+    ['capital letters', GOOD.toUpperCase()],
+    ['a letter that is no digit', `${GOOD.slice(1)}g`],
+  ])('refuses %s', (_, fingerprint) => {
+    const check = (): void => {
+      checkFingerprint(fingerprint);
+    };
+    expect(check).toThrow(InvalidConfigError);
+    expect(check).toThrow('invalid configuration: fingerprint is not 64 small hex digits');
+  });
+
+  it('takes 64 small hex digits', () => {
+    expect(() => {
+      checkFingerprint(GOOD);
+    }).not.toThrow();
+  });
+});
+
+describe('T1/check-names', () => {
+  const known = { signal: true, timeoutMs: true };
+
+  it.each([
+    ['a misspelled one after a known one', { signal: 1, timeoutMS: 5 }, 'timeoutMS'],
+    ['one without a value', { signl: undefined }, 'signl'],
+    ['one that every object has', { toString: 1 }, 'toString'],
+  ])('refuses %s', (_, config, name) => {
+    const check = (): void => {
+      checkNames(config, known);
+    };
+    expect(check).toThrow(InvalidConfigError);
+    expect(check).toThrow(`invalid configuration: ${name} is not known`);
+  });
+
+  it.each([{}, { timeoutMs: 5 }, { signal: undefined, timeoutMs: 5 }])('takes %j', (config) => {
+    expect(() => {
+      checkNames(config, known);
+    }).not.toThrow();
+  });
+});
 
 describe('T1/check-time', () => {
   it.each([

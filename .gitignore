@@ -29,3 +29,4 @@ tools/parity.mjs
 tools/improvements.mjs
 tools/standards.mjs
 tools/chat-scan.mjs
+tools/missing-rows.mjs
