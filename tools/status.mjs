@@ -33,6 +33,7 @@ const NOT_PROVEN = { 'T7/live-daemon': ['startSession', 'stopSession', 'getSessi
 const WHOLE_AREAS = [
   [/^dvpn\/filters /, 'T2/%s/filters'],
   [/^(?:distributor|dvpn) parse\w+Event$/, 'T2/%s/events'],
+  [/^daemon Daemon\.(?:client|daemon|node|provider)\./, 'T7/every-call'],
 ];
 /** One line for each method: a break of one line says nothing about the next, so it has to name its method. */
 const ONE_LINE_EACH = /^src\/sdk\/(?:admin|operator|user)\.ts$/;
@@ -96,7 +97,10 @@ export function covers(run, title) {
  * A red proof counts for a name when it broke a file of the name and was seen by a test that calls the name. One that
  * says which function of the file it broke counts for that one only.
  */
-export function isRedFor({ file, seenBy, tests, what = '' }, { blocks, files, isAlone, method, others = [] }) {
+export function isRedFor(
+  { file, seenBy, seenText = '', tests, what = '' },
+  { blocks, files, isAlone, method, others = [] },
+) {
   if (!files.includes(file)) return false;
   const words = what.split(/\W+/);
   if (!words.includes(method) && (ONE_LINE_EACH.test(file) || others.some((other) => words.includes(other))))
@@ -105,6 +109,8 @@ export function isRedFor({ file, seenBy, tests, what = '' }, { blocks, files, is
   return blocks.some(
     (block) =>
       tests.includes(block.file) ||
+      // The titles stand in a list with commas, and a title may have some of its own.
+      (block.title.includes(', ') && seenText.includes(block.title)) ||
       seenBy.some((title) => isTitle(title, block.title) && (TITLE_OF_A_CALL.exec(title)?.[1] ?? method) === method),
   );
 }
@@ -142,7 +148,10 @@ function redProofs() {
         const [, before, set, after] = /^(.*)\{(.+)\}(.*)$/.exec(cells[1]) ?? [];
         const files = set ? set.split(',').map((part) => before + part + after) : [cells[1]];
         const seenBy = (cells[4] ?? '').split(', ').filter(Boolean);
-        if (count > 0) rows.push(...files.map((file) => ({ file: sourceOf(file), seenBy, tests: [], what: cells[2] })));
+        if (count > 0)
+          rows.push(
+            ...files.map((file) => ({ file: sourceOf(file), seenBy, seenText: cells[4], tests: [], what: cells[2] })),
+          );
       } else if (/^[A-Z]+\d+$/.test(cells[0]) && cells.length === 4) {
         const isFile = cells[3].startsWith('tests/');
         const row = { file: sourceOf(cells[2]), seenBy: [], tests: isFile ? [cells[3]] : [], what: cells[1] };
@@ -627,6 +636,10 @@ function selftest() {
     'a break of one method of the user does not count for the next': !isRedFor(
       { ...red, file: 'src/sdk/user.ts', what: 'the rent has no receiver' },
       { ...mine, files: ['src/sdk/user.ts'], method: 'closeGrant' },
+    ),
+    'a title with a comma is found whole': isRedFor(
+      { ...red, seenBy: ['T1/b (x', 'y)'], seenText: 'T1/b (x, y)' },
+      { ...mine, blocks: [{ ...block, title: 'T1/b (x, y)' }] },
     ),
     'a red proof without a test does not': !isRedFor({ ...red, seenBy: [] }, mine),
     'a row changed by hand is refused': problems(page.replace('Tested', 'Verified'), page, []).length === 1,

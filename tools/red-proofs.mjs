@@ -1,21 +1,24 @@
 // Red proofs: breaks the code in one place at a time and notes which tests see it. The breaks are in
-// tests/red/<list>.txt, one a line: name|file|perl expression|test files. A bar inside is written \x7c.
+// tests/red/<list>.txt, one a line: name|file|perl expression|test files. A bar inside is written \x7c, and a line that
+// starts with # is a remark. The names say what is wrong then, so the lists stay in this repo; see `--neutral`.
 //
 //   node tools/red-proofs.mjs --check       every break changes its file and can be read; runs no test
 //   node tools/red-proofs.mjs --selftest
+//   node tools/red-proofs.mjs --neutral     writes tests/breaks.txt for the public repo: no names, only public files
+//   node tools/red-proofs.mjs --take <results...>   writes the rows of a public run to .work/red-results/ledger.md
 //   tools/red-proofs.sh <copy> <list> <first> <number>   runs them, on a copy of the folder in Linux
-import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 
-import ts from 'typescript';
+import { breakFile, BREAKS, judge, parseLine, parseList, prove, runTests, syntaxError } from './breaks.mjs';
 
 const LISTS = 'tests/red';
-const FIELDS = 4;
-/** One run of the tests of a break. */
-const LIMIT_MS = 300_000;
+const RESULTS = '.work/red-results';
+const ID_LENGTH = 12;
+/** The mirror tool refuses an address that it does not know, so such a break stays here. */
+const ADDRESS = /\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/;
 const WIDTH = 'UNREADABLE'.length;
 
 // ─── Lists ───
@@ -26,98 +29,29 @@ const listNames = () =>
     .map((name) => name.slice(0, -'.txt'.length))
     .sort();
 
-function parseLine(line) {
-  const fields = line.split('|');
-  if (fields.length !== FIELDS || fields.some((field) => field.trim() === '')) throw new Error(`not 4 fields: ${line}`);
-  const [name, file, expression, tests] = fields;
-  return { expression, file, name, tests: tests.trim().split(/\s+/) };
-}
-
 function readList(list) {
   if (!listNames().includes(list))
     throw new Error(`no list ${JSON.stringify(list)}; there are ${listNames().join(', ')}`);
-  return readFileSync(join(LISTS, `${list}.txt`), 'utf8')
-    .split(/\r?\n/)
-    .filter((line) => line !== '')
-    .map(parseLine);
+  return parseList(readFileSync(join(LISTS, `${list}.txt`), 'utf8'));
 }
 
-// ─── One break ───
+/** Follows from the change and the tests only, so it tells nothing about the name. */
+const idOf = ({ expression, file, tests }) =>
+  createHash('sha256')
+    .update([file, expression, tests.join(' ')].join('|'))
+    .digest('hex')
+    .slice(0, ID_LENGTH);
 
-/** The file after the break, or why it proves nothing. */
-function breakFile({ expression, file }) {
-  const whole = readFileSync(file, 'utf8').replaceAll('\r', '');
-  // From a file: on Windows, perl loses some backslashes of its arguments.
-  const folder = mkdtempSync(join(tmpdir(), 'red-'));
-  const script = join(folder, 'break.pl');
-  writeFileSync(script, `${expression}\n`);
-  const perl = spawnSync('perl', ['-0p', script], { encoding: 'utf8', input: whole });
-  rmSync(folder, { force: true, recursive: true });
-  if (perl.error) throw perl.error;
-  if (perl.status !== 0) return { state: 'unreadable', why: perl.stderr.trim() };
-  const broken = perl.stdout.replaceAll('\r', '');
-  if (broken === whole) return { state: 'no change' };
-  const why = file.endsWith('.ts') ? syntaxError(broken, file) : undefined;
-  return why === undefined ? { broken, whole } : { state: 'unreadable', why };
+function rowsOf(results) {
+  const date = new Date().toISOString().slice(0, 'yyyy-mm-dd'.length);
+  return results
+    .filter(({ state }) => state === 'red')
+    .map(
+      ({ failed, file, name, seenBy }) =>
+        `| ${date} | ${file.replace('src/', '')} | ${name} | ${failed} | ${seenBy.join(', ')} |\n`,
+    )
+    .join('');
 }
-
-/** A source that cannot be read fails every test and proves nothing. */
-function syntaxError(text, fileName) {
-  const { diagnostics } = ts.transpileModule(text, {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext },
-    fileName,
-    reportDiagnostics: true,
-  });
-  const [first] = diagnostics ?? [];
-  return first && ts.flattenDiagnosticMessageText(first.messageText, ' ');
-}
-
-/** What the report of the test runner says: only a failed test is a red proof, a test file that does not load is none. */
-function judge(report) {
-  if (report === undefined) return { state: 'unreadable', why: 'the tests came to no end' };
-  const tests = report.testResults.flatMap(({ assertionResults }) => assertionResults);
-  const failed = tests.filter(({ status }) => status === 'failed');
-  if (failed.length > 0) {
-    const seenBy = [...new Set(failed.map(({ ancestorTitles, title }) => ancestorTitles.at(-1) ?? title))];
-    return { failed: failed.length, seenBy, state: 'red' };
-  }
-  const isBroken = report.testResults.some(({ status }) => status === 'failed');
-  if (isBroken) return { state: 'unreadable', why: 'a test file does not load' };
-  if (!tests.some(({ status }) => status === 'passed')) return { state: 'unreadable', why: 'no test ran' };
-  return { state: 'missed' };
-}
-
-function runTests(files) {
-  const folder = mkdtempSync(join(tmpdir(), 'red-'));
-  const output = join(folder, 'report.json');
-  try {
-    const vitest = join('node_modules', 'vitest', 'vitest.mjs');
-    spawnSync(
-      process.execPath,
-      [vitest, 'run', ...files, '--maxWorkers=1', '--reporter=json', `--outputFile=${output}`],
-      {
-        killSignal: 'SIGKILL',
-        stdio: 'ignore',
-        timeout: LIMIT_MS,
-      },
-    );
-    return existsSync(output) ? JSON.parse(readFileSync(output, 'utf8')) : undefined;
-  } finally {
-    rmSync(folder, { force: true, recursive: true });
-  }
-}
-
-function prove(row) {
-  const { broken, whole, ...problem } = breakFile(row);
-  if (broken === undefined) return problem;
-  writeFileSync(row.file, broken);
-  try {
-    return judge(runTests(row.tests));
-  } finally {
-    writeFileSync(row.file, whole);
-  }
-}
-
 // ─── Commands ───
 
 function check() {
@@ -154,15 +88,39 @@ function run(list, first, count, folder) {
     return result;
   });
   writeFileSync(join(folder, `${list}-${first}.json`), `${JSON.stringify(results, undefined, 2)}\n`);
-  const date = new Date().toISOString().slice(0, 'yyyy-mm-dd'.length);
   const red = results.filter(({ state }) => state === 'red');
-  const lines = red.map(
-    ({ failed, file, name, seenBy }) =>
-      `| ${date} | ${file.replace('src/', '')} | ${name} | ${failed} | ${seenBy.join(', ')} |\n`,
-  );
-  appendFileSync(join(folder, 'ledger.md'), lines.join(''));
+  appendFileSync(join(folder, 'ledger.md'), rowsOf(results));
   console.log(`${red.length} of ${results.length} red`);
   return red.length === results.length;
+}
+async function neutral() {
+  // Only here: the public copy has no such tool.
+  const { ALLOWED, selectFiles } = await import('./mirror.mjs');
+  const files = selectFiles(ALLOWED);
+  const isPublic = (path) => Boolean(files.get(path));
+  const all = listNames().flatMap(readList);
+  const rows = all.filter(
+    ({ expression, file, tests }) => [file, ...tests].every(isPublic) && !ADDRESS.test(expression),
+  );
+  const lines = rows.map((row) => [idOf(row), row.file, row.expression, row.tests.join(' ')].join('|'));
+  writeFileSync(BREAKS, `${[...new Set(lines)].sort().join('\n')}\n`);
+  console.log(`${new Set(lines).size} of ${all.length} breaks written to ${BREAKS}`);
+  return true;
+}
+
+/** Gives the results of a public run their names back. */
+function take(...paths) {
+  const known = new Map(listNames().flatMap((list) => readList(list).map((row) => [idOf(row), row])));
+  const results = paths.flatMap((path) => JSON.parse(readFileSync(path, 'utf8')));
+  if (results.length === 0) throw new Error('no results');
+  const named = results.map(({ id, ...result }) => ({ ...known.get(id), ...result, id }));
+  mkdirSync(RESULTS, { recursive: true });
+  appendFileSync(join(RESULTS, 'ledger.md'), rowsOf(named.filter(({ name }) => name !== undefined)));
+  for (const { id, name = 'not in the lists any more', state, why = '' } of named)
+    if (state !== 'red' || !known.has(id)) console.log(`${state} ${id} ${name} ${why}`);
+  const red = named.filter(({ id, state }) => state === 'red' && known.has(id)).length;
+  console.log(`${red} of ${results.length} red and taken`);
+  return red === results.length;
 }
 function selftest() {
   const report = (status, tests) => ({
@@ -189,6 +147,10 @@ function selftest() {
     'a source that can be read passes': syntaxError('const a: number = 1;', 'a.ts') === undefined,
     'a line of three fields is refused': throws('a|b|c'),
     'a line of five fields is refused': throws('a|b|c|d|e'),
+    'a line without a test file is refused': throws('a|b|c|\\'),
+    'a remark is no break': parseList('# a|b\n').length === 0,
+    'an id does not follow the name':
+      idOf(parseLine('a|b|c|tests/x.test.ts')) === idOf(parseLine('z|b|c|tests/x.test.ts')),
   };
   const wrong = Object.entries(checks).filter(([, isRight]) => !isRight);
   for (const [name] of wrong) console.error(`wrong: ${name}`);
@@ -196,7 +158,7 @@ function selftest() {
   return wrong.length === 0;
 }
 
-const COMMANDS = { '--check': check, '--run': run, '--selftest': selftest };
+const COMMANDS = { '--check': check, '--neutral': neutral, '--run': run, '--selftest': selftest, '--take': take };
 const [command, ...values] = process.argv.slice(2);
 if (!Object.hasOwn(COMMANDS, command ?? '')) throw new Error(`one of ${Object.keys(COMMANDS).join(', ')}`);
-if (COMMANDS[command](...values) === false) process.exitCode = 1;
+if ((await COMMANDS[command](...values)) === false) process.exitCode = 1;

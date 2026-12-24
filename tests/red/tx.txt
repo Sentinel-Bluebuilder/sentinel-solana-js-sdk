@@ -1,13 +1,13 @@
 status before code|src/tx/rpc-failure.ts|s/if \(rpcCode !== undefined\) return REFUSED_CODES\.includes\(rpcCode\);\n//|tests/tx/rpc-failure.test.ts
 -32429 counts as refused|src/tx/rpc-failure.ts|s/const REFUSED_CODES: readonly number\[\] = \[/const REFUSED_CODES: readonly number[] = [-32429,/|tests/tx/rpc-failure.test.ts
 closed port not seen|src/tx/rpc-failure.ts|s/  'ECONNREFUSED',\n//|tests/tx/rpc-failure.test.ts
-unhealthy server not transient|src/tx/rpc-failure.ts|s/ \x7c\x7c rpcCode === RPC_NODE_UNHEALTHY//|\
-wrong network passes|src/tx/network.ts|s/if \(genesisHash !== expected\)/if (false)/|tests/generated/fixtures.test.ts
-missing method is an error|src/tx/network.ts|s/if \(isMethodNotFound\(error\)\) return;//|tests/generated/fixtures.test.ts
-failed read passes|src/tx/network.ts|s/if \(isMethodNotFound\(error\)\) return;/return;/|tests/generated/fixtures.test.ts
-oldest slots used|src/tx/priority-fee.ts|s/compare\(b\.slot, a\.slot\)/compare(a.slot, b.slot)/|tests/generated/fixtures.test.ts
-rounds down|src/tx/priority-fee.ts|s/ \+ MICRO_LAMPORTS_PER_LAMPORT - 1n//|tests/generated/fixtures.test.ts
-no cap|src/tx/priority-fee.ts|s/total < maxFee \? total : maxFee/total/|tests/generated/fixtures.test.ts
+unhealthy server not transient|src/tx/rpc-failure.ts|s/ \x7c\x7c rpcCode === RPC_NODE_UNHEALTHY//|tests/tx/rpc-failure.test.ts
+wrong network passes|src/tx/network.ts|s/if \(genesisHash !== expected\)/if (false)/|tests/tx/rpc-failure.test.ts tests/tx/inflight.test.ts
+missing method is an error|src/tx/network.ts|s/if \(isMethodNotFound\(error\)\) return;//|tests/tx/rpc-failure.test.ts tests/tx/inflight.test.ts
+failed read passes|src/tx/network.ts|s/if \(isMethodNotFound\(error\)\) return;/return;/|tests/tx/rpc-failure.test.ts tests/tx/inflight.test.ts
+oldest slots used|src/tx/priority-fee.ts|s/compare\(b\.slot, a\.slot\)/compare(a.slot, b.slot)/|tests/tx/priority-fee.test.ts
+rounds down|src/tx/priority-fee.ts|s/ \+ MICRO_LAMPORTS_PER_LAMPORT - 1n//|tests/tx/priority-fee.test.ts
+no cap|src/tx/priority-fee.ts|s/total < maxFee \? total : maxFee/total/|tests/tx/priority-fee.test.ts
 a payment does not use the money lane|src/tx/tx.ts|s/withLane\(options\.client\.transport, 'money'\)/withLane(options.client.transport, 'normal')/|tests/tx/door.test.ts
 expired without knowing the slot|src/tx/confirm.ts|s/status\.contextSlot >= height\.absoluteSlot/true/|tests/tx/inflight.test.ts
 abort in the wallet is ignored|src/tx/tx.ts|s/signal\?\.throwIfAborted\(\);//|tests/tx/tx.test.ts

@@ -28,3 +28,5 @@ an empty answer has another name|src/tx/errors.ts|s/name = .EmptyAnswerError./na
 a voucher has another length|src/voucher/voucher.ts|s/MESSAGE_BYTES = 80/MESSAGE_BYTES = 81/|tests/package/exports.test.ts
 a time before 1970 is cut the wrong way|src/auth/auth.ts|s/Math.floor\(time/Math.trunc(time/|tests/package/exports.test.ts
 the transfer of a fee has less room|src/paymaster/kora.ts|s/COMPUTE_UNITS = 10_000/COMPUTE_UNITS = 9_000/|tests/package/exports.test.ts
+# messages: the round trip uses the same description for both ways, so a wrong type of a field would not be noticed there
+# node-connections: the case of a call in flight has no break, it shows what Node and the server do

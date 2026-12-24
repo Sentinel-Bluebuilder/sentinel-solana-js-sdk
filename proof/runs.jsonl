@@ -21,3 +21,4 @@
 {"date":"2026-12-24","case":"T4/settle-while-sending","run":"local, fake chain","result":"confirmed: a record settled during its send can lead to two payments; the rule in the docs is to settle only after the send has ended"}
 {"date":"2026-12-24","case":"T1, T3, T4, T6, T9 and T10 in public","run":"public run 51605476919, first with the whole SDK","result":"Linux with Node 24.24: 2906 of 2910, Node 22.24: 2909 of 2910, Windows: 2728 of 2733 and 2729 of 2733 (177 skipped, no LiteSVM there); all causes repaired: a stale text, file modes on Windows, signers of small order, a limit at the edge"}
 {"date":"2026-12-24","case":"T8/bundle-webpack","run":"public runs 51610367281 and 51610898287","result":"Kit alone breaks too: webpack 5.114.0 to 5.114.2 lose a value in their own new minifier; 5.112.2, 5.113.0 and 5.114.3 are good"}
+{"date":"2026-12-24","case":"T9/mutation","run":"local, StrykerJS","result":"src/tx/inflight.ts 100 % (45 of 45)"}
