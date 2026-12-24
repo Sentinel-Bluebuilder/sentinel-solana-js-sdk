@@ -6,6 +6,7 @@ import { UnexpectedRedirectError, UnexpectedStatusError } from '../api/transport
 import { inStep, wrapError } from '../core/wrap-error.js';
 import { addressOf, cleaner } from '../door/rpc-attempt.js';
 import type { Clean } from '../door/rpc-attempt.js';
+import { checkTime } from '../validate/validate.js';
 
 const FREE = 'free';
 const HTTP_FIRST_ERROR = 300;
@@ -35,7 +36,8 @@ export interface ClientOptions {
 export interface Estimate {
   /** Undefined when the server did not name a price in the token. */
   readonly feeBaseUnits: bigint | undefined;
-  readonly feeLamports: bigint;
+  /** Undefined when the server did not name it. */
+  readonly feeLamports: bigint | undefined;
   readonly paymentAddress: Address;
   readonly signer: Address;
 }
@@ -69,6 +71,7 @@ export class Client {
   readonly #timeoutMs: number;
 
   constructor(endpoint: string, { apiKey, timeoutMs = REQUEST_TIMEOUT_MS }: ClientOptions = {}) {
+    checkTime('timeoutMs', timeoutMs);
     const { address: target, headers } = addressOf(endpoint);
     this.#address = target;
     this.#clean = cleaner(endpoint, apiKey === undefined ? [] : [apiKey.trim()]);
@@ -90,7 +93,7 @@ export class Client {
     });
     return this.#call({ method: 'estimateTransactionFee', params, signal }, (result) => ({
       feeBaseUnits: optionalU64(result, 'fee_in_token'),
-      feeLamports: optionalU64(result, 'fee_in_lamports') ?? 0n,
+      feeLamports: optionalU64(result, 'fee_in_lamports'),
       paymentAddress: readAddress(result, 'payment_address'),
       signer: readAddress(result, 'signer_pubkey'),
     }));

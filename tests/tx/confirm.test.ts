@@ -120,6 +120,22 @@ const fails = (): never => {
   throw new RpcLostError('timeout');
 };
 
+describe('T4/failed-with-unreadable-logs: the chain said that it failed', () => {
+  it('stays the answer when not even its error can be read', async () => {
+    const err = {
+      ...PAUSED,
+      toJSON: () => {
+        throw new Error('no text');
+      },
+    };
+    const { context, logs } = serve({ answers: { getSignatureStatuses: () => landed('confirmed', err) } });
+    const { end } = await follow(context);
+    expect(end).toBeInstanceOf(FailedOnChainError);
+    expect(end).toHaveProperty('cause.InstructionError');
+    expect(logs.join('\n')).toContain('reading the reason of the failure');
+  });
+});
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['clearTimeout', 'performance', 'setTimeout'] });
 });

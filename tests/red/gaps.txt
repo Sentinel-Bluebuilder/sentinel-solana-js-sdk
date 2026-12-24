@@ -49,3 +49,18 @@ a failed payment does not name the earlier try|src/tx/errors.ts|s/details\.prior
 a failed payment does not say that its fee was paid|src/tx/errors.ts|s/, only its fee was paid//|tests/tx/faults.test.ts
 watch does not look at the address of the program|src/core/watch.ts|s/  checkAddress\('programId', programId\);[^\n]*\n//|tests/core/logs.test.ts
 streamEvents does not look at the address of the program|src/core/logs.ts|s/  checkAddress\('programId', programId\);\n//|tests/core/logs.test.ts
+the bytes of a key stay in memory|src/key/key.ts|s/    bytes\.fill\(0\);\n//|tests/key/key-on-disk.test.ts
+a key file stays open|src/key/key.ts|s/      await file\.close\(\);\n//|tests/key/key-on-disk.test.ts
+an answer without a body leaves the connection open|src/api/node-transport.ts|s/    message\.resume\(\);\n//|tests/api/node-transport.test.ts
+a connection that closes by itself is waited for without end|src/api/node-transport.ts|s/    secured\.once\('close', \(\) => \{\n[^\n]*\n    \}\);\n//|tests/api/node-transport.test.ts
+a call that has ended stays on the signal|src/api/node-transport.ts|s/      signal\.removeEventListener\('abort', stop\);\n//|tests/api/node-transport.test.ts
+a good key is called bad where the runtime cannot use it|src/key/key.ts|s/isSolanaError\(error, SOLANA_ERROR__KEYS__PUBLIC_KEY_MUST_MATCH_PRIVATE_KEY\)/isSolanaError(error) \x7c\x7c true/|tests/key/key.test.ts
+the error of the runtime goes on with the key in it|src/key/key.ts|s/\(error as Error\)\.name/(error as Error).message/|tests/key/key.test.ts
+a fee that the paymaster does not name is zero|src/paymaster/client.ts|s/optionalU64\(result, 'fee_in_lamports'\)/optionalU64(result, 'fee_in_lamports') ?? 0n/|tests/paymaster/client.test.ts
+a private address inside a nat64 address passes|src/api/public-addr.ts|s/  \{ at: 12, prefix: parsePrefix\('64:ff9b::\/96'\) \},\n//|tests/api/peer-url.test.ts
+a private address inside a 6to4 address passes|src/api/public-addr.ts|s/  \{ at: 2, prefix: parsePrefix\('2002::\/16'\) \},\n//|tests/api/peer-url.test.ts
+a 6to4 address is judged by its last bytes|src/api/public-addr.ts|s/at: 2, /at: 12, /|tests/api/peer-url.test.ts
+the old form with an ipv4 address at the end passes|src/api/public-addr.ts|s/  '::\/96',\n/  '::\/127',\n/|tests/api/peer-url.test.ts
+the nat64 addresses for private use pass|src/api/public-addr.ts|s/  '64:ff9b:1::\/48',\n//|tests/api/peer-url.test.ts
+every nat64 address is refused|src/api/public-addr.ts|s/  '::\/96',\n/  '::\/96',\n  '64:ff9b::\/96',\n/; s/  \{ at: 12, prefix: parsePrefix\('64:ff9b::\/96'\) \},\n//|tests/api/peer-url.test.ts
+a time limit of the paymaster that no timer can keep is taken|src/paymaster/client.ts|s/    checkTime\('timeoutMs', timeoutMs\);\n//|tests/paymaster/client.test.ts

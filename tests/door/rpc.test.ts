@@ -67,6 +67,7 @@ describe('T1/go/cli/commitment/TestValidate_RefusesTheProcessedCommitment', () =
   it.each([
     ['timeoutMs', 0],
     ['timeoutMs', Number.NaN],
+    ['timeoutMs', Number.POSITIVE_INFINITY],
     ['url', 'not an address'],
     ['wsUrl', ''],
   ])('refuses %s = %j', (field, value) => {
@@ -74,6 +75,11 @@ describe('T1/go/cli/commitment/TestValidate_RefusesTheProcessedCommitment', () =
     expect(() => {
       validateRpcConfig(config);
     }).toThrow(new RegExp(`^invalid configuration: ${field} `));
+  });
+
+  it('a client for calls refuses a time limit that would be over at once', () => {
+    const config = { ...defaultRpcConfig('devnet'), timeoutMs: Number.POSITIVE_INFINITY };
+    expect(() => newClient(config)).toThrow('invalid configuration: timeoutMs max=');
   });
 
   it('refuses a name that it does not know, and takes an optional one without a value', () => {

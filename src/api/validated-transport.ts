@@ -2,6 +2,7 @@ import type { MessagePartialSigner } from '@solana/kit';
 
 import { applyRequestSignature, signRequest } from '../auth/request.js';
 import { inStep } from '../core/wrap-error.js';
+import { checkTime } from '../validate/validate.js';
 import { CODE_PATTERN, MAX_ERROR_MESSAGE_BYTES, parseError } from './error.js';
 import { parseAddr, validatePublicAddr } from './public-addr.js';
 import { atPlace, decodeJson, InvalidResponseError, type Schema } from './schema.js';
@@ -157,6 +158,7 @@ export class ApiCaller {
     if (options.allowPrivateAddress !== true) refusePrivate(options.baseUrl);
     this.#options = options;
     this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    checkTime('timeoutMs', this.#timeoutMs);
     this.#transport = options.transport ?? fetchHttp;
   }
 

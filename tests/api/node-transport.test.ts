@@ -1,6 +1,8 @@
+import { getEventListeners } from 'node:events';
 import { createServer, type Server } from 'node:https';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { connect, createServer as createTcpServer, Socket, type AddressInfo } from 'node:net';
+import { createServer as createTlsServer } from 'node:tls';
 
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 
@@ -49,6 +51,37 @@ const request = (change: Partial<HttpRequest> = {}): HttpRequest => ({
 
 const local = newNodeTransport({ allowPrivateAddress: true });
 
+/** A server that notes every byte it can read, answers without a body and never closes a connection by itself. */
+async function startTls(): Promise<{
+  readonly hasClosed: () => boolean;
+  readonly seen: () => string;
+  readonly url: string;
+}> {
+  let [closed, text] = [0, ''];
+  const sockets = new Set<Socket>();
+  const tls = createTlsServer({ cert, key }, (socket) => {
+    socket.on('error', () => undefined);
+    socket.on('data', (chunk: Buffer) => {
+      text += chunk.toString();
+      if (text.endsWith('\r\n\r\n')) socket.write('HTTP/1.1 204 No Content\r\n\r\n');
+    });
+  });
+  tls.on('connection', (socket: Socket) => {
+    sockets.add(socket);
+    socket.on('error', () => undefined).on('close', () => (closed += 1));
+  });
+  await new Promise<void>((resolve) => tls.listen(0, '127.0.0.1', resolve));
+  onTestFinished(() => {
+    for (const socket of sockets) socket.destroy();
+    tls.close();
+  });
+  return {
+    hasClosed: () => closed > 0 && closed === sockets.size,
+    seen: () => text,
+    url: `https://127.0.0.1:${String((tls.address() as AddressInfo).port)}/`,
+  };
+}
+
 describe('T1/go/api/transport/TestNewPinnedHTTPClient', () => {
   it('takes the server with the right certificate', async () => {
     expect((await local(request())).status).toBe(204);
@@ -62,6 +95,21 @@ describe('T1/go/api/transport/TestNewPinnedHTTPClient', () => {
     const wrong = request({ body, fingerprint: other, method: 'POST' });
     await expect(local(wrong)).rejects.toThrow(FingerprintMismatchError);
     expect(requests).toEqual([]);
+  });
+
+  it('not one byte, also not a part of a request, and the connection is closed', async () => {
+    const { hasClosed, seen, url } = await startTls();
+    const wrong = request({ fingerprint: '0'.repeat(fingerprint.length), url });
+    await expect(local(wrong)).rejects.toMatchObject({
+      message: 'server certificate fingerprint mismatch',
+      name: 'FingerprintMismatchError',
+    });
+    await expect.poll(hasClosed).toBe(true);
+    expect(seen()).toBe('');
+
+    // The same server does see a request that may go out.
+    expect((await local(request({ url }))).status).toBe(204);
+    expect(seen()).toMatch(/^GET /);
   });
 
   it('takes any certificate when no fingerprint is asked for', async () => {
@@ -307,6 +355,30 @@ describe('T6/node-transport: the way to the server', () => {
     });
     return `https://127.0.0.1:${String((silent.address() as AddressInfo).port)}/`;
   };
+
+  it('closes the connection after an answer without a body, although the server does not', async () => {
+    const { hasClosed, url } = await startTls();
+    expect((await local(request({ url }))).status).toBe(204);
+    await expect.poll(hasClosed).toBe(true);
+  });
+
+  it('a call that has ended leaves nothing on the signal, which an app may use for many calls', async () => {
+    const { signal } = new AbortController();
+    const dial = (address: string, to: number): Promise<Socket> => Promise.resolve(connect(to, address));
+    const transport = newNodeTransport({ allowPrivateAddress: true, dial });
+    for (let calls = 0; calls < 3; calls += 1) await transport(request({ signal }));
+    await expect.poll(() => getEventListeners(signal, 'abort').length).toBe(0);
+  });
+
+  it('a connection of the app that closes by itself is an error, and not a wait without end', async () => {
+    let mine: Socket | undefined;
+    const url = await startSilent((socket) => {
+      socket.on('error', () => undefined).once('data', () => mine?.destroy());
+    });
+    const dial = (address: string, to: number): Promise<Socket> => Promise.resolve((mine = connect(to, address)));
+    const transport = newNodeTransport({ allowPrivateAddress: true, dial });
+    await expect(transport(request({ url }))).rejects.toThrow('the server closed the connection');
+  });
 
   it('stops while the connection is made secret, and closes it', async () => {
     const stop = new AbortController();

@@ -77,7 +77,10 @@ export function sortedUniqueSubjects(subjects: readonly Address[]): readonly Add
     .map(({ subject }) => subject);
 }
 
-/** Sorts the subjects and splits them, one batch for each transaction. No batch when not even one subject fits. */
+/**
+ * Sorts the subjects and splits them, one batch for each transaction. No batch when not even one subject fits. As in Go,
+ * `validateBatch` and the functions of the SDK take no batch that was split for more than the usual `maxBytes`.
+ */
 export function splitBatches(
   kind: BatchKind,
   subjects: readonly Address[],

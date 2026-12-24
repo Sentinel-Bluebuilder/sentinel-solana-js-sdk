@@ -13,8 +13,35 @@ import type { GrantSource, MetadataClaims, SignedMessage } from '../auth/auth.js
 import { inStep } from '../core/wrap-error.js';
 import type { Provider } from '../generated/dvpn/accounts/provider.js';
 import { PERM_SIGN_PROVIDER_METADATA, providerUri } from '../program/program.js';
-import { checkFingerprint } from '../validate/validate.js';
+import { checkFingerprint, checkNames } from '../validate/validate.js';
 import { metadataSchema, ProviderApi, type Metadata } from './api.js';
+
+const CLIENT_NAMES: Readonly<Record<keyof ClientOptions, true>> = {
+  allowPrivateAddress: true,
+  timeoutMs: true,
+  transport: true,
+};
+
+const DISCOVER_NAMES: Readonly<Record<keyof DiscoverOptions, true>> = {
+  ...CLIENT_NAMES,
+  grants: true,
+  now: true,
+  programId: true,
+  provider: true,
+  providerAddress: true,
+  signal: true,
+};
+
+const PINNED_NAMES: Readonly<Record<keyof PinnedClientOptions, true>> = { ...CLIENT_NAMES, fingerprint: true };
+
+const VERIFY_NAMES: Readonly<Record<keyof VerifyMetadataOptions, true>> = {
+  grants: true,
+  now: true,
+  owner: true,
+  programId: true,
+  providerAddress: true,
+  signal: true,
+};
 
 /** The provider to ask, and what its answer is checked against. */
 export interface DiscoverOptions extends ClientOptions {
@@ -55,11 +82,13 @@ export interface VerifyMetadataOptions {
 
 /** Asks a provider for its metadata, at the address that it has on the chain, and proves who wrote it. */
 export async function discover(options: DiscoverOptions): Promise<Discovered> {
-  const { grants, now, programId, provider, providerAddress, signal } = options;
+  checkNames(options, DISCOVER_NAMES);
+  const { allowPrivateAddress, grants, now, programId, provider, providerAddress, signal, timeoutMs, transport } =
+    options;
   const url = await inStep('parsing provider uri', () => parsePeerUrl(providerUri(provider)));
   const uri = peerUrlText(url);
   const signed = await inStep(`fetching provider metadata from ${uri}`, () =>
-    newInsecureClient(uri, options).getMetadata({ signal }),
+    newInsecureClient(uri, { allowPrivateAddress, timeoutMs, transport }).getMetadata({ signal }),
   );
   const expected = {
     grants,
@@ -79,19 +108,22 @@ export async function discover(options: DiscoverOptions): Promise<Discovered> {
 
 /** A client that does not check who the server is. It is only for answers that are signed themselves. */
 export function newInsecureClient(baseUrl: string, options: ClientOptions = {}): ProviderApi {
+  checkNames(options, CLIENT_NAMES);
   const { allowPrivateAddress, timeoutMs, transport } = options;
   return new ProviderApi(new ApiCaller({ allowPrivateAddress, baseUrl, timeoutMs, transport }));
 }
 
 /** A client that checks the certificate of the provider. */
 export function newPinnedClient(baseUrl: string, options: PinnedClientOptions): ProviderApi {
+  checkNames(options, PINNED_NAMES);
   const { allowPrivateAddress, fingerprint, timeoutMs, transport } = options;
   checkFingerprint(fingerprint);
   return new ProviderApi(new ApiCaller({ allowPrivateAddress, baseUrl, fingerprint, timeoutMs, transport }));
 }
 
 /** Checks the signature, the content and the age of the metadata of a provider, and gives the metadata. */
-export function verifyMetadata(signed: SignedMessage, options: VerifyMetadataOptions): Promise<Metadata> {
+export async function verifyMetadata(signed: SignedMessage, options: VerifyMetadataOptions): Promise<Metadata> {
+  checkNames(options, VERIFY_NAMES);
   const { grants, now, owner, programId, providerAddress, signal } = options;
   return verify(signed, {
     check: {

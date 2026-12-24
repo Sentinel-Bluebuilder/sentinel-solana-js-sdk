@@ -5,6 +5,7 @@ import type { RpcTransport } from '@solana/kit';
 import { parseJsonWithBigInts, stringifyJsonWithBigInts } from '@solana/rpc-spec-types';
 
 import { parseRetryAfter } from '../api/transport.js';
+import { checkTime } from '../validate/validate.js';
 import type { Answer, Attempt } from './door.js';
 import { RpcError, RpcLostError } from './rpc-error.js';
 
@@ -81,6 +82,7 @@ export function cleaner(url: string, secrets: readonly string[] = []): Clean {
 
 /** Makes requests with a time limit. The error of a failed one has typed parts and does not show the address. */
 export function createAttempt({ timeoutMs, url }: AttemptConfig, transport: RpcTransport): Attempt {
+  checkTime('timeoutMs', timeoutMs);
   const clean = cleaner(url);
 
   return async ({ payload, signal }) => {

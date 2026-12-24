@@ -7,8 +7,13 @@ const V4_BYTES = 4;
 const V6_BYTES = 16;
 const V6_GROUPS = 8;
 
-/** The start of an IPv6 address that holds an IPv4 address. */
-const V4_IN_V6 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, MAX_BYTE, MAX_BYTE];
+/** IPv6 addresses that lead to the IPv4 address inside them, and the byte where that one begins. */
+const V4_INSIDE = [
+  { at: 12, prefix: parsePrefix('::ffff:0:0/96') },
+  // A network without IPv4 makes these for ordinary servers.
+  { at: 12, prefix: parsePrefix('64:ff9b::/96') },
+  { at: 2, prefix: parsePrefix('2002::/16') },
+];
 
 /** Everything that is not one computer on the public internet. */
 const NOT_PUBLIC = [
@@ -26,8 +31,8 @@ const NOT_PUBLIC = [
   '203.0.113.0/24',
   '224.0.0.0/4',
   '240.0.0.0/4',
-  '::/128',
-  '::1/128',
+  '::/96',
+  '64:ff9b:1::/48',
   '2001:db8::/32',
   'fc00::/7',
   'fe80::/10',
@@ -71,13 +76,17 @@ export function validateHostname(host: string): void {
   if (wrong !== undefined) throw new InvalidHostnameError(`label ${JSON.stringify(wrong)}`);
 }
 
-/** Refuses an IP address in a private or reserved network, so that a peer cannot send a client into its own network. */
+/**
+ * Refuses an IP address in a private or reserved network, so that a peer cannot send a client into its own network. An
+ * IPv6 address that leads to an IPv4 address is judged by that one.
+ */
 export function validatePublicAddr(addr: string): void {
   const bytes = parseAddr(addr);
   if (!bytes) throw new AddrNotPublicError(addr);
 
-  const plain = startsWith(bytes, V4_IN_V6, V4_IN_V6.length * BITS_PER_BYTE) ? bytes.slice(V4_IN_V6.length) : bytes;
-  if (NOT_PUBLIC.some((prefix) => startsWith(plain, prefix.bytes, prefix.bits))) throw new AddrNotPublicError(addr);
+  const at = V4_INSIDE.find(({ prefix }) => startsWith(bytes, prefix))?.at;
+  const plain = at === undefined ? bytes : bytes.slice(at, at + V4_BYTES);
+  if (NOT_PUBLIC.some((prefix) => startsWith(plain, prefix))) throw new AddrNotPublicError(addr);
 }
 
 function parseGroups(text: string): readonly number[] | undefined {
@@ -124,9 +133,8 @@ function split(group: number): readonly number[] {
   return [group >> BITS_PER_BYTE, group & MAX_BYTE];
 }
 
-function startsWith(bytes: readonly number[], prefix: readonly number[], bits: number): boolean {
-  if (bytes.length !== prefix.length && prefix !== V4_IN_V6) return false;
-  if (bytes.length < prefix.length) return false;
+function startsWith(bytes: readonly number[], { bits, bytes: prefix }: Prefix): boolean {
+  if (bytes.length !== prefix.length) return false;
 
   for (let bit = 0; bit < bits; bit += 1) {
     const at = Math.floor(bit / BITS_PER_BYTE);

@@ -1,8 +1,9 @@
 import type * as FileSystem from 'node:fs/promises';
-import { mkdtemp, open, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, open, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
+import type * as Kit from '@solana/kit';
 import { generateKeyPairSigner } from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,8 +14,23 @@ const disk = vi.hoisted(() => ({
   fault: undefined as Error | undefined,
   folder: '',
   full: undefined as Error | undefined,
+  /** Files that are open now. */
+  open: 0,
   steps: [] as string[],
 }));
+/** The bytes of a key that were given to Kit, and whether there was a key in them then. */
+const given = vi.hoisted(() => [] as { readonly bytes: Uint8Array; readonly hadKey: boolean }[]);
+
+vi.mock('@solana/kit', async (importOriginal) => {
+  const real = await importOriginal<typeof Kit>();
+  return {
+    ...real,
+    createKeyPairSignerFromBytes: (bytes: Uint8Array) => {
+      given.push({ bytes, hadKey: bytes.some((byte) => byte !== 0) });
+      return real.createKeyPairSignerFromBytes(bytes);
+    },
+  };
+});
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const real = await importOriginal<typeof FileSystem>();
@@ -22,7 +38,12 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     ...real,
     open: async (path: string, flags: string, mode?: number) => {
       const file = await real.open(path, flags, mode);
-      const sync = file.sync.bind(file);
+      const [close, sync] = [file.close.bind(file), file.sync.bind(file)];
+      disk.open += 1;
+      file.close = async () => {
+        await close();
+        disk.open -= 1;
+      };
       const { full } = disk;
       if (full) {
         file.writeFile = async () => {
@@ -53,7 +74,8 @@ let path: string;
 
 beforeEach(async () => {
   path = join(await mkdtemp(join(tmpdir(), 'key-')), 'key.json');
-  Object.assign(disk, { fault: undefined, full: undefined, folder: dirname(path), steps: [] });
+  Object.assign(disk, { fault: undefined, full: undefined, folder: dirname(path), open: 0, steps: [] });
+  given.length = 0;
 });
 
 afterEach(async () => {
@@ -92,6 +114,34 @@ describe('a disk that is full', () => {
     await expect(key.save(path, await generateKeyPairSigner(true))).rejects.toThrow(/^writing key file: ENOSPC/);
     expect((await key.load(path)).address).toBe(old.address);
     expect(await readdir(dirname(path))).toEqual([basename(path)]);
+  });
+});
+
+describe('what a key leaves behind', () => {
+  it('no byte of the key stays in the memory that was read, also when the key is wrong', async () => {
+    await key.save(path, await generateKeyPairSigner(true));
+    await key.load(path);
+    const text = await readFile(path, 'utf8');
+    await writeFile(
+      path,
+      text.replace(/\d+\]$/, (last) => (last === '1]' ? '2]' : '1]')),
+    );
+    await expect(key.load(path)).rejects.toThrow(key.KeyInvalidError);
+
+    expect(given.map(({ hadKey }) => hadKey)).toEqual([true, true]);
+    // Not the bytes themselves: a failed test would print them.
+    expect(given.map(({ bytes }) => bytes.every((byte) => byte === 0))).toEqual([true, true]);
+  });
+
+  it('no file stays open, whether it was written or not', async () => {
+    const signer = await generateKeyPairSigner(true);
+    await key.create(path, signer);
+    await key.save(path, signer);
+    expect(disk.open).toBe(0);
+
+    disk.full = faultOf('ENOSPC');
+    await expect(key.save(path, signer)).rejects.toThrow('ENOSPC');
+    expect(disk.open).toBe(0);
   });
 });
 

@@ -233,4 +233,10 @@ describe('withLane and withDeadline', () => {
     await withDeadline(withDeadline(transport, 9), 5)({ payload: 0 });
     expect(deadlines).toEqual([5, 5]);
   });
+
+  it('takes Infinity for no deadline, and does not end the call at once', async () => {
+    const chain = fakeChain(() => ({ takesMs: SECOND }));
+    const answer = withDeadline(chain.transport, Infinity)({ payload: { method: READ } });
+    await expect(run(answer)).resolves.toEqual({ result: 42 });
+  });
 });

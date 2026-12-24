@@ -508,3 +508,19 @@ describe('newPinnedClient', () => {
     expect(() => newPinnedClient('https://peer.example', options)).toThrow('invalid configuration: fingerprint ');
   });
 });
+
+describe('the options of the clients', () => {
+  const wrong = { timeoutMS: 5 } as object;
+  const want = 'invalid configuration: timeoutMS is not known';
+
+  it('a name that is not known is refused, or a misspelled time limit would be none', async () => {
+    const pinned = { ...wrong, fingerprint: 'ab'.repeat(32), signer: {}, transport: plainTransport };
+    expect(() => newInsecureClient('https://peer.example', wrong)).toThrow(want);
+    expect(() => newPinnedClient('https://peer.example', pinned as unknown as nodeapi.PinnedClientOptions)).toThrow(
+      want,
+    );
+    await expect(discover(wrong as nodeapi.DiscoverOptions)).rejects.toThrow(want);
+    const checking = verifyMetadata({} as auth.SignedMessage, wrong as nodeapi.VerifyMetadataOptions);
+    await expect(checking).rejects.toThrow(want);
+  });
+});

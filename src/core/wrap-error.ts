@@ -28,7 +28,12 @@ export async function inStep<T>(doing: string, run: () => Promise<T> | T): Promi
 
 /** The text of anything that was thrown. */
 export function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  try {
+    return error instanceof Error ? error.message : String(error);
+  } catch {
+    // An object without a prototype has no text, and this must not hide what went wrong.
+    return 'an error without a text';
+  }
 }
 
 /** Says what was being done when the error came: "fetching the blockhash: no answer". */

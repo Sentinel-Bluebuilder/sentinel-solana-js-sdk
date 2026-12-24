@@ -1,0 +1,21 @@
+a time that no timer keeps is taken|src/validate/validate.ts|s/  if \(ms > MAX_TIMER_MS\) throw[^\n]*\n//|tests/validate/validate.test.ts tests/tx/tx.test.ts
+the longest time is refused|src/validate/validate.ts|s/ms > MAX_TIMER_MS/ms >= MAX_TIMER_MS/|tests/validate/validate.test.ts
+no time at all is taken|src/validate/validate.ts|s/mayBeZero \? ms >= 0 : ms > 0/ms >= 0/|tests/validate/validate.test.ts
+zero is refused everywhere|src/validate/validate.ts|s/mayBeZero \? ms >= 0 : ms > 0/ms > 0/|tests/validate/validate.test.ts
+a time that is a text is taken|src/validate/validate.ts|s/typeof ms !== 'number' \x7c\x7c !\(mayBeZero \? ms >= 0 : ms > 0\)/!(mayBeZero ? (ms as number) >= 0 : (ms as number) > 0)/; s/ms > MAX_TIMER_MS/(ms as number) > MAX_TIMER_MS/|tests/validate/validate.test.ts
+the time to confirm is not looked at|src/tx/tx.ts|s/  checkTime\('confirmTimeoutMs'[^\n]*\n//|tests/tx/tx.test.ts
+the wait between tries is not looked at|src/tx/tx.ts|s/  checkTime\('retryDelayMs'[^\n]*\n//|tests/tx/tx.test.ts
+the time limit of the server is not looked at|src/door/rpc.ts|s/  checkTime\('timeoutMs'[^\n]*\n//|tests/door/rpc.test.ts
+the time limit of a request is not looked at|src/door/rpc-attempt.ts|s/  checkTime\('timeoutMs'[^\n]*\n//|tests/door/rpc.test.ts
+the time limit of a node call is not looked at|src/api/validated-transport.ts|s/    checkTime\('timeoutMs'[^\n]*\n//|tests/api/validated-transport.test.ts
+the time limit of a daemon is not looked at|src/daemon/daemon.ts|s/  if \(options\.defaultTimeoutMs[^\n]*\n//|tests/daemon/instance.test.ts
+an insecure client of a node takes any name|src/nodeapi/nodeapi.ts|s/  checkNames\(options, CLIENT_NAMES\);\n//|tests/nodeapi/nodeapi.test.ts
+a pinned client of a node takes any name|src/nodeapi/nodeapi.ts|s/  checkNames\(options, PINNED_NAMES\);\n//|tests/nodeapi/nodeapi.test.ts
+the search for a node takes any name|src/nodeapi/nodeapi.ts|s/  checkNames\(options, DISCOVER_NAMES\);\n//|tests/nodeapi/nodeapi.test.ts
+the check of node metadata takes any name|src/nodeapi/nodeapi.ts|s/  checkNames\(options, VERIFY_NAMES\);\n//|tests/nodeapi/nodeapi.test.ts
+an insecure client of a provider takes any name|src/providerapi/providerapi.ts|s/  checkNames\(options, CLIENT_NAMES\);\n//|tests/providerapi/providerapi.test.ts
+a pinned client of a provider takes any name|src/providerapi/providerapi.ts|s/  checkNames\(options, PINNED_NAMES\);\n//|tests/providerapi/providerapi.test.ts
+the search for a provider takes any name|src/providerapi/providerapi.ts|s/  checkNames\(options, DISCOVER_NAMES\);\n//|tests/providerapi/providerapi.test.ts
+the check of provider metadata takes any name|src/providerapi/providerapi.ts|s/  checkNames\(options, VERIFY_NAMES\);\n//|tests/providerapi/providerapi.test.ts
+a preview takes the names of a send|src/tx/tx.ts|s/PREVIEW_NAMES\);/SEND_NAMES);/|tests/tx/tx.test.ts
+a time with a fraction is taken|src/validate/validate.ts|s/  if \(!Number\.isInteger\(ms\)\)[^\n]*\n//|tests/validate/validate.test.ts

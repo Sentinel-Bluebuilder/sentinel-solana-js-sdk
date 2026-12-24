@@ -4,7 +4,7 @@ import { Code, ConnectError, createClient, type Client, type Interceptor } from 
 import { createGrpcTransport, Http2SessionManager } from '@connectrpc/connect-node';
 
 import { ClientService, DaemonService, NodeService, ProviderService } from '../generated/daemon/daemon_pb.js';
-import { checkNames } from '../validate/validate.js';
+import { checkNames, checkTime } from '../validate/validate.js';
 
 export { Code, ConnectError } from '@connectrpc/connect';
 export * from '../generated/daemon/daemon_pb.js';
@@ -54,6 +54,7 @@ export interface DaemonOptions {
 /** Makes the client for a daemon; see `findEndpoint`. It connects with the first call. */
 export function connectDaemon(endpoint: string, options: DaemonOptions = {}): Daemon {
   checkNames(options, NAMES);
+  if (options.defaultTimeoutMs !== undefined) checkTime('defaultTimeoutMs', options.defaultTimeoutMs);
   const sessionManager = new Http2SessionManager(
     BASE_URL,
     {

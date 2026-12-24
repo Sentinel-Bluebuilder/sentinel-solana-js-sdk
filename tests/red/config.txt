@@ -9,7 +9,7 @@ the names of a paymaster are not looked at|src/paymaster/kora.ts|s/    checkName
 a paymaster without a limit is taken|src/paymaster/kora.ts|s/    if \(!\(config\.maxFeeBaseUnits >= 0n\)\)[^\n]*\n//|tests/paymaster/kora.test.ts
 reading a transaction has no limit of its own|src/door/door-limit.ts|s/  \['getTransaction', LIMIT_LOW\],\n//|tests/door/door-limit.test.ts
 the options of a sender are not looked at|src/tx/tx.ts|s/    checkNames\(options, SENDER_NAMES\);\n//|tests/tx/tx.test.ts
-the options of a preview are not looked at|src/tx/tx.ts|s/      checkNames\(options, SEND_NAMES\);\n(      if \(instructions)/$1/|tests/tx/tx.test.ts
+the options of a preview are not looked at|src/tx/tx.ts|s/      checkNames\(options, PREVIEW_NAMES\);\n//|tests/tx/tx.test.ts
 the options of a send are not looked at|src/tx/tx.ts|s/      checkNames\(options, SEND_NAMES\);\n(      await)/$1/|tests/tx/tx.test.ts
 the options of a client for calls are not looked at|src/door/rpc.ts|s/  checkNames\(options, OPTION_NAMES\);\n//|tests/door/rpc.test.ts
 the options of a client for reads are not looked at|src/program/client.ts|s/    checkNames\(options, NAMES\);\n//|tests/program/client.test.ts

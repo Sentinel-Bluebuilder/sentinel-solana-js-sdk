@@ -13,11 +13,42 @@ import type { GrantSource, MetadataClaims, SignedMessage } from '../auth/auth.js
 import { inStep } from '../core/wrap-error.js';
 import type { Node } from '../generated/dvpn/accounts/node.js';
 import { nodeUri, PERM_SIGN_NODE_METADATA } from '../program/program.js';
-import { checkFingerprint } from '../validate/validate.js';
+import { checkFingerprint, checkNames } from '../validate/validate.js';
 import { metadataSchema, NodeApi, type Metadata } from './api.js';
+
+const CLIENT_NAMES: Readonly<Record<keyof ClientOptions, true>> = {
+  allowPrivateAddress: true,
+  timeoutMs: true,
+  transport: true,
+};
+
+const DISCOVER_NAMES: Readonly<Record<keyof DiscoverOptions, true>> = {
+  ...CLIENT_NAMES,
+  grants: true,
+  node: true,
+  nodeAddress: true,
+  now: true,
+  programId: true,
+  signal: true,
+};
 
 /** Many times the largest answer of a node. Anybody can run a node, and reading JSON is slow. */
 const MAX_RESPONSE_BYTES = 262_144;
+
+const PINNED_NAMES: Readonly<Record<keyof PinnedClientOptions, true>> = {
+  ...CLIENT_NAMES,
+  fingerprint: true,
+  signer: true,
+};
+
+const VERIFY_NAMES: Readonly<Record<keyof VerifyMetadataOptions, true>> = {
+  grants: true,
+  nodeAddress: true,
+  now: true,
+  owner: true,
+  programId: true,
+  signal: true,
+};
 
 export const EVENT_CLOSED = 'closed';
 export const EVENT_VOUCHER_REQUEST = 'voucher_request';
@@ -78,11 +109,12 @@ export interface VerifyMetadataOptions {
 
 /** Asks a node for its metadata, at the address that it has on the chain, and proves who wrote it. */
 export async function discover(options: DiscoverOptions): Promise<Discovered> {
-  const { grants, node, nodeAddress, now, programId, signal } = options;
+  checkNames(options, DISCOVER_NAMES);
+  const { allowPrivateAddress, grants, node, nodeAddress, now, programId, signal, timeoutMs, transport } = options;
   const url = await inStep('parsing node uri', () => parsePeerUrl(nodeUri(node)));
   const uri = peerUrlText(url);
   const signed = await inStep(`fetching node metadata from ${uri}`, () =>
-    newInsecureClient(uri, options).getMetadata({ signal }),
+    newInsecureClient(uri, { allowPrivateAddress, timeoutMs, transport }).getMetadata({ signal }),
   );
   const expected = {
     grants,
@@ -102,6 +134,7 @@ export async function discover(options: DiscoverOptions): Promise<Discovered> {
 
 /** A client that does not check who the server is. It is only for answers that are signed themselves. */
 export function newInsecureClient(baseUrl: string, options: ClientOptions = {}): NodeApi {
+  checkNames(options, CLIENT_NAMES);
   const { allowPrivateAddress, timeoutMs, transport } = options;
   return new NodeApi(
     new ApiCaller({ allowPrivateAddress, baseUrl, maxResponseBytes: MAX_RESPONSE_BYTES, timeoutMs, transport }),
@@ -115,6 +148,7 @@ export function newInsecureClient(baseUrl: string, options: ClientOptions = {}):
  * the channel yet. Wait two seconds and ask again with the same channel, a few times. Never open a second one for it.
  */
 export function newPinnedClient(baseUrl: string, options: PinnedClientOptions): NodeApi {
+  checkNames(options, PINNED_NAMES);
   const { allowPrivateAddress, fingerprint, signer, timeoutMs, transport } = options;
   checkFingerprint(fingerprint);
   return new NodeApi(
@@ -131,7 +165,8 @@ export function newPinnedClient(baseUrl: string, options: PinnedClientOptions): 
 }
 
 /** Checks the signature, the content and the age of the metadata of a node, and gives the metadata. */
-export function verifyMetadata(signed: SignedMessage, options: VerifyMetadataOptions): Promise<Metadata> {
+export async function verifyMetadata(signed: SignedMessage, options: VerifyMetadataOptions): Promise<Metadata> {
+  checkNames(options, VERIFY_NAMES);
   const { grants, nodeAddress, now, owner, programId, signal } = options;
   return verify(signed, {
     check: {

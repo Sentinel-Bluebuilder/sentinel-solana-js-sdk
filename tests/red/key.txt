@@ -8,7 +8,7 @@ the key directory is open to all|src/key/key.ts|s/DIRECTORY_MODE = 0o700/DIRECTO
 save writes in place, not in one step|src/key/key.ts|s/await rename\(temporary, path\)/await (await import('node:fs\/promises')).copyFile(temporary, path)/|tests/key/key.test.ts
 a copy of the key stays after a failed rename|src/key/key.ts|s/    await rm\(temporary, \{ force: true \}\);\n//|tests/key/key.test.ts
 the loaded key can be read out|src/key/key.ts|s/createKeyPairSignerFromBytes\(bytes\)/createKeyPairSignerFromBytes(bytes, true)/|tests/key/key.test.ts
-the error of a wrong public half carries its cause|src/key/key.ts|s/\} catch \{\n    throw new KeyInvalidError\('the public half does not belong to the secret half'\)/} catch (cause) {\n    throw new KeyInvalidError('the public half does not belong to the secret half', { cause })/|tests/key/key.test.ts
+the error of a wrong public half carries its cause|src/key/key.ts|s/(the public half does not belong to the secret half')\)/$1, { cause: error })/|tests/key/key.test.ts
 the error shows the file|src/key/key.ts|s/the file is not a list of/\$\{text\} is not a list of/|tests/key/key.test.ts
 a value above 255 is cut|src/key/key.ts|s/ \x7c\x7c numbers\.some\(\(number\) => number > MAX_BYTE\)//|tests/key/key.test.ts
 the length is not checked|src/key/key.ts|s/numbers\.length !== KEY_BYTES \x7c\x7c //|tests/key/key.test.ts

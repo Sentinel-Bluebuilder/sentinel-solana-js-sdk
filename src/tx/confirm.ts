@@ -10,6 +10,7 @@ import type {
   SolanaRpcApi,
 } from '@solana/kit';
 
+import type { Log } from '../core/guard-log.js';
 import { decodeTxError } from '../core/tx-error.js';
 import { messageOf } from '../core/wrap-error.js';
 import { withDeadline } from '../door/door.js';
@@ -28,7 +29,8 @@ const REBROADCAST_INTERVAL_MS = 2_000;
 export interface SendContext {
   readonly config: TxConfig;
   readonly label?: string | undefined;
-  readonly log: (message: string) => void;
+  /** It must not throw: half of the calls come after the send. */
+  readonly log: Log;
   readonly programIds: ProgramIds;
   readonly rpc: Rpc<SolanaRpcApi>;
   readonly rpcSubscriptions?: RpcSubscriptions<SignatureNotificationsApi> | undefined;
@@ -100,13 +102,15 @@ export async function fetchLandedLogs(
   context: SendContext,
   signature: Signature,
 ): Promise<readonly string[] | undefined> {
-  for (let attempt = 1; ; attempt += 1) {
-    const answer = await quietly(context, 'reading the logs', () => fetchTransaction(context, signature));
-    if (answer === undefined) return undefined;
-    if (answer !== null) return answer.meta?.logMessages ?? undefined;
-    if (attempt === LANDED_LOG_ATTEMPTS || context.signal?.aborted === true) return undefined;
-    await sleep(LANDED_LOG_INTERVAL_MS, context.signal);
-  }
+  // All of it is inside: the transaction has landed, and nothing here may take the receipt away.
+  return quietly(context, 'reading the logs', async () => {
+    for (let attempt = 1; ; attempt += 1) {
+      const answer = await fetchTransaction(context, signature);
+      if (answer !== null) return answer.meta?.logMessages ?? undefined;
+      if (attempt === LANDED_LOG_ATTEMPTS || context.signal?.aborted === true) return undefined;
+      await sleep(LANDED_LOG_INTERVAL_MS, context.signal);
+    }
+  });
 }
 
 /**
@@ -165,17 +169,24 @@ export async function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-async function fetchProgramError(context: SendContext, signed: SignedTransaction, chainError: unknown): Promise<Error> {
+/** Names the reason of a failure on the chain. When nothing can be read, it is what the chain said, as it came. */
+async function fetchProgramError(
+  context: SendContext,
+  signed: SignedTransaction,
+  chainError: unknown,
+): Promise<unknown> {
   const answer = await quietly(context, 'reading the failed transaction', () =>
     fetchTransaction(context, signed.signature),
   );
   const meta = answer?.meta;
+  const read = (error: unknown, logs: readonly string[]): Promise<Error | undefined> =>
+    quietly(context, 'reading the reason of the failure', () =>
+      programError(decodeTxError(error, logs, signed.programs), context.programIds),
+    );
   // A server may leave the error out here, but the status has it.
-  const decoded =
-    meta?.err === undefined || meta.err === null
-      ? decodeTxError(chainError, [], signed.programs)
-      : decodeTxError(meta.err, meta.logMessages ?? [], signed.programs);
-  return programError(decoded, context.programIds);
+  const isGiven = meta?.err !== undefined && meta.err !== null;
+  const named = isGiven ? await read(meta.err, meta.logMessages ?? []) : undefined;
+  return named ?? (await read(chainError, [])) ?? chainError;
 }
 
 async function fetchTransaction(
@@ -210,6 +221,7 @@ async function follow(context: SendContext, signed: SignedTransaction): Promise<
     stop.abort();
   }
 }
+
 function isReached(status: Commitment | null, wanted: Commitment): boolean {
   return status === 'finalized' || (status === 'confirmed' && wanted !== 'finalized');
 }
@@ -218,7 +230,7 @@ function isReached(status: Commitment | null, wanted: Commitment): boolean {
 async function quietly<T>(
   { log }: Pick<SendContext, 'log'>,
   doing: string,
-  read: () => Promise<T>,
+  read: () => Promise<T> | T,
 ): Promise<T | undefined> {
   try {
     return await read();

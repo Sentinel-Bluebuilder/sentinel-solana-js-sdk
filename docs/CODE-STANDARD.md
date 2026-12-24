@@ -26,8 +26,13 @@ The official Go SDK is the model. A reader who knows it must find every file and
 
 - Typed classes with `cause`. Message: what was being done, then the cause: `fetching latest blockhash: HTTP 429`.
 - An error on a payment path says what happened to the money: not sent, landed and failed, or unclear.
-- Decide on type and code, never on message text. The one exception is the two codes that Go itself restores by exact
-  message text (`provider_unreachable`, `ticket_request_stale`).
+- Decide on type and code, never on message text. The exceptions, each because no code says it:
+  - the two codes that Go itself restores by exact message text (`provider_unreachable`, `ticket_request_stale`);
+  - `max usage reached` in `door/door.ts`, as in Go: some services say only in words that the credit is used up;
+  - the word `blockhash` in `tx/rpc-failure.ts`, before a send only: nothing is in flight, and a new one costs nothing.
+- A function of the app that runs after a send (its log, its transport, its subscription) must not change what is said
+  about the payment. An error that nobody expected is then `IndeterminateError`, with the signature.
+- Every time in milliseconds goes through `checkTime`: a timer ends a longer one than 2^31 - 1 after 1 ms.
 - An empty `catch` is banned. A failed read is never "does not exist".
 
 ## Comments

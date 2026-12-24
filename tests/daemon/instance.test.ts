@@ -147,4 +147,8 @@ describe('the options of connectDaemon', () => {
     const options = { defaultTimeout: 5 } as object;
     expect(() => connectDaemon('/nowhere', options)).toThrow('invalid configuration: defaultTimeout is not known');
   });
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('a time limit of %d is refused', (defaultTimeoutMs) => {
+    expect(() => connectDaemon('/nowhere', { defaultTimeoutMs })).toThrow('invalid configuration: defaultTimeoutMs ');
+  });
 });

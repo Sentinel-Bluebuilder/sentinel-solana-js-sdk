@@ -8,11 +8,12 @@ import type {
   TransactionSigner,
 } from '@solana/kit';
 
+import { guardLog, type Log } from '../core/guard-log.js';
 import { findCause, messageOf, wrapError } from '../core/wrap-error.js';
 import type { DoorTransport } from '../door/door.js';
 import { DISTRIBUTOR_PROGRAM_ADDRESS } from '../generated/distributor/index.js';
 import { withLane } from '../lane/lane.js';
-import { checkAddress, checkNames, InvalidConfigError } from '../validate/validate.js';
+import { checkAddress, checkNames, checkTime, InvalidConfigError, MAX_TIMER_MS } from '../validate/validate.js';
 import { validateNetwork, type Network } from '../version/version.js';
 import { abortable, confirm, fetchLandedLogs, present, sleep } from './confirm.js';
 import type { SendContext } from './confirm.js';
@@ -44,6 +45,13 @@ const MAX_CACHED_FEES = 100;
 const MAX_PERCENT = 100;
 const MAX_USED_MESSAGES = 1_000;
 const RETRY_JITTER = 0.2;
+
+const PREVIEW_NAMES: Readonly<Record<keyof PreviewOptions, true>> = {
+  computeUnitLimit: true,
+  signal: true,
+  signers: true,
+  version: true,
+};
 
 const SENDER_NAMES: Readonly<Record<keyof SenderOptions, true>> = {
   client: true,
@@ -121,7 +129,8 @@ export interface SenderOptions {
   readonly client: { readonly transport: DoorTransport };
   readonly config?: Partial<TxConfig>;
   readonly distributorId?: Address;
-  readonly log?: (message: string) => void;
+  /** When it throws, the payment goes on, and the runtime gives one warning. */
+  readonly log?: Log;
   /** The network that the server has to be on: asked once, before the first signature. */
   readonly network: Network;
   readonly paymaster?: Paymaster;
@@ -135,7 +144,7 @@ export interface TxConfig {
   readonly computeUnitMarginPercent: number;
   readonly confirmTimeoutMs: number;
   readonly loadedDataLimitBytes: number;
-  /** The most that one transaction may pay on top of the base fee. */
+  /** The most that one transaction may pay on top of the base fee in the mode `auto`; `fixed` does not look at it. */
   readonly maxPriorityFeeLamports: bigint;
   readonly maxTransactionBytes: number;
   /** For the mode `fixed`. */
@@ -154,7 +163,7 @@ type Result = { readonly error: unknown; readonly sent: boolean } | { readonly r
 export class Sender {
   readonly config: TxConfig;
   readonly #fees = new Map<string, { readonly samples: readonly PriorityFeeSample[]; readonly until: number }>();
-  readonly #log: (message: string) => void;
+  readonly #log: Log;
   #networkChecked = false;
   readonly #options: SenderOptions;
   readonly #programIds: ProgramIds;
@@ -168,7 +177,7 @@ export class Sender {
     if (options.distributorId !== undefined) checkAddress('distributorId', options.distributorId);
     this.config = { ...DEFAULT_TX_CONFIG, ...options.config };
     validateTxConfig(this.config);
-    this.#log = options.log ?? ((): void => undefined);
+    this.#log = guardLog(options.log ?? ((): void => undefined));
     this.#options = options;
     this.#programIds = {
       distributor: options.distributorId ?? DISTRIBUTOR_PROGRAM_ADDRESS,
@@ -189,7 +198,7 @@ export class Sender {
   ): Promise<CostPreview> {
     const { signal } = options;
     try {
-      checkNames(options, SEND_NAMES);
+      checkNames(options, PREVIEW_NAMES);
       if (instructions.length === 0) throw new MissingInstructionsError();
       const context = this.#context(undefined, signal);
       await this.#checkNetwork(context);
@@ -231,7 +240,7 @@ export class Sender {
     }
 
     const receipt = await sendWithRetries(this.#job(signer, instructions, { context, options }), options.beforeSend);
-    context.log(`transaction confirmed: ${receipt.signature} in slot ${receipt.slot.toString()}`);
+    context.log(`transaction confirmed: ${receipt.signature} in slot ${String(receipt.slot)}`);
     return receipt;
   }
 
@@ -321,16 +330,16 @@ export function validateTxConfig(config: TxConfig): void {
   const rules: readonly (readonly [boolean, string])[] = [
     [['confirmed', 'finalized'].includes(config.commitment), 'commitment oneof=confirmed finalized'],
     [isWithin(config.computeUnitMarginPercent, 0, MAX_PERCENT), 'computeUnitMarginPercent max=100'],
-    [config.confirmTimeoutMs > 0, 'confirmTimeoutMs gt=0'],
     [isWithin(config.loadedDataLimitBytes, 1), 'loadedDataLimitBytes gt=0'],
     [config.maxPriorityFeeLamports >= 0n, 'maxPriorityFeeLamports gte=0'],
     [isWithin(config.maxTransactionBytes, 1), 'maxTransactionBytes gt=0'],
     [config.priorityFeeLamports >= 0n, 'priorityFeeLamports gte=0'],
     [['auto', 'fixed', 'never'].includes(config.priorityFeeMode), 'priorityFeeMode oneof=auto fixed never'],
     [isWithin(config.retries, 0), 'retries gte=0'],
-    [config.retryDelayMs >= 0, 'retryDelayMs gte=0'],
   ];
   for (const [holds, rule] of rules) if (!holds) throw new InvalidConfigError(rule);
+  checkTime('confirmTimeoutMs', config.confirmTimeoutMs);
+  checkTime('retryDelayMs', config.retryDelayMs, { mayBeZero: true });
 }
 
 /** Gives every end of a send one of the five classes that say what happened to the money. */
@@ -407,7 +416,8 @@ async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promis
     };
     return { receipt };
   } catch (error) {
-    return { error, sent: true };
+    // It is on its way, so an error that does not say what became of it leaves that open. It must not read as unsent.
+    return { error: error instanceof SendError ? error : new IndeterminateError(signature, label, error), sent: true };
   }
 }
 
@@ -453,7 +463,8 @@ async function sendWithRetries(job: Job, beforeSend: SendOptions['beforeSend']):
       throw finalError(error, everSent, label);
     }
 
-    await sleep(config.retryDelayMs * BACKOFF_FACTOR ** attempt * (1 + Math.random() * RETRY_JITTER), signal);
+    const delayMs = config.retryDelayMs * BACKOFF_FACTOR ** attempt * (1 + Math.random() * RETRY_JITTER);
+    await sleep(Math.min(delayMs, MAX_TIMER_MS), signal);
     if (signal?.aborted === true) throw finalError(signal.reason, everSent, label);
   }
 }

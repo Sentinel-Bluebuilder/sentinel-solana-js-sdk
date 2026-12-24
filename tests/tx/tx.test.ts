@@ -90,6 +90,7 @@ describe('validateTxConfig (T1/go/tx/tx/TestConfig_Validate)', () => {
     ['computeUnitMarginPercent', { computeUnitMarginPercent: 101 }],
     ['confirmTimeoutMs', { confirmTimeoutMs: 0 }],
     ['confirmTimeoutMs', { confirmTimeoutMs: Number.NaN }],
+    ['confirmTimeoutMs', { confirmTimeoutMs: Number.POSITIVE_INFINITY }],
     ['loadedDataLimitBytes', { loadedDataLimitBytes: 0 }],
     ['maxPriorityFeeLamports', { maxPriorityFeeLamports: -1n }],
     ['maxTransactionBytes', { maxTransactionBytes: 0 }],
@@ -98,6 +99,7 @@ describe('validateTxConfig (T1/go/tx/tx/TestConfig_Validate)', () => {
     ['retries', { retries: -1 }],
     ['retries', { retries: Number.POSITIVE_INFINITY }],
     ['retryDelayMs', { retryDelayMs: -1 }],
+    ['retryDelayMs', { retryDelayMs: Number.POSITIVE_INFINITY }],
     ['confirmTimeout', { confirmTimeout: 5 }],
     ['toString', { toString: 5 }],
   ])('refuses a wrong %s', (field, change) => {
@@ -130,6 +132,17 @@ describe('validateTxConfig (T1/go/tx/tx/TestConfig_Validate)', () => {
       expect(fake.sendOptions).toEqual([]);
     },
   );
+});
+
+describe('the options of a preview', () => {
+  it('are its own: one that only a send has is refused', async () => {
+    const { newSender, signer } = await setUp();
+    const pay = [transfer(signer.address, signer.address)];
+    for (const [name, value] of Object.entries({ beforeSend: () => undefined, label: 'x' })) {
+      const error = await failure(newSender().preview(signer, pay, { [name]: value }));
+      expect(findCause(error, InvalidConfigError)?.message).toBe(`invalid configuration: ${name} is not known`);
+    }
+  });
 });
 
 describe('writableAccounts (T1/go/tx/tx/TestWritable_KeepsPayerFirstAndDedupes)', () => {

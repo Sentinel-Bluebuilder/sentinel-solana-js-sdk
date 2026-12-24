@@ -189,6 +189,11 @@ describe('ApiCaller', () => {
     await expect.poll(() => server.closedEarly).toBe(1);
   });
 
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('a time limit of %d is refused', (timeoutMs) => {
+    const want = 'invalid configuration: timeoutMs ';
+    expect(() => new ApiCaller({ baseUrl: 'https://node.example', timeoutMs })).toThrow(want);
+  });
+
   it('ends after the time limit with a transport that does not look at the signal', async () => {
     const { caller } = await start([], { timeoutMs: 50, transport: () => new Promise(() => undefined) });
     await expect(caller.call(GET)).rejects.toThrow(api.ApiTimeoutError);

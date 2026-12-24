@@ -32,6 +32,22 @@ async function setUp(): Promise<{
   return { client: new Client(fake.url), fake, payer, transaction: compileTransaction(newMessage(payer.address)) };
 }
 
+describe('the time limit of a call', () => {
+  it.each([
+    [0, 'timeoutMs gt=0'],
+    [-1, 'timeoutMs gt=0'],
+    [Number.NaN, 'timeoutMs gt=0'],
+    [2_147_483_648, 'timeoutMs max=2147483647'],
+    [Infinity, 'timeoutMs max=2147483647'],
+  ])('%s cannot be kept, and is refused before any call', (timeoutMs, text) => {
+    expect(() => new Client('http://127.0.0.1:1', { timeoutMs })).toThrow(`invalid configuration: ${text}`);
+  });
+
+  it('the longest that a timer can keep is taken', () => {
+    expect(() => new Client('http://127.0.0.1:1', { timeoutMs: 2_147_483_647 })).not.toThrow();
+  });
+});
+
 describe('Client.estimateTransactionFee (T1/go/paymaster/client/TestClient_EstimateTransactionFee)', () => {
   it('sends the transaction and reads the price', async () => {
     const { client, fake, payer, transaction } = await setUp();
@@ -51,6 +67,14 @@ describe('Client.estimateTransactionFee (T1/go/paymaster/client/TestClient_Estim
 
     fake.results.set('estimateTransactionFee', result);
     expect((await client.estimateTransactionFee(transaction, terms)).feeBaseUnits).toBeUndefined();
+
+    // A fee that is not named is not a fee of zero.
+    for (const fee_in_lamports of [undefined, null]) {
+      fake.results.set('estimateTransactionFee', { ...result, fee_in_lamports });
+      expect((await client.estimateTransactionFee(transaction, terms)).feeLamports).toBeUndefined();
+    }
+    fake.results.set('estimateTransactionFee', { ...result, fee_in_lamports: 0 });
+    expect((await client.estimateTransactionFee(transaction, terms)).feeLamports).toBe(0n);
 
     fake.results.set('estimateTransactionFee', { fee_in_lamports: 1 });
     const error = await failure(client.estimateTransactionFee(transaction, terms));

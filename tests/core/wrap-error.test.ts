@@ -52,5 +52,6 @@ describe('inStep', () => {
   it('has a text for anything that was thrown', () => {
     expect(wrapError('fetching', 'a text')).toMatchObject({ cause: 'a text', message: 'fetching: a text' });
     expect(messageOf(undefined)).toBe('undefined');
+    expect(messageOf(Object.create(null))).toBe('an error without a text');
   });
 });

@@ -1,3 +1,4 @@
+import { guardLog, type Log } from '../core/guard-log.js';
 import { RpcLostError, RpcRefusedError } from './rpc-error.js';
 import type { CallResult } from './door.js';
 
@@ -40,7 +41,7 @@ export class Rest {
   #credit = false;
   /** 0 while the server does not refuse. */
   #lengthMs = 0;
-  #log: ((message: string) => void) | undefined;
+  #log: Log | undefined;
   #trying = false;
   #until = 0;
 
@@ -92,8 +93,8 @@ export class Rest {
   }
 
   /** Sets where the door writes that the server is out of credit. */
-  setLog(log: (message: string) => void): void {
-    this.#log = log;
+  setLog(log: Log): void {
+    this.#log = guardLog(log);
   }
 
   #rest(isTry: boolean, credit: boolean, retryAfterMs: number): void {

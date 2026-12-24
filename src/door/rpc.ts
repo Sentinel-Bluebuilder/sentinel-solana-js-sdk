@@ -1,7 +1,7 @@
 import { createRpc, createSolanaRpcApi, createSolanaRpcSubscriptions, DEFAULT_RPC_CONFIG } from '@solana/kit';
 import type { Rpc, RpcSubscriptions, RpcTransport, SolanaRpcApi, SolanaRpcSubscriptionsApi } from '@solana/kit';
 
-import { checkNames, InvalidConfigError } from '../validate/validate.js';
+import { checkNames, checkTime, InvalidConfigError } from '../validate/validate.js';
 import type { NetworkName } from '../version/version.js';
 import { createDoorTransport, doorOf } from './door.js';
 import type { Door, DoorTransport } from './door.js';
@@ -99,7 +99,7 @@ export function validateRpcConfig(config: RpcConfig): void {
   if (commitment !== 'confirmed' && commitment !== 'finalized') {
     throw new InvalidConfigError('commitment oneof=confirmed finalized');
   }
-  if (!(config.timeoutMs > 0)) throw new InvalidConfigError('timeoutMs gt=0');
+  checkTime('timeoutMs', config.timeoutMs);
   if (!URL.canParse(config.url)) throw new InvalidConfigError('url url');
   if (!URL.canParse(config.wsUrl)) throw new InvalidConfigError('wsUrl url');
 }

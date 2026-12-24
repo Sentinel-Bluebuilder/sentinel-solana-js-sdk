@@ -8,7 +8,7 @@ import {
   generateKeyPairSigner,
   type KeyPairSigner,
 } from '@solana/kit';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import * as key from '../../src/key/key.js';
 import { fromHex, signerOf, toHex } from '../vectors.js';
@@ -43,7 +43,10 @@ describe('T1/go/key/key/TestCreate_RefusesExisting', () => {
     expect((await key.load(path)).address).toBe(signer.address);
 
     const before = await readFile(path, 'utf8');
-    await expect(key.create(path, await newSigner())).rejects.toThrow(key.KeyExistsError);
+    await expect(key.create(path, await newSigner())).rejects.toMatchObject({
+      message: `key file already exists: ${path}`,
+      name: 'KeyExistsError',
+    });
     expect(await readFile(path, 'utf8')).toBe(before);
   });
 
@@ -51,6 +54,8 @@ describe('T1/go/key/key/TestCreate_RefusesExisting', () => {
     await writeFile(path, '');
     await expect(key.create(join(path, 'below.json'), await newSigner())).rejects.toThrow(/^creating key directory: /);
     await expect(key.create(`${directory}/x\0`, await newSigner())).rejects.toThrow(/^creating key file: /);
+    await expect(key.save(`${directory}/x\0`, await newSigner())).rejects.toThrow(/^creating temporary key file: /);
+    expect(await readdir(directory)).toEqual(['key.json']);
   });
 });
 
@@ -91,14 +96,17 @@ describe('T1/go/key/key/TestSave', () => {
 
   it('refuses a sealed file with a named error', async () => {
     await writeFile(path, 'sealed bytes');
-    await expect(key.load(path)).rejects.toThrow(key.KeyLockedError);
+    await expect(key.load(path)).rejects.toMatchObject({
+      message: expect.stringContaining('this SDK cannot open a sealed one') as string,
+      name: 'KeyLockedError',
+    });
   });
 });
 
 describe('T1/key-file-keygen-form', () => {
-  it('reads and writes the same bytes', async () => {
+  it('reads and writes the same bytes, and reads a file with spaces between them', async () => {
     const text = await keygenText();
-    await writeFile(path, `\n${text.replaceAll(',', ', ')}\n`);
+    await writeFile(path, `\n${text.replaceAll(',', ' , ')}\n`);
     const signer = await key.load(path);
     expect(signer.address).toBe((await signerOf(SEED)).address);
     expect(signer.keyPair.privateKey.extractable).toBe(false);
@@ -117,19 +125,40 @@ describe('T1/key-file-keygen-form', () => {
 
   it('refuses a signer whose key cannot be read out, before any file is made', async () => {
     const signer = await generateKeyPairSigner();
-    await expect(key.create(path, signer)).rejects.toThrow(key.KeyInvalidError);
+    await expect(key.create(path, signer)).rejects.toMatchObject({
+      message: 'invalid key: it cannot be read out; make it with generateKeyPairSigner(true)',
+      name: 'KeyInvalidError',
+    });
     await expect(key.save(path, signer)).rejects.toThrow(key.KeyInvalidError);
     expect(await readdir(directory)).toEqual([]);
   });
 
   it('names an empty and a missing file', async () => {
     await writeFile(path, ' \n');
-    await expect(key.load(path)).rejects.toThrow(key.KeyFileEmptyError);
+    await expect(key.load(path)).rejects.toMatchObject({
+      message: 'key file holds no key',
+      name: 'KeyFileEmptyError',
+    });
     await expect(key.load(join(directory, 'none'))).rejects.toThrow(/^reading key file: /);
   });
 });
 
 describe('T1/key-file-never-shown', () => {
+  it('a good key on a runtime that cannot use it is not called a bad one', async () => {
+    const text = await keygenText();
+    await writeFile(path, text);
+    const refusal = new DOMException(`no Ed25519 for ${text}`, 'NotSupportedError');
+    const importKey = vi.spyOn(crypto.subtle, 'importKey').mockRejectedValue(refusal);
+    onTestFinished(() => {
+      importKey.mockRestore();
+    });
+    const error: unknown = await key.load(path).catch((reason: unknown) => reason);
+    expect(error).not.toBeInstanceOf(key.KeyInvalidError);
+    const { cause, message } = error as Error;
+    expect(message === 'the key cannot be used here: NotSupportedError').toBe(true);
+    expect(cause === undefined).toBe(true);
+  });
+
   const secret = '217,218,219';
   const cases: readonly (readonly [string, (text: string) => string])[] = [
     ['one byte short', (text) => text.replace(/,\d+\]$/, ']')],

@@ -1,0 +1,15 @@
+an unknown error after the send reads as unsent|src/tx/tx.ts|s/error: error instanceof SendError \? error : new IndeterminateError\(signature, label, error\), sent: true/error, sent: true/|tests/tx/log.test.ts
+the log of the app is not guarded|src/tx/tx.ts|s/guardLog\((options\.log \?\? \(\(\): void => undefined\))\)/($1)/|tests/tx/log.test.ts
+a missing slot takes the receipt away|src/tx/tx.ts|s/String\(receipt\.slot\)/receipt.slot.toString()/|tests/tx/log.test.ts
+a long wait between two tries is left out|src/tx/tx.ts|s/Math\.min\(delayMs, MAX_TIMER_MS\)/delayMs/|tests/tx/log.test.ts
+a log that throws ends the call|src/core/guard-log.ts|s/    \} catch \(error\) \{\n      tell\(error\);/    } catch (error) {\n      throw error;/|tests/core/guard-log.test.ts tests/tx/log.test.ts
+the failure of an async log is nobody's|src/core/guard-log.ts|s/Promise\.resolve\(log\(message\)\)\.catch\(tell\);/log(message);/|tests/core/guard-log.test.ts
+each failure of the log is told|src/core/guard-log.ts|s/    isTold = true;\n//|tests/core/guard-log.test.ts
+the failure of the log is not told|src/core/guard-log.ts|s/    warn\(`[^\n]+\n//|tests/core/guard-log.test.ts
+a browser hears nothing of a broken log|src/core/guard-log.ts|s/    else console\?\.warn\?\.\(text\);\n//|tests/core/guard-log.test.ts
+a broken console ends the call|src/core/guard-log.ts|s/    return;\n  \}\n\}/    throw new Error(text);\n  }\n}/|tests/core/guard-log.test.ts
+an error without a text throws again|src/core/wrap-error.ts|s/    return 'an error without a text';/    throw error;/|tests/core/wrap-error.test.ts tests/tx/log.test.ts
+logs that cannot be read hide the failure|src/tx/confirm.ts|s/  return named \?\? \(await read\(chainError, \[\]\)\) \?\? chainError;/  return named ?? new Error('unknown');/|tests/tx/log.test.ts
+a failure without a readable error is lost|src/tx/confirm.ts|s/ \?\? chainError;/ ?? new Error('unknown');/|tests/tx/confirm.test.ts
+the log of the door is not guarded|src/door/door-rest.ts|s/guardLog\(log\)/log/|tests/door/door-rest.test.ts
+no deadline ends the call at once|src/door/door.ts|s/Math\.min\((Math\.max\(deadline - performance\.now\(\), 0\)), MAX_TIMER_MS\)/$1/|tests/door/door-limit.test.ts

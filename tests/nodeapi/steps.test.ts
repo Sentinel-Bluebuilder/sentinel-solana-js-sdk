@@ -19,7 +19,8 @@ const messageOf = (error: unknown): string => (error as Error).message;
 function find(uri: string, options: PeerDialerOptions, owner: Address = OWNER): Promise<string> {
   const node = { owner, ...uriField(uri) };
   const transport = newNodeTransport(options);
-  return discover({ ...options, node, nodeAddress: NODE, programId: PROGRAM, transport }).then(
+  const { allowPrivateAddress } = options;
+  return discover({ allowPrivateAddress, node, nodeAddress: NODE, programId: PROGRAM, transport }).then(
     () => 'no error',
     messageOf,
   );

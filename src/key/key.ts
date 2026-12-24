@@ -2,7 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, open, readFile, rename, rm, type FileHandle } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-import { createKeyPairSignerFromBytes, type KeyPairSigner } from '@solana/kit';
+import {
+  createKeyPairSignerFromBytes,
+  isSolanaError,
+  SOLANA_ERROR__KEYS__PUBLIC_KEY_MUST_MATCH_PRIVATE_KEY,
+  type KeyPairSigner,
+} from '@solana/kit';
 
 import { wrapError } from '../core/wrap-error.js';
 
@@ -84,8 +89,12 @@ export async function load(path: string): Promise<KeyPairSigner> {
   const bytes = parseBytes(text);
   try {
     return await createKeyPairSignerFromBytes(bytes);
-  } catch {
-    throw new KeyInvalidError('the public half does not belong to the secret half');
+  } catch (error) {
+    if (isSolanaError(error, SOLANA_ERROR__KEYS__PUBLIC_KEY_MUST_MATCH_PRIVATE_KEY)) {
+      throw new KeyInvalidError('the public half does not belong to the secret half');
+    }
+    // eslint-disable-next-line preserve-caught-error -- its text comes from the runtime, which was given the key
+    throw new Error(`the key cannot be used here: ${(error as Error).name}`);
   } finally {
     bytes.fill(0);
   }

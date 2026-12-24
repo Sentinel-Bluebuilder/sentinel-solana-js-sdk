@@ -3,6 +3,7 @@ import type { RpcResponse } from '@solana/rpc-spec-types';
 import { RETRY_BUDGET_MS, retryDelayMs } from '../api/transport.js';
 import { laneOf } from '../lane/lane.js';
 import type { Lane } from '../lane/lane.js';
+import { MAX_TIMER_MS } from '../validate/validate.js';
 import { hasLimits, Limit } from './door-limit.js';
 import {
   again,
@@ -243,7 +244,8 @@ function callerOf({ deadline, signal }: DoorRequest): { readonly caller: Caller;
     () => {
       controller.abort(new DOMException('the deadline of the call has passed', 'TimeoutError'));
     },
-    Math.max(deadline - performance.now(), 0),
+    // No deadline can also be given as Infinity.
+    Math.min(Math.max(deadline - performance.now(), 0), MAX_TIMER_MS),
   );
   const both = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
   return {

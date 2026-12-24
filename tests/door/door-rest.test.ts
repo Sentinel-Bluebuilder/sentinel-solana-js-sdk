@@ -135,6 +135,21 @@ describe('T1/go/cli/door_internal/TestDoor_LostSendAfterARefusalIsReportedAsLost
   });
 });
 
+describe('T4/log-that-throws: the log of the door', () => {
+  it('a log that throws does not take the end of the call away, and the door lets the next one try', async () => {
+    const warn = vi.spyOn(process, 'emitWarning').mockImplementation(() => undefined);
+    const chain = fakeChain((request) => (request === 1 ? { error: new RpcError('pay', { status: 402 }) } : GOOD));
+    chain.door.setLog(() => {
+      throw new Error('full');
+    });
+    expect(await run(failure(call(chain, READ)))).toBeInstanceOf(RpcRefusedError);
+    await vi.advanceTimersByTimeAsync(2 * REST_CREDIT_MS);
+    await expect(run(call(chain, READ))).resolves.toBeDefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});
+
 describe('T1/go/cli/door_internal/TestDoor_OutOfCredit', () => {
   it('ends the call at once and rests ten minutes', async () => {
     const chain = fakeChain((_, atMs) =>

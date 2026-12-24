@@ -826,7 +826,8 @@ interface SenderOptions {
   readonly client: { readonly transport: DoorTransport };
   readonly config?: Partial<TxConfig>;
   readonly distributorId?: Address;
-  readonly log?: (message: string) => void;
+  /** When it throws, the payment goes on, and the runtime gives one warning. */
+  readonly log?: Log;
   /** The network that the server has to be on: asked once, before the first signature. */
   readonly network: Network;
   readonly paymaster?: Paymaster;
@@ -981,7 +982,7 @@ interface TxConfig {
   readonly computeUnitMarginPercent: number;
   readonly confirmTimeoutMs: number;
   readonly loadedDataLimitBytes: number;
-  /** The most that one transaction may pay on top of the base fee. */
+  /** The most that one transaction may pay on top of the base fee in the mode `auto`; `fixed` does not look at it. */
   readonly maxPriorityFeeLamports: bigint;
   readonly maxTransactionBytes: number;
   /** For the mode `fixed`. */
@@ -1896,7 +1897,7 @@ function sortedUniqueSubjects(subjects: readonly Address[]): readonly Address[];
 
 ### splitBatches
 
-Sorts the subjects and splits them, one batch for each transaction. No batch when not even one subject fits.
+Sorts the subjects and splits them, one batch for each transaction. No batch when not even one subject fits. As in Go, `validateBatch` and the functions of the SDK take no batch that was split for more than the usual `maxBytes`.
 
 ```typescript
 function splitBatches(kind: BatchKind, subjects: readonly Address[], maxBytes?: number): readonly (readonly Address[])[];
