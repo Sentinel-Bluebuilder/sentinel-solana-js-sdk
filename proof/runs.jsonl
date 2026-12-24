@@ -33,3 +33,6 @@
 {"date":"2026-12-24","case":"T5/kora","run":"public run 51620873684","result":"5 of 5 with a real Kora 3.1.0 on a local chain: it pays versions 0 and 1, gets its fee, and nothing is paid above the limit"}
 {"date":"2026-12-24","case":"T8/environments","run":"public run 51620881469","result":"all green: Linux as before, and WebKit on macOS 15 (Intel)"}
 {"date":"2026-12-24","case":"T2/session-terms","run":"public run 51620888503","result":"the Go vectors written again on GitHub"}
+{"date":"2026-12-24","case":"T9/breaks","run":"public run 51621084123","result":"962 of 963 breaks noticed; the missed one only made the code slower and stayed under the time limit there, it is heavier now"}
+{"date":"2026-12-24","case":"T9/mutation","run":"public run 51610378277","result":"failed: goal of 85 % not reached in every file; tests were added after it, a new run is needed"}
+{"date":"2026-12-24","case":"T8/test","run":"public run 51620851346","result":"Linux and Windows green; macOS failed in 2 tests, 3133 passed; both tests changed since, a new run is needed"}
