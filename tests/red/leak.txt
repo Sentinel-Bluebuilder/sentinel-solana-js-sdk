@@ -1,0 +1,5 @@
+the key in a header is not hidden|src/paymaster/client.ts|s/, apiKey === undefined \? \[\] : \[apiKey\.trim\(\)\]\)/)/|tests/package/redaction.test.ts
+the text of the server is shown as it is|src/paymaster/client.ts|s/clean\(message\)/message/|tests/package/redaction.test.ts
+the error of an unread answer shows a piece of it|src/paymaster/client.ts|s/new Error\(`decoding response: \$\{\(error as Error\)\.name\}`\)/wrapError("decoding response", error)/|tests/package/redaction.test.ts
+a key that no header can carry gets as far as fetch|src/paymaster/kora.ts|s/if \(!HEADER_VALUE\.test/if (false \&\& !HEADER_VALUE.test/|tests/package/redaction.test.ts
+the secrets of the caller are left out|src/door/rpc-attempt.ts|s/, \.\.\.keys, \.\.\.secrets\]/, ...keys]/|tests/package/redaction.test.ts

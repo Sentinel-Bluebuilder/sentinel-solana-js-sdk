@@ -41,7 +41,7 @@ class HttpAnswer implements Answer {
 }
 
 /** Takes the address, and with it the key of the account, out of a text. */
-type Clean = (text: string) => string;
+export type Clean = (text: string) => string;
 
 type JsonObject = Readonly<Record<string, unknown>>;
 
@@ -60,6 +60,23 @@ export function addressOf(url: string): {
   const bytes = new TextEncoder().encode(`${decodeURIComponent(username)}:${decodeURIComponent(password)}`);
   const authorization = `Basic ${btoa(String.fromCharCode(...bytes))}`;
   return { address: parsed.href, headers: { ...headers, authorization } };
+}
+
+/** `secrets` are texts that the caller sends besides the address, for example a key in a header. */
+export function cleaner(url: string, secrets: readonly string[] = []): Clean {
+  const { href, password, pathname, search, searchParams, username } = new URL(url);
+  const redacted = redactUrl(url);
+  const whole = [url, href].filter((form) => form !== redacted && form !== `${redacted}/`);
+  // A server may also repeat the key alone.
+  const keys = [...pathname.split('/'), ...searchParams.values()].filter((form) => form.length >= MIN_KEY_LENGTH);
+  const parts = [`${pathname}${search}`, search, pathname, password, username, ...keys, ...secrets].filter(
+    (form) => form.length > 1,
+  );
+
+  return (text) => {
+    const shown = whole.reduce((rest, form) => rest.replaceAll(form, redacted), text);
+    return parts.reduce((rest, form) => rest.replaceAll(form, HIDDEN), shown);
+  };
 }
 
 /** Makes requests with a time limit. The error of a failed one has typed parts and does not show the address. */
@@ -139,22 +156,6 @@ function cleanData(data: unknown, clean: Clean): unknown {
   }
 }
 
-function cleaner(url: string): Clean {
-  const { href, password, pathname, search, searchParams, username } = new URL(url);
-  const redacted = redactUrl(url);
-  const whole = [url, href].filter((form) => form !== redacted && form !== `${redacted}/`);
-  // A server may also repeat the key alone.
-  const keys = [...pathname.split('/'), ...searchParams.values()].filter((form) => form.length >= MIN_KEY_LENGTH);
-  const parts = [`${pathname}${search}`, search, pathname, password, username, ...keys].filter(
-    (form) => form.length > 1,
-  );
-
-  return (text) => {
-    const shown = whole.reduce((rest, form) => rest.replaceAll(form, redacted), text);
-    return parts.reduce((rest, form) => rest.replaceAll(form, HIDDEN), shown);
-  };
-}
-
 function describe(payload: unknown): string {
   if (Array.isArray(payload)) return `a batch of ${payload.length.toString()}`;
   return isObject(payload) && typeof payload['method'] === 'string' ? payload['method'] : 'the server';
@@ -164,7 +165,7 @@ function isObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Without a connection no byte of the request left this machine. With several addresses every one must have failed. */
+/** Without a connection no byte of the request left this computer. With several addresses every one must have failed. */
 function neverConnected(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   if ('errors' in error && Array.isArray(error.errors)) {

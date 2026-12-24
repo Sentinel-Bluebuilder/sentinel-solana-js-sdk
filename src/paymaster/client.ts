@@ -4,7 +4,8 @@ import { parseJsonWithBigInts, stringifyJsonWithBigInts } from '@solana/rpc-spec
 
 import { UnexpectedRedirectError, UnexpectedStatusError } from '../api/transport.js';
 import { inStep, wrapError } from '../core/wrap-error.js';
-import { addressOf } from '../door/rpc-attempt.js';
+import { addressOf, cleaner } from '../door/rpc-attempt.js';
+import type { Clean } from '../door/rpc-attempt.js';
 
 const FREE = 'free';
 const HTTP_FIRST_ERROR = 300;
@@ -62,12 +63,15 @@ type JsonObject = Readonly<Record<string, unknown>>;
 /** Talks to a Kora server. */
 export class Client {
   readonly #address: string;
+  /** A server may repeat the request in its error, with the key. */
+  readonly #clean: Clean;
   readonly #headers: Readonly<Record<string, string>>;
   readonly #timeoutMs: number;
 
   constructor(endpoint: string, { apiKey, timeoutMs = REQUEST_TIMEOUT_MS }: ClientOptions = {}) {
     const { address: target, headers } = addressOf(endpoint);
     this.#address = target;
+    this.#clean = cleaner(endpoint, apiKey === undefined ? [] : [apiKey.trim()]);
     this.#headers = { ...headers, ...(apiKey !== undefined && apiKey !== '' && { 'x-api-key': apiKey }) };
     this.#timeoutMs = timeoutMs;
   }
@@ -128,7 +132,7 @@ export class Client {
       const { answer, unread } = parse(body);
       const { error, result } = objectOf(answer);
 
-      if (error !== undefined && error !== null) throw koraError(objectOf(error));
+      if (error !== undefined && error !== null) throw koraError(objectOf(error), this.#clean);
       if (status < HTTP_OK || status >= HTTP_FIRST_ERROR) throw new UnexpectedStatusError(status);
       if (unread) throw unread;
       return read(resultOf(result));
@@ -178,8 +182,8 @@ function encodeTransaction(transaction: Transaction): string {
   }
 }
 
-function koraError({ code, message }: JsonObject): KoraError {
-  return new KoraError(typeof message === 'string' ? message : 'no message', Number(code ?? 0));
+function koraError({ code, message }: JsonObject, clean: Clean): KoraError {
+  return new KoraError(typeof message === 'string' ? clean(message) : 'no message', Number(code ?? 0));
 }
 
 function objectOf(value: unknown): JsonObject {
@@ -203,7 +207,8 @@ function parse(body: string): { readonly answer?: unknown; readonly unread?: Err
   try {
     return { answer: parseJsonWithBigInts(body) };
   } catch (error) {
-    return { unread: wrapError('decoding response', error) };
+    // Its text can show a piece of the answer, and the answer may repeat the key.
+    return { unread: new Error(`decoding response: ${(error as Error).name}`) };
   }
 }
 

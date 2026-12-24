@@ -22,6 +22,8 @@ const TOKEN_PROGRAM = address('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 
 const ACCOUNT_TYPE_MINT = 1;
 const DECIMALS_OFFSET = 44;
+/** The error of `fetch` for any other text shows the whole value. */
+const HEADER_VALUE = /^[\t\u0020-\u007e\u0080-\u00ff]*$/;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const INITIALIZED_OFFSET = 45;
 const MINT_BYTES = 82;
@@ -91,6 +93,9 @@ export class Kora implements Paymaster {
 
   constructor(rpc: Rpc<GetAccountInfoApi>, config: KoraConfig) {
     if (!URL.canParse(config.endpoint)) throw new InvalidConfigError('endpoint must be a URL');
+    if (!HEADER_VALUE.test(config.apiKey?.trim() ?? '')) {
+      throw new InvalidConfigError('apiKey has a character that no header can carry');
+    }
     try {
       this.#feeToken = address(config.feeToken);
     } catch (error) {
