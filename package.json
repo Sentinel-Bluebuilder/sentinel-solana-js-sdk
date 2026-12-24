@@ -11,6 +11,7 @@
     ".": "./dist/index.js",
     "./distributor": "./dist/generated/distributor/index.js",
     "./dvpn": "./dist/generated/dvpn/index.js",
+    "./dvpn/filters": "./dist/generated/dvpn/filters/index.js",
     "./keys": "./dist/key/key.js",
     "./paymaster": "./dist/paymaster/kora.js",
     "./testing": "./dist/testing/auth.js"
