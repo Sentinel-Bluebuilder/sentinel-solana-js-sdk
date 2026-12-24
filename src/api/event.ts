@@ -49,11 +49,11 @@ class Frame {
 
   #addField(line: Uint8Array): void {
     const colon = line.indexOf(COLON);
-    const field = new TextDecoder().decode(colon < 0 ? line : line.subarray(0, colon));
+    const field = decodeText(colon < 0 ? line : line.subarray(0, colon));
     const rest = colon < 0 ? new Uint8Array() : line.subarray(colon + 1);
     const value = rest[0] === SPACE ? rest.subarray(1) : rest;
 
-    if (field === 'event') this.#name = new TextDecoder().decode(value);
+    if (field === 'event') this.#name = decodeText(value);
     if (field === 'data') (this.#data ??= []).push(value);
   }
 
@@ -99,6 +99,11 @@ function checkLine(size: number): void {
   if (size > MAX_EVENT_LINE_BYTES) {
     throw new ResponseTooLargeError(`event line over ${MAX_EVENT_LINE_BYTES.toString()} bytes`);
   }
+}
+
+/** Keeps a byte order mark, as Go does: a field with one in front is another field. */
+function decodeText(bytes: Uint8Array): string {
+  return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
 }
 
 function joinLines(lines: readonly Uint8Array[]): Uint8Array {

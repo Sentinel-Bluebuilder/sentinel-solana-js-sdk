@@ -20,9 +20,11 @@ const HTTP_NO_CONTENT = 204;
 const HTTP_OK = 200;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const JSON_MEDIA_TYPE = 'application/json';
+/** An error is a code and a short message. Reading JSON is slow, so nobody can make the caller read much more. */
+const MAX_ERROR_BODY_BYTES = 16_384;
 const RETRY_AFTER = 'retry-after';
 
-/** The largest answer that is read. */
+/** The largest answer that is read, unless the caller sets less. */
 export const MAX_RESPONSE_BODY_BYTES = 1_048_576;
 
 /** The form of an error answer. A code outside the list of this version is taken: a newer peer may add one. */
@@ -85,6 +87,8 @@ export interface ApiCallerOptions extends ClientOptions {
   /** `https://host:port` */
   readonly baseUrl: string;
   readonly fingerprint?: string | undefined;
+  /** The largest good answer that is read; `MAX_RESPONSE_BODY_BYTES` when it is not given. */
+  readonly maxResponseBytes?: number | undefined;
   /** Signs every request. */
   readonly signer?: MessagePartialSigner | undefined;
 }
@@ -144,7 +148,7 @@ export class ApiCaller {
       const response = await this.#send(call, signal, deadline);
       if (response.status !== HTTP_OK) throw await failureOf(response);
       requireJson(response.headers);
-      return decodeJson(call.response, await readBody(response));
+      return decodeJson(call.response, await readBody(response, this.#options.maxResponseBytes));
     });
   }
 
@@ -287,7 +291,7 @@ async function failureOf(response: Response): Promise<Error> {
   if (status === HTTP_NO_CONTENT) return new UnexpectedStatusError(status);
 
   requireJson(headers);
-  const body = await readBody(response);
+  const body = await readBody(response, MAX_ERROR_BODY_BYTES);
   decodeJson(ERROR_SCHEMA, body);
   if (status === HTTP_TOO_MANY_REQUESTS && !headers.has(RETRY_AFTER)) {
     throw new InvalidResponseError('response header "Retry-After" missing');

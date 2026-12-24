@@ -15,6 +15,8 @@ const MAX_CAUSES = 8;
 const CONNECT_CALLS: readonly unknown[] = ['connect', 'getaddrinfo'];
 const CONNECT_TIMEOUT = 'UND_ERR_CONNECT_TIMEOUT';
 const HIDDEN = '***';
+/** A part of an address with this many characters can be a key; a shorter one is a word like `v2`. */
+const MIN_KEY_LENGTH = 8;
 
 export interface AttemptConfig {
   /** For one request, not for a whole call with its repeats. */
@@ -124,11 +126,25 @@ function cleanCause(error: unknown, clean: Clean, depth = 0): unknown {
   return copy;
 }
 
+/** Undefined when it is nested too deep to be written again: the code and the message still say what happened. */
+function cleanData(data: unknown, clean: Clean): unknown {
+  try {
+    return data === undefined ? undefined : parseBody(clean(stringifyJsonWithBigInts(data)));
+  } catch (error) {
+    if (error instanceof RangeError) return undefined;
+    throw error;
+  }
+}
+
 function cleaner(url: string): Clean {
-  const { href, password, pathname, search, username } = new URL(url);
+  const { href, password, pathname, search, searchParams, username } = new URL(url);
   const redacted = redactUrl(url);
   const whole = [url, href].filter((form) => form !== redacted && form !== `${redacted}/`);
-  const parts = [`${pathname}${search}`, search, pathname, password, username].filter((form) => form.length > 1);
+  // A server may also repeat the key alone.
+  const keys = [...pathname.split('/'), ...searchParams.values()].filter((form) => form.length >= MIN_KEY_LENGTH);
+  const parts = [`${pathname}${search}`, search, pathname, password, username, ...keys].filter(
+    (form) => form.length > 1,
+  );
 
   return (text) => {
     const shown = whole.reduce((rest, form) => rest.replaceAll(form, redacted), text);
@@ -204,7 +220,7 @@ function retryAfterOf(headers: Headers): number | undefined {
 function typedError(error: unknown, calling: string, clean: Clean): Error {
   if (error instanceof RpcError) {
     const { code, retryAfterMs, status } = error;
-    const data = error.data === undefined ? undefined : parseBody(clean(stringifyJsonWithBigInts(error.data)));
+    const data = cleanData(error.data, clean);
     return new RpcError(clean(error.message), {
       cause: cleanCause(error.cause, clean),
       code,

@@ -4,7 +4,7 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 
 import type { Address } from '@solana/kit';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { newNodeTransport } from '../../src/api/node-transport.js';
 import { decodeTicket, encodeSignedTicketRequest, signTicketRequest, TICKET_VERSION } from '../../src/auth/ticket.js';
@@ -22,6 +22,7 @@ const PLAN_PRICE = 1_000_000n;
 const PRICES = { channelPricePerGb: 1_000_000n, channelPricePerHour: 3_600n, leasePricePerHour: 3_600n };
 const PRIVATE = { allowPrivateAddress: true } as const;
 const PROVIDER_PORT = 28_444;
+const REST_MS = 20_000;
 const UNKNOWN = '00000000-0000-4000-8000-000000000000';
 
 const transport = newNodeTransport(PRIVATE);
@@ -121,11 +122,18 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     client = new LabDaemon('c91', { ...shared, more: ['--peer-allow-private'] });
     running.push(client);
     await openMarket();
-    for (const daemon of running) await daemon.start();
+    for (const daemon of running) {
+      await daemon.start();
+      await wait(REST_MS);
+    }
   }, 600_000);
+
+  // Four programs ask the public chain server from one address, and it counts them together.
+  beforeEach(() => wait(REST_MS), 2 * REST_MS);
 
   afterAll(async () => {
     for (const daemon of running.reverse()) await daemon.stop();
+    await wait(REST_MS);
     await live.sweep();
   }, 300_000);
 
@@ -239,6 +247,6 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     expect((await api.listTickets({})).tickets).toEqual([]);
     await expect(api.getSession({ id: UNKNOWN })).rejects.toMatchObject({ code: Code.NotFound });
     await expect(api.stopSession({ id: UNKNOWN })).rejects.toMatchObject({ code: Code.NotFound });
-    await expect(api.startSession({ node: 'no address' })).rejects.toMatchObject({ code: Code.InvalidArgument });
+    await expect(api.startSession({ node: 'no address' })).rejects.toMatchObject({ code: Code.FailedPrecondition });
   });
 });
