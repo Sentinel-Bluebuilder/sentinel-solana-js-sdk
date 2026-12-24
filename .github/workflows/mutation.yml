@@ -1,5 +1,5 @@
-# Mutation testing: one job for each source file that has tests here. Every job changes the file in many small ways, one at
-# a time, and counts the changes that no test notices. Runs only in the public test repository, by hand.
+# Mutation testing: a few jobs share the source files that have tests here. Each file is changed in many small ways, one at
+# a time, and the job counts the changes that no test notices. Runs only in the public test repository, by hand.
 name: mutation
 
 on:
@@ -47,16 +47,16 @@ jobs:
           matrix=$(node tools/mutation-list.mjs "$FOLDER")
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-  file:
+  files:
     needs: list
-    name: ${{ matrix.name }}
+    name: part ${{ matrix.name }}
     strategy:
       fail-fast: false
       # Others use the same account.
       max-parallel: 2
       matrix: ${{ fromJSON(needs.list.outputs.matrix) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,20 +69,38 @@ jobs:
         run: >
           npm install --no-save --ignore-scripts --no-audit --no-fund --before="$NEWEST"
           "@stryker-mutator/core@$STRYKER" "@stryker-mutator/vitest-runner@$STRYKER"
-      - name: Change the file and run its tests
+      - name: Change each file and run its tests
         env:
-          SOURCE: ${{ matrix.source }}
-          TESTS: ${{ matrix.tests }}
+          SOURCES: ${{ matrix.sources }}
         run: |
-          set -euo pipefail
-          read -ra tests <<< "$TESTS"
-          node tools/mutation-config.mjs 4 "$SOURCE" "${tests[@]}"
-          npx --no-install stryker run stryker.config.json
-      - run: node tools/mutation-report.mjs reports/mutation.json | tee -a "$GITHUB_STEP_SUMMARY"
+          # GitHub starts this shell with -e.
+          set +e -uo pipefail
+          mkdir -p results
+          read -ra sources <<< "$SOURCES"
+          failed=0
+          # One file after the other, each with a process for every core. One that goes wrong does not stop the rest.
+          for source in "${sources[@]}"; do
+            echo "::group::$source"
+            rm -rf reports
+            mapfile -t tests < <(node tools/mutation-list.mjs --tests "$source")
+            node tools/mutation-config.mjs 4 "$source" "${tests[@]}" &&
+              timeout 90m npx --no-install stryker run stryker.config.json
+            code=$?
+            echo "::endgroup::"
+            name=$(echo "${source%.ts}" | tr / -)
+            if [ "$code" -eq 0 ] && cp reports/mutation.json "results/$name.json"; then
+              node tools/mutation-report.mjs "results/$name.json" | tee -a results/summary.txt || failed=1
+            else
+              echo "$source: no result, code $code" | tee -a results/summary.txt
+              failed=1
+            fi
+          done
+          { echo '```'; cat results/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutation-${{ matrix.name }}
-          path: reports/mutation.json
+          path: results/
           if-no-files-found: ignore
           retention-days: 7
