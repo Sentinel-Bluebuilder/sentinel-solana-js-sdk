@@ -1,6 +1,6 @@
-# T8/bundle-webpack without a browser: builds the page with and without the minifier, and says which bundle does not parse.
-# Then it looks for the option and the version of the minifier that break it.
-# Runs only in the public test repository, by hand. The versions are those of environments.yml.
+# T8/bundle-webpack without a browser: builds the page with several versions of webpack, and says whose bundle does not parse.
+# Webpack 5.114 has a minifier of its own, and its first versions lose a value in the code of Kit
+# (https://github.com/webpack/webpack/issues/24327). Runs only in the public test repository, by hand.
 name: webpack
 
 on:
@@ -15,7 +15,10 @@ concurrency:
 
 env:
   # No package that is younger than this is installed, so that every run gets the same ones.
-  NEWEST: 2026-12-20
+  NEWEST: 2026-12-25
+  # These have to break, or this check sees nothing.
+  BROKEN: 5.114.0 5.114.1
+  GOOD: 5.112.2 5.113.0 5.114.2 5.114.3
 
 defaults:
   run:
@@ -24,7 +27,7 @@ defaults:
 jobs:
   bundle:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,24 +37,29 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build
-      - name: Install the package and webpack in an app of its own
+      - name: Build the page with each version
         run: |
           set -euo pipefail
-          cp -R tests/environments app
-          npm pack --ignore-scripts --pack-destination app
-          mv app/sentinel-solana-js-sdk-*.tgz app/package.tgz
-          cd app
+          app=../app
+          cp -R tests/environments "$app"
+          npm pack --ignore-scripts --pack-destination "$app"
+          mv "$app"/sentinel-solana-js-sdk-*.tgz "$app/package.tgz"
+          cd "$app"
           echo '{ "private": true, "type": "module" }' > package.json
-          npm install --ignore-scripts --no-audit --no-fund --before="$NEWEST" ./package.tgz \
-            webpack@5.114.1 webpack-cli@7.3.3 terser-a@npm:terser@5.50.0 terser-b@npm:terser@5.51.2 \
-            terser-c@npm:terser@5.51.3 terser-d@npm:terser@5.51.4
-          npm ls webpack terser terser-webpack-plugin
-      - run: npx --no-install webpack
-        working-directory: app
-      - run: npx --no-install webpack --no-optimization-minimize --output-path dist-webpack-plain
-        working-directory: app
-      - run: node parse.mjs dist-webpack-plain/main.js dist-webpack/main.js
-        working-directory: app
-      - run: node minify.mjs 5.50.0=terser-a 5.51.2=terser-b 5.51.3=terser-c 5.51.4=terser-d
-        if: ${{ !cancelled() }}
-        working-directory: app
+          wrong=0
+          for version in $GOOD $BROKEN; do
+            npm install --silent --ignore-scripts --no-audit --no-fund --before="$NEWEST" ./package.tgz \
+              "webpack@$version" webpack-cli@7.3.3
+            rm -rf dist-webpack
+            npx --no-install webpack --stats errors-only
+            if node parse.mjs dist-webpack/main.js > parse.txt; then found=good; else found=broken; fi
+            wanted=good
+            if [[ " $BROKEN " == *" $version "* ]]; then wanted=broken; fi
+            echo "webpack $version: $found"
+            if [ "$found" != "$wanted" ]; then
+              echo "  but it was thought to be $wanted"
+              cat parse.txt
+              wrong=1
+            fi
+          done
+          exit "$wrong"

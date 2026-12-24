@@ -16,9 +16,9 @@ concurrency:
 
 env:
   BUN: 1.5.0
-  BUNDLERS: vite@8.4.4 webpack@5.114.1 webpack-cli@7.3.3 next@16.5.3 react@19.3.1 react-dom@19.3.1
+  BUNDLERS: vite@8.4.4 webpack@5.114.3 webpack-cli@7.3.3 next@16.5.3 react@19.3.1 react-dom@19.3.1
   # No package that is younger than this is installed, so that every run gets the same ones.
-  NEWEST: 2026-12-20
+  NEWEST: 2026-12-25
   NEXT_TELEMETRY_DISABLED: 1
   PLAYWRIGHT: 1.66.1
 
@@ -100,6 +100,9 @@ jobs:
       - run: node command-line.mjs "Node 26."
         if: ${{ !cancelled() }}
         working-directory: ../app
+      # T13/audit: here and not in test.yml, as a fault that others find can turn up on any day.
+      - run: npm audit
+        if: ${{ !cancelled() }}
       # The other two versions of Node run the whole suite in test.yml.
       - run: npm ci --ignore-scripts --no-audit --no-fund && npm test
         if: ${{ !cancelled() }}
