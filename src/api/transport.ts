@@ -21,6 +21,26 @@ const DATE_FORMS = [
   /^[a-z]{3} (?<month>[a-z]{3}) {1,2}(?<day>\d{1,2}) (?<time>\d{2}:\d{2}:\d{2}) (?<year>\d{4})$/i,
 ];
 
+/** The server sent the request somewhere else. It is not followed: it may hold a key or a signature. */
+export class UnexpectedRedirectError extends Error {
+  override readonly name = 'UnexpectedRedirectError';
+
+  constructor(options?: ErrorOptions) {
+    super('unexpected redirect', options);
+  }
+}
+
+/** The server answered with an HTTP status that says nothing more. */
+export class UnexpectedStatusError extends Error {
+  override readonly name = 'UnexpectedStatusError';
+  readonly status: number;
+
+  constructor(status: number, options?: ErrorOptions) {
+    super(`unexpected status ${status.toString()}`, options);
+    this.status = status;
+  }
+}
+
 /** One attempt that ended, and what is left for more. */
 export interface RetryState {
   /** From 1. */

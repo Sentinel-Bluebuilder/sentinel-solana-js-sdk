@@ -1,10 +1,12 @@
 // The same promises, now through the door that every app uses.
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
 import { defaultRpcConfig, newClient } from '../../src/door/rpc.js';
 import { BlockhashExpiredError, IndeterminateError, UnsentError } from '../../src/tx/errors.js';
 import type { Sender, TxConfig } from '../../src/tx/tx.js';
+import type { DoorTransport } from '../../src/door/door.js';
+import type { Lane } from '../../src/lane/lane.js';
 import type { FakeRpc } from '../support/fake-rpc.js';
 import { failure, newBlockhashEachTry, setUp, transfer } from '../support/sender.js';
 
@@ -76,4 +78,16 @@ describe.concurrent('a payment through the door', () => {
     check(findCause(error, IndeterminateError)?.signature).toBe(fake.signatures[0]);
     check(fake.signatures).toHaveLength(1);
   });
+});
+
+it('every call of a payment uses the money lane', async () => {
+  const { fake, newSender, signer } = await setUp();
+  const lanes = new Set<Lane | undefined>();
+  const transport: DoorTransport = (request) => {
+    lanes.add(request.lane);
+    return fake.client.transport(request);
+  };
+  await newSender({}, { client: { transport } }).send(signer, [transfer(signer.address, signer.address)]);
+  expect(fake.sent).toHaveLength(1);
+  expect([...lanes]).toEqual(['money']);
 });

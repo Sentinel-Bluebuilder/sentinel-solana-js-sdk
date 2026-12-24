@@ -45,6 +45,7 @@ export interface SimulateResult {
 }
 
 export class FakeRpc {
+  readonly accounts = new Map<string, { readonly data: Uint8Array; readonly owner: Address }>();
   blockHeight = 0;
   // eslint-disable-next-line sentinel/no-address -- any 32 bytes
   blockhash = 'EkSnNWid2cvwEVnVx9aBqawnmiCNiDgp3gUdkDPTKN1N';
@@ -100,6 +101,12 @@ export class FakeRpc {
   #answer(method: string, params: Params): Answer {
     const context = { slot: this.slot };
     switch (method) {
+      case 'getAccountInfo': {
+        const account = this.accounts.get(params[0] as string);
+        const data = account && [Buffer.from(account.data).toString('base64'), 'base64'];
+        const value = account ? { data, executable: false, lamports: 1, owner: account.owner, space: 0 } : null;
+        return { result: { context, value } };
+      }
       case 'getEpochInfo':
         return { result: { absoluteSlot: this.slot, blockHeight: this.blockHeight } };
       case 'getLatestBlockhash': {

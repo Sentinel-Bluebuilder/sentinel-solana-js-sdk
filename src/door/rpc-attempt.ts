@@ -40,6 +40,23 @@ type Clean = (text: string) => string;
 
 type JsonObject = Readonly<Record<string, unknown>>;
 
+/** `fetch` refuses an address with a user and a password in it, so they go into the header that they stand for. */
+export function addressOf(url: string): {
+  readonly address: string;
+  readonly headers: Readonly<Record<string, string>>;
+} {
+  const headers = { accept: 'application/json', 'content-type': 'application/json; charset=utf-8' };
+  const parsed = new URL(url);
+  const { password, username } = parsed;
+  if (username === '' && password === '') return { address: url, headers };
+
+  parsed.username = '';
+  parsed.password = '';
+  const bytes = new TextEncoder().encode(`${decodeURIComponent(username)}:${decodeURIComponent(password)}`);
+  const authorization = `Basic ${btoa(String.fromCharCode(...bytes))}`;
+  return { address: parsed.href, headers: { ...headers, authorization } };
+}
+
 /** Makes requests with a time limit. The error of a failed one has typed parts and does not show the address. */
 export function createAttempt({ timeoutMs, url }: AttemptConfig, transport: RpcTransport): Attempt {
   const clean = cleaner(url);
@@ -92,20 +109,6 @@ export function redactUrl(raw: string): string {
   if (!URL.canParse(raw)) return '';
   const { host, protocol } = new URL(raw);
   return `${protocol}//${host}`;
-}
-
-/** `fetch` refuses an address with a user and a password in it, so they go into the header that they stand for. */
-function addressOf(url: string): { readonly address: string; readonly headers: Readonly<Record<string, string>> } {
-  const headers = { accept: 'application/json', 'content-type': 'application/json; charset=utf-8' };
-  const parsed = new URL(url);
-  const { password, username } = parsed;
-  if (username === '' && password === '') return { address: url, headers };
-
-  parsed.username = '';
-  parsed.password = '';
-  const bytes = new TextEncoder().encode(`${decodeURIComponent(username)}:${decodeURIComponent(password)}`);
-  const authorization = `Basic ${btoa(String.fromCharCode(...bytes))}`;
-  return { address: parsed.href, headers: { ...headers, authorization } };
 }
 
 /** The same error, or a copy without the address when a text in it shows the address. */
