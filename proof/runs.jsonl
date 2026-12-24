@@ -58,3 +58,9 @@
 {"date":"2026-12-25","case":"T8/test","run":"public run 51653801634","result":"green on Linux, Windows and macOS: 3563 tests (Windows 3378, without those of the real program)"}
 {"date":"2026-12-25","case":"T8/test","run":"this computer, commit 5c7c8ed and the new name in the snapshot","result":"green on Linux: 3699 tests; on Windows 3513 and one snapshot without the new name splitPairs, then renewed"}
 {"date":"2026-12-25","case":"T9/breaks of the list stop","run":"this computer, commit 5c7c8ed","result":"39 of 39 breaks of the repairs of the payment path noticed"}
+{"date":"2026-12-25","case":"T9/breaks","run":"public run 51659316618","result":"1325 of 1325 breaks noticed"}
+{"date":"2026-12-25","case":"T5/live-chain-time","network":"devnet","run":"public run 51657333572","result":"1 of 1: 1 s apart from the computer of the test, and it goes on"}
+{"date":"2026-12-25","case":"T8/reads again","network":"devnet","run":"public run 51657333572","result":"19 of 19: filters, metadata, events and time on 3290dff"}
+{"date":"2026-12-25","case":"T5/kora, T5/kora/sign","run":"public run 51659993469","result":"6 of 6 with a real Kora"}
+{"date":"2026-12-25","case":"T8/environments","run":"public run 51660258834","result":"green on Linux and macOS"}
+{"date":"2026-12-25","case":"T15/limit-drift, T15/idl-drift","run":"public run 51661012291","result":"29 of 29"}
