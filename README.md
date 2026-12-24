@@ -70,6 +70,12 @@ export function wasTooLarge(error: unknown): boolean {
 A node on a private address, such as one on your own computer, is refused. For tests, `allowPrivateAddress` has to be
 given twice: to the client and to `newNodeTransport`.
 
+## Bundlers
+
+Vite, Next and webpack bundle the package without polyfills. Do not use webpack 5.114.0, 5.114.1 or 5.114.2: their new
+minifier [loses a value](https://github.com/webpack/webpack/issues/24327) in the code of `@solana/kit`, and the page does
+not load. 5.113.0 and 5.114.3 are good.
+
 ## Checks
 
 ```sh
