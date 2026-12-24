@@ -1,0 +1,37 @@
+# Queue
+
+Every task of the plan. A row is never deleted. States: queued / in work / done (proof) / set aside (reason).
+
+| # | Task | Phase | Owner | State |
+|---|---|---|---|---|
+| Q01 | Project folder, private repo, handoff, `CLAUDE.md`, router row, board row, plan copied in | 0 | lead | in work |
+| Q02 | `docs/SESSIONS.md`; tell the leads of the two standards and the daemon rebuild that we follow their work | 0 | lead | queued |
+| Q03 | `tools/chat-scan.mjs`, `docs/CHAT-SCAN.md` | 0 | worker B | in work |
+| Q04 | `docs/HISTORY.md` from plan §6 and §7 | 0 | lead | queued |
+| Q05 | `docs/TKD-NOTES.md`: the four unread modules | 0 | worker B | in work |
+| Q06 | `tools/parity.mjs`, `docs/PARITY.md` | 0 | worker A | in work |
+| Q07 | `docs/IMPROVEMENTS.md` | 0 | worker A | in work |
+| Q08 | `docs/REUSE.md` | 0 | worker B | in work |
+| Q09 | IDL truth: rebuild tree, public upstream, program on devnet | 0 | lead | queued |
+| Q10 | `tools/standards.mjs`, `docs/STANDARDS.md` | 0 | worker B | in work |
+| Q11 | `docs/TEST-PLAN.md` with case ids | 0 | lead | queued |
+| Q12 | `docs/CODE-STANDARD.md`, lint config, review checklist | 0 | lead | queued |
+| Q13 | Gate G0 report; both ratings redone | 0 | lead | queued |
+| Q14 | Toolchain spike: Codama on the IDL, v1 and v0 transaction on devnet, LiteSVM, size budget | 1 | - | queued |
+| Q15 | Public test repo, mirror tool with self-test, push job | 1 | - | queued |
+| Q16 | Vectors job from the public upstream Go code | 1 | - | queued |
+| Q17 | `generated/*`, `lane`, `door`, `version`, errors | 2 | - | queued |
+| Q18 | `tx`, `paymaster` | 2 | - | queued |
+| Q19 | `voucher`, `auth`, `key`, `session` | 3 | - | queued |
+| Q20 | `program`, audience namespaces, events, watch, distributor | 3 | - | queued |
+| Q21 | Consumer check: provider and plan flows as an example | 3 | - | queued |
+| Q22 | `api`, `nodeapi`, `providerapi` with event streams | 4 | - | queued |
+| Q23 | `./daemon` client, pinned TLS dialer | 4 | - | queued |
+| Q24 | Hardening: mutation, property, fuzz, matrix, soak, security | 5 | - | queued |
+| Q25 | Docs, example, API reference, STATUS, migration reports | 6 | - | queued |
+| Q26 | Release candidate; two green days; owner's go | 7 | - | queued |
+| Q27 | Licence: upstream text, attribution in README and docs, `package.json` `license` = `SEE LICENSE IN LICENSE` | 0 | lead | in work |
+| B01 | Mainnet profile | later | - | set aside: no mainnet deployment |
+| B02 | `session/payer.go` | later | - | set aside: runs only inside a tunnel session |
+| B03 | App toolkit package | later | - | set aside: not part of the Go SDK |
+| B04 | Generated `clients/js` offered upstream | later | - | set aside: after G7 |

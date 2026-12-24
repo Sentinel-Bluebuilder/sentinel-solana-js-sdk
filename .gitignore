@@ -1,0 +1,25 @@
+node_modules/
+dist/
+coverage/
+.work/
+.env
+.env.*
+*.keypair.json
+*.log
+
+# Local only: these name other projects, local paths or private history.
+CLAUDE.md
+memory/
+docs/PLAN.md
+docs/SESSIONS.md
+docs/PARITY.md
+docs/IMPROVEMENTS.md
+docs/STANDARDS.md
+docs/REUSE.md
+docs/TKD-NOTES.md
+docs/CHAT-SCAN.md
+docs/HISTORY.md
+tools/parity.mjs
+tools/improvements.mjs
+tools/standards.mjs
+tools/chat-scan.mjs
