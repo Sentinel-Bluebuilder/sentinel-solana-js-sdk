@@ -49,8 +49,9 @@ export function endpointOf(tag: Tag, platform: NodeJS.Platform = process.platfor
 }
 
 /**
- * Finds where the daemon listens. On Linux, newer versions of the daemon have their socket in `/run`: that one is taken when it is
- * there. Otherwise it is the place of `endpointOf`, also for a daemon that is set up and does not run. On other systems it is always that place, and nothing is looked for.
+ * Finds where the daemon listens. On Linux, newer versions of the daemon have their socket in `/run`: that one is taken
+ * when it is there. Otherwise it is the place of `endpointOf`, also for a daemon that is set up and does not run. On
+ * other systems it is always that place, and nothing is looked for.
  *
  * To be found is not to answer: a daemon that has ended may leave its socket behind. Look again after the daemon was
  * started or updated, because it may listen elsewhere then.
