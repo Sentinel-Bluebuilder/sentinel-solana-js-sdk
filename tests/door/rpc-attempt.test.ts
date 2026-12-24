@@ -155,6 +155,8 @@ describe('the text of an error', () => {
 describe('T4/http-429-before-send, T4/reset-on-send: whether the request may have left', () => {
   const timeout = Object.assign(new Error('slow'), { code: 'UND_ERR_CONNECT_TIMEOUT' });
   const wrapped = (cause: unknown): Error => new TypeError('fetch failed', { cause });
+  const wrappedTimes = (times: number): Error =>
+    Array.from({ length: times }).reduce<Error>((error) => wrapped(error), systemError('connect'));
 
   it.each([
     ['no connection', systemError('connect'), true],
@@ -172,6 +174,9 @@ describe('T4/http-429-before-send, T4/reset-on-send: whether the request may hav
     ['an error that says nothing', wrapped(undefined), false],
     ['another code', Object.assign(new Error('x'), { code: 'UND_ERR_SOCKET' }), false],
     ['no error at all', 'x', false],
+    // Eight errors are looked at, and no more.
+    ['no connection, as the eighth error', wrappedTimes(7), true],
+    ['no connection, as the ninth error', wrappedTimes(8), false],
   ])('%s', async (_name, reason, neverConnected) => {
     const error = await errorOf(failing(reason));
     expect(error).toBeInstanceOf(RpcLostError);

@@ -64,3 +64,4 @@
 {"date":"2026-12-25","case":"T5/kora, T5/kora/sign","run":"public run 51659993469","result":"6 of 6 with a real Kora"}
 {"date":"2026-12-25","case":"T8/environments","run":"public run 51660258834","result":"green on Linux and macOS"}
 {"date":"2026-12-25","case":"T15/limit-drift, T15/idl-drift","run":"public run 51661012291","result":"29 of 29"}
+{"date":"2026-12-25","case":"T9/breaks of the changed files","run":"this computer, commit 834e878","result":"367 of 367 noticed, 5 of them in a second run in a copy with all packages, 1 after its aim was repaired; a test for the depth of neverConnected added"}

@@ -10,8 +10,8 @@ a refusal counts as a stop by the caller|src/door/rpc-attempt.ts|s/!\(error inst
 a timer stays|src/door/rpc-attempt.ts|s/clearTimeout\(timer\);//|tests/door/rpc-attempt.test.ts
 a stop before the call is not seen|src/door/rpc-attempt.ts|s/if \(signal\.aborted\) abort\(\);\n    else //|tests/door/rpc-attempt.test.ts
 the time limit is not named|src/door/rpc-attempt.ts|s/: no answer in/:/|tests/door/rpc-attempt.test.ts
-the chain of causes has no end|src/door/rpc-attempt.ts|s/ \x7c\x7c depth >= MAX_CAUSES//|tests/door/rpc-attempt.test.ts
-the chain of causes is one longer|src/door/rpc-attempt.ts|s/depth >= MAX_CAUSES/depth > MAX_CAUSES/|tests/door/rpc-attempt.test.ts
+the chain of causes has no end|src/door/rpc-attempt.ts|s/ \x7c\x7c depth >= MAX_CAUSES\) return undefined/) return undefined/|tests/door/rpc-attempt.test.ts
+the chain of causes is one longer|src/door/rpc-attempt.ts|s/depth >= MAX_CAUSES\) return undefined/depth > MAX_CAUSES) return undefined/|tests/door/rpc-attempt.test.ts
 only the text of an error is searched for the key|src/door/rpc-attempt.ts|s/error\.message, error\.stack \?\? ''/error.message/|tests/door/rpc-attempt.test.ts
 the cause of a copy is lost|src/door/rpc-attempt.ts|s/cause === undefined \? undefined : \{ cause \}\);\n  copy/undefined);\n  copy/|tests/door/rpc-attempt.test.ts
 a copy has a cause that is not there|src/door/rpc-attempt.ts|s/cause === undefined \? undefined : \{ cause \}\);\n  copy/{ cause });\n  copy/|tests/door/rpc-attempt.test.ts
@@ -23,3 +23,4 @@ one address that failed is enough|src/door/rpc-attempt.ts|s/error\.errors\.every
 an empty list of addresses counts as not sent|src/door/rpc-attempt.ts|s/error\.errors\.length > 0 && //|tests/door/rpc-attempt.test.ts
 a connection that broke counts as not sent|src/door/rpc-attempt.ts|s/\['connect', 'getaddrinfo'\]/['connect', 'getaddrinfo', 'read']/|tests/door/rpc-attempt.test.ts
 a slow connection counts as sent|src/door/rpc-attempt.ts|s/if \('code' in error[^\n]*//|tests/door/rpc-attempt.test.ts
+one error more is searched for a connection that was never made|src/door/rpc-attempt.ts|s/depth >= MAX_CAUSES\) return false/depth > MAX_CAUSES) return false/|tests/door/rpc-attempt.test.ts
