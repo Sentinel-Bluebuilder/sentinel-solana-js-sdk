@@ -4,3 +4,14 @@ a bad name is taken for a daemon|src/daemon/instance.ts|s/if \(!isTag\(text\)\) 
 a file counts as a daemon|src/daemon/instance.ts|s/\.filter\(\(entry\) => entry\.isDirectory\(\)\)//|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
 a missing folder is an error|src/daemon/instance.ts|s/=== 'ENOENT'/=== 'X'/|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
 an empty variable is used|src/daemon/instance.ts|s/ \x7c\x7c 'C:/ ?? 'C:/|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
+the service of the daemon is another one|src/generated/daemon/daemon_pb.ts|s/serviceDesc\(file_daemon, 0\)/serviceDesc(file_daemon, 1)/|tests/daemon/calls.test.ts
+the service of a client is another one|src/generated/daemon/daemon_pb.ts|s/serviceDesc\(file_daemon, 1\)/serviceDesc(file_daemon, 2)/|tests/daemon/calls.test.ts
+the service of a node is another one|src/generated/daemon/daemon_pb.ts|s/serviceDesc\(file_daemon, 2\)/serviceDesc(file_daemon, 3)/|tests/daemon/calls.test.ts
+the service of a provider is another one|src/generated/daemon/daemon_pb.ts|s/serviceDesc\(file_daemon, 3\)/serviceDesc(file_daemon, 0)/|tests/daemon/calls.test.ts
+connectDaemon opens another socket|src/daemon/daemon.ts|s/connect\(endpoint\)/connect(endpoint + 'x')/|tests/daemon/daemon.test.ts
+close leaves the connection open|src/daemon/daemon.ts|s/sessionManager\.abort\(\);//|tests/daemon/daemon.test.ts
+endpointOf names another file|src/daemon/instance.ts|s/'daemon\.sock'/'daemon.sock2'/|tests/daemon/instance.test.ts
+listInstances does not sort|src/daemon/instance.ts|s/\.sort\(\)/.reverse()/|tests/daemon/instance.test.ts
+parseTag takes a leading zero|src/daemon/instance.ts|s/\(\?:0\x7c\[1-9\]\[0-9\]\{0,8\}\)/[0-9]{1,9}/|tests/daemon/instance.test.ts
+roleOf takes a provider for a node|src/daemon/instance.ts|s/'node' : 'provider'/'provider' : 'node'/|tests/daemon/instance.test.ts
+stateRoot names another folder on Linux|src/daemon/instance.ts|s/\/var\/lib/\/var\/run/|tests/daemon/instance.test.ts

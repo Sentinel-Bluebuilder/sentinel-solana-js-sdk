@@ -28,7 +28,7 @@ an answer that breaks the parser counts as not sent|src/door/rpc-attempt.ts|s/ne
 an answer that is no JSON-RPC counts as not sent|src/door/rpc-attempt.ts|s/cause, neverConnected: unsent/cause, neverConnected: true/|tests/property/fuzz.test.ts
 a code that is no number counts as a refusal|src/door/rpc-attempt.ts|s/code: Number\(code \?\? 0\)/code: Number(code ?? 0) \x7c\x7c -32602/|tests/property/fuzz.test.ts
 data that cannot be written again throws|src/door/rpc-attempt.ts|s/if \(error instanceof RangeError\) return undefined;\n//|tests/property/fuzz.test.ts
-the key alone is shown|src/door/rpc-attempt.ts|s/, username, \.\.\.keys\]/, username]/|tests/property/fuzz.test.ts
+the key alone is shown|src/door/rpc-attempt.ts|s/, username, \.\.\.keys, /, username, /|tests/property/fuzz.test.ts
 a lost answer is a plain error|src/door/rpc-attempt.ts|s/  return new RpcLostError\(`\$\{calling\}: \$\{clean\(text\)\}`, \{ cause, neverConnected: neverConnected\(error\) \}\);/  return new Error(text);/|tests/property/fuzz.test.ts
 a refusal is a plain error|src/door/rpc-attempt.ts|s/    return new RpcError\(clean\(error\.message\), \{/    if (code === 7) return new Error(String(status));\n    return new Error(clean(error.message), {/|tests/property/fuzz.test.ts
 too many calls go out|src/door/door-limit.ts|s/export const LIMIT_TOTAL = 36;/export const LIMIT_TOTAL = 60;/|tests/property/fuzz.test.ts

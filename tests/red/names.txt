@@ -1,0 +1,6 @@
+unixSeconds rounds instead of cutting|src/auth/auth.ts|s/Math\.floor\(time/Math.round(time/|tests/package/exports.test.ts
+streamEvents gives the events of a failed transaction|src/core/logs.ts|s/if \(value\.err !== null\) continue;//|tests/core/logs.test.ts
+watch gives an account of another program|src/core/watch.ts|s/if \(value\.owner !== programId\) continue;//|tests/core/logs.test.ts
+rentPayer is always the signer|src/tx/tx.ts|s/if \(paymaster !== undefined\) this\.#rentPayer = payer;\s+return payer;/return signer;/|tests/tx/paymaster.test.ts
+settle asks without looking at the network|src/tx/tx.ts|s/(would look like an expired payment\.\n\s+)await this\.#checkNetwork\(context\);/$1/|tests/tx/inflight.test.ts
+settle takes a height that is reached for one that is past|src/tx/confirm.ts|s/height\.blockHeight > lastValidBlockHeight &&/height.blockHeight >= lastValidBlockHeight &&/|tests/tx/confirm.test.ts tests/tx/inflight.test.ts

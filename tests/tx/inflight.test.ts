@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
+import type { DoorTransport } from '../../src/door/door.js';
 import { IndeterminateError, UnsentError } from '../../src/tx/errors.js';
 import type { InFlight, OutcomeState } from '../../src/tx/inflight.js';
 import { WrongNetworkError } from '../../src/tx/network.js';
@@ -102,6 +103,15 @@ describe('Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-sen
       false,
     ],
     [
+      'seen, not confirmed yet, and still valid',
+      (fake, { signature }) => {
+        fake.blockHeight = LAST_VALID;
+        fake.statuses.set(signature, 'processed');
+      },
+      'unknown',
+      false,
+    ],
+    [
       'seen, not confirmed yet',
       (fake, { signature }) => {
         fake.blockHeight = LAST_VALID + 1;
@@ -147,6 +157,67 @@ describe('Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-sen
     const network = { mint: SYSTEM, name: 'devnet', programId: SYSTEM } as const;
     await expect(newSender({}, { network }).settle(sent)).rejects.toThrow(WrongNetworkError);
     expect(fake.methods).toEqual(['getGenesisHash']);
+  });
+
+  it('asks at the commitment of the sender, and searches the history', async () => {
+    const sent = await recordOne();
+    const { fake, newSender } = await setUp();
+    fake.blockHeight = LAST_VALID + 1;
+    const asked: unknown[] = [];
+    const transport: DoorTransport = (request) => {
+      const { method, params } = request.payload as { method: string; params: unknown };
+      asked.push([method, params]);
+      return fake.client.transport(request);
+    };
+    expect(await newSender({ commitment: 'finalized' }, { client: { transport } }).settle(sent)).toMatchObject({
+      state: 'expired',
+    });
+    expect(asked).toEqual([
+      // Kit leaves "finalized" out, because it is what a server takes when nothing is named.
+      ['getEpochInfo', []],
+      ['getSignatureStatuses', [[sent.signature], { searchTransactionHistory: true }]],
+    ]);
+  });
+
+  it('does not take "confirmed" for the end when the sender wants "finalized"', async () => {
+    const sent = await recordOne();
+    const { fake, newSender } = await setUp();
+    fake.blockHeight = LAST_VALID + 1;
+    fake.statuses.set(sent.signature, 'confirmed');
+    expect(await newSender({ commitment: 'finalized' }).settle(sent)).toEqual({ state: 'unknown' });
+  });
+
+  it('sends nothing for a record without the signed bytes', async () => {
+    const { lastValidBlockHeight, signature } = await recordOne();
+    const { fake, newSender } = await setUp();
+    expect(await newSender().settle({ lastValidBlockHeight, signature })).toEqual({ state: 'unknown' });
+    expect(fake.calls('sendTransaction')).toBe(0);
+  });
+
+  it('says when sending the bytes again fails', async () => {
+    const sent = await recordOne();
+    const { fake, newSender } = await setUp();
+    fake.fault = (method) => (method === 'sendTransaction' ? { status: 500 } : undefined);
+    expect((await failure(newSender().settle(sent))).message).toContain(`sending ${sent.signature} again: `);
+  });
+
+  // The send takes the refusal as proof that its bytes are nowhere, and signs anew. So settle a record only when its
+  // send has ended, or its process is gone.
+  it('a record is settled only after its send has ended: before that, two payments can land (T4/settle-while-sending)', async () => {
+    const { fake, newSender, signer } = await setUp();
+    newBlockhashEachTry(fake);
+    fake.fault = (method, call) => (method === 'sendTransaction' && call === 2 ? { status: 429 } : undefined);
+    const records: InFlight[] = [];
+    const beforeSend = async (sent: InFlight): Promise<void> => {
+      records.push(sent);
+      // The other sender is faster: its copy arrives, and the server refuses the one of the send itself.
+      if (records.length === 1) expect(await newSender().settle(sent)).toEqual({ state: 'unknown' });
+    };
+    const receipt = await newSender().send(signer, [transfer(signer.address, signer.address)], { beforeSend });
+
+    expect(records).toHaveLength(2);
+    expect(receipt.signature).toBe(records[1]?.signature);
+    expect([...fake.statuses.keys()]).toEqual(records.map(({ signature }) => signature));
   });
 
   it('finds the end of a send whose outcome was unclear', async () => {

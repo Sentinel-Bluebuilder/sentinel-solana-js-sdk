@@ -250,9 +250,7 @@ function successSlot(notice: unknown): bigint | undefined {
     context?: { slot?: unknown } | null;
     value?: { err?: unknown } | null;
   };
-  return typeof value === 'object' && value?.err === null && typeof context?.slot === 'bigint'
-    ? context.slot
-    : undefined;
+  return value?.err === null && typeof context?.slot === 'bigint' ? context.slot : undefined;
 }
 
 /** Like `quietly`, and says nothing about a read that was cut off because the wait is over. */

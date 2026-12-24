@@ -23,15 +23,15 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | nodeapi | Tested | 19 | 15 | 0 | 4 | 0 |
 | paymaster | Tested | 4 | 0 | 0 | 4 | 0 |
 | providerapi | Tested | 9 | 6 | 0 | 3 | 0 |
-| rpc | Exists | 11 | 2 | 0 | 5 | 4 |
+| rpc | Tested | 7 | 2 | 0 | 5 | 0 |
 | sdk.admin | Tested | 8 | 1 | 0 | 7 | 0 |
 | sdk.operator | Tested | 31 | 9 | 0 | 22 | 0 |
-| sdk.read | Exists | 19 | 8 | 0 | 10 | 1 |
+| sdk.read | Tested | 18 | 8 | 0 | 10 | 0 |
 | sdk.user | Tested | 13 | 5 | 0 | 8 | 0 |
 | session | Tested | 9 | 3 | 0 | 6 | 0 |
-| tx | Exists | 6 | 2 | 0 | 3 | 1 |
+| tx | Tested | 5 | 2 | 0 | 3 | 0 |
 | voucher | Verified (Go vectors) | 4 | 3 | 1 | 0 | 0 |
-| **all** | | 467 | 90 | 9 | 362 | 6 |
+| **all** | | 461 | 90 | 9 | 362 | 0 |
 
 ## Used in README.md and the examples, and not Verified
 
@@ -47,14 +47,14 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 
 ## Ids of the test plan
 
-961 ids, 127 open: no test file has them. 448 are there only as a pattern, such as `T3/$name`.
+961 ids, 125 open: no test file has them. 448 are there only as a pattern, such as `T3/$name`.
 
 - T1: 17: `T1/go/paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL`, `T1/go/program/integration/TestClient_OpenNodeAndDiscover`, `T1/go/tx/faults/TestSend_NoConnectionIsUnsent`, `T1/go/tx/integration/TestSend_ConfirmsOverWebsocket`, `T1/go/tx/integration/TestSend_WithFixedPriorityFee`, `T1/go/tx/paymaster_legacy/TestPaymasterConfig_ResolveLegacy`, `T1/go/tx/tx/TestClassify_FormatsRPCErrorAndPreservesCause`, `T1/go/tx/tx/TestSend_DoesNotAttributeSimulatedOtherProgramErrorToDVPN`, `T1/go/tx/tx/TestSend_LandedCustomWithoutLogsUsesGeneratedErrors`, `T1/go/tx/tx/TestSend_ReturnsLandedErrorWhenTransactionFetchFails`, `T1/go/tx/tx/TestSend_ReturnsLandedProgramError`, `T1/go/tx/tx/TestSender_Send_DecodesConfiguredProgramErrors`, `T1/go/tx/tx/TestWatchWS_SubscribesAtRequestedCommitment`, `T1/go/version/version/TestCurrent`, `T1/go/version/version/TestCheckNetwork`, `T1/go/version/version/TestParseProgramID`, `T1/mainnet-needs-address`
 - T2: 35: `T2/dvpn/account/Channel`, `T2/dvpn/address/Channel`, `T2/dvpn/account/Config`, `T2/dvpn/address/Config`, `T2/dvpn/account/Grant`, `T2/dvpn/address/Grant`, `T2/dvpn/account/Lease`, `T2/dvpn/address/Lease`, `T2/dvpn/account/Node`, `T2/dvpn/address/Node`, `T2/dvpn/account/NodeUnbonding`, `T2/dvpn/address/NodeUnbonding`, `T2/dvpn/account/Plan`, `T2/dvpn/address/Plan`, `T2/dvpn/account/Provider`, `T2/dvpn/address/Provider`, `T2/dvpn/account/ProviderUnbonding`, `T2/dvpn/address/ProviderUnbonding`, `T2/dvpn/account/Subscription`, `T2/dvpn/address/Subscription`, `T2/dvpn/account/User`, `T2/dvpn/address/User`, `T2/distributor/account/ClaimBitmap`, `T2/distributor/address/ClaimBitmap`, `T2/distributor/account/Config`, `T2/distributor/address/Config`, `T2/distributor/account/Roots`, `T2/distributor/address/Roots`, `T2/distributor/account/ScheduleBuffer`, `T2/distributor/address/ScheduleBuffer`, `T2/distributor/account/VestingState`, `T2/distributor/address/VestingState`, `T2/paid-seconds-edges`, `T2/priority-fee-edges`, `T2/transaction-v1-message`
 - T4: 19: `T4/server-behind`, `T4/timeout-on-send`, `T4/landed-and-failed`, `T4/silent-websocket`, `T4/blockhash-server-lags`, `T4/door-refusal-looks-unsent`, `T4/paymaster-bad-signature`, `T4/two-senders-one-journal`, `T4/slow-simulation`, `T4/old-slot-answer`, `T4/failed-check-asked-again`, `T4/failed-read-throws`, `T4/status-reads-never-overlap`, `T4/clock-off-before-payment`, `T4/call-budget`, `T4/reads-ask-base64`, `T4/compute-limit-on-wire`, `T4/one-simulation`, `T4/node-delisted-before-payment`
 - T5: 9: `T5/dvpn/close_grant`, `T5/dvpn/close_node`, `T5/dvpn/close_provider`, `T5/dvpn/delist_node`, `T5/dvpn/open_grant`, `T5/dvpn/update_grant`, `T5/dvpn/withdraw_node_bond`, `T5/transaction/v1`, `T5/transaction/v0`
 - T7: 13: `T7/ListNodeSessions`, `T7/GetNodeSession`, `T7/CloseNodeSession`, `T7/ListPositions`, `T7/ListRedemptions`, `T7/RedeemNow`, `T7/ListRosterNodes`, `T7/AddRosterNodes`, `T7/RemoveRosterNodes`, `T7/ListLeases`, `T7/ListIssuedTickets`, `T7/ProbeNow`, `T7/KeepNow`
-- T8: 17: `T8/node-22`, `T8/node-24`, `T8/node-26`, `T8/bun`, `T8/chromium`, `T8/firefox`, `T8/webkit`, `T8/bundle-vite`, `T8/bundle-next`, `T8/bundle-webpack`, `T8/system-windows`, `T8/system-macos`, `T8/system-linux`, `T8/two-tabs`, `T8/node-closed-pool`, `T8/compressed-answers`, `T8/node-several-addresses`
+- T8: 15: `T8/node-22`, `T8/node-24`, `T8/node-26`, `T8/bun`, `T8/chromium`, `T8/firefox`, `T8/webkit`, `T8/bundle-vite`, `T8/bundle-next`, `T8/bundle-webpack`, `T8/system-windows`, `T8/system-macos`, `T8/system-linux`, `T8/two-tabs`, `T8/compressed-answers`
 - T9: 1: `T9/mutation`
 - T10: 2: `T10/no-rent-number`, `T10/finder-has-fetch`
 - T11: 1: `T11/soak-24h`
@@ -115,7 +115,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `Daemon.provider.listRosterNodes` | Tested | T7/live-daemon | – | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248) | a red proof |
 | `Daemon.provider.probeNow` | Tested | T7/live-daemon | – | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248) | a red proof |
 | `Daemon.provider.removeRosterNodes` | Tested | T7/live-daemon | – | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248) | a red proof |
-| `connectDaemon` | Tested | T7/surface<br>T7/calls<br>T7/errors<br>and 2 more | – | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248) | a red proof |
+| `connectDaemon` | Tested | T7/every-call<br>T7/surface<br>T7/calls<br>and 3 more | – | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248) | a red proof |
 | `endpointOf` | Tested | T1/go/daemon/instance/instance/TestStateRoot | – | – | a red proof, a real run |
 | `listInstances` | Tested | T1/go/daemon/instance/instance/TestList | – | – | a red proof, a real run |
 | `parseTag` | Tested | T1/go/daemon/instance/instance/TestParse | – | – | a red proof, a real run |
@@ -435,7 +435,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `newNodeTransport` | Verified | T1/go/api/transport/TestNewPinnedHTTPClient<br>T1/go/api/transport/TestNewPinnedHTTPClient_RefusesRedirect<br>T6/node-transport<br>and 7 more | every certificate is refused | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 1 more | – |
+| `newNodeTransport` | Verified | T8/node-several-addresses<br>T8/node-closed-pool<br>T1/go/api/transport/TestNewPinnedHTTPClient<br>and 9 more | every certificate is refused | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 1 more | – |
 
 ## nodeapi
 
@@ -490,13 +490,9 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 |---|---|---|---|---|---|
 | `ConnectedRpcClient.transport` | Tested | T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>T4/null-answer<br>T4/silent-server<br>and 5 more | other default values<br>and 2 more | – | a real run |
 | `Door.calls` | Tested | T1/go/cli/door_limit_internal/TestDoor_StaysBelowThePublicLimit (T4/door-window)<br>T1/go/cli/door_limit_internal/TestDoor_TheSameBurstIsRefusedWithoutLimits<br>T4/http-402-credit<br>and 9 more | the limits are switched off<br>and 16 more | – | a real run |
-| `Door.count` | Exists | – | – | – | a test that calls it, a red proof, a real run |
-| `Door.leave` | Exists | – | – | – | a test that calls it, a red proof, a real run |
-| `Door.pass` | Exists | – | – | – | a test that calls it, a red proof, a real run |
-| `Door.random` | Exists | – | – | – | a test that calls it, a red proof, a real run |
 | `Door.setLog` | Tested | T1/go/cli/door_internal/TestDoor_OutOfCredit | without credit the call goes on | – | a real run |
-| `connect` | Verified | T1/go/cli/commitment/TestValidate_RefusesTheProcessedCommitment<br>T7/live-daemon<br>T5/grant-life-cycle<br>and 8 more | the configuration is not checked<br>and 2 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 5 more | – |
-| `defaultRpcConfig` | Verified | T1/go/cli/door/TestDoor_CountsWhatReachesTheServer (T4/door-counts-equal-wire)<br>T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>T1/go/cli/door/TestDoor_ACallThatNeverLeftIsNotCounted<br>and 24 more | mainnet has a default address<br>and 7 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 5 more | – |
+| `connect` | Verified | T8/node-closed-pool<br>T1/go/cli/commitment/TestValidate_RefusesTheProcessedCommitment<br>T7/live-daemon<br>and 9 more | the configuration is not checked<br>and 2 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 5 more | – |
+| `defaultRpcConfig` | Verified | T8/node-closed-pool<br>T1/go/cli/door/TestDoor_CountsWhatReachesTheServer (T4/door-counts-equal-wire)<br>T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>and 25 more | mainnet has a default address<br>and 7 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 5 more | – |
 | `newClient` | Tested | T1/go/cli/door/TestDoor_CountsWhatReachesTheServer (T4/door-counts-equal-wire)<br>T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>T1/go/cli/door/TestDoor_ACallThatNeverLeftIsNotCounted<br>and 12 more | other default values<br>and 3 more | – | a real run |
 | `withLane` | Tested | withLane and withDeadline | the lane inside wins over the outer one<br>and 1 more | – | a real run |
 
@@ -553,7 +549,6 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `AccountReader.decode` | Exists | – | – | – | a test that calls it, a red proof, a real run |
 | `AccountReader.fetch` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/channel-errors<br>and 19 more | a missing account is not named<br>and 11 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 6 more | – |
 | `AccountReader.fetchBatch` | Tested | T1/core-fetch<br>T1/batch-101-addresses<br>T1/batch-one-missing<br>and 2 more | a missing account is not named<br>and 16 more | – | a real run |
 | `AccountReader.fetchMaybeBatch` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T1/core-fetch<br>T1/batch-101-addresses<br>and 7 more | a missing account is not named<br>and 16 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | – |
@@ -614,7 +609,6 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 34 more | a preview does not check the network<br>and 3 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 5 more | – |
 | `Sender.settle` | Tested | T5/grant-life-cycle<br>T13/redaction: the chain server: %s<br>Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-send) | – | T5/grant-life-cycle (2026-12-24, devnet) | a red proof |
 | `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 40 more | a preview does not check the network<br>and 3 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 5 more | – |
-| `settle` | Exists | – | – | – | a test that calls it, a red proof, a real run |
 
 ## voucher
 

@@ -235,6 +235,8 @@ function callables({ checker, entries, program }) {
       const [node] = symbol.declarations ?? [];
       if (!node || !isOwn(node) || (ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Private) !== 0) continue;
       if (node.name && ts.isPrivateIdentifier(node.name)) continue;
+      // The build takes these out of the types.
+      if (symbol.getJsDocTags(checker).some(({ name: tag }) => tag === 'internal')) continue;
       const inner = checker.getTypeOfSymbolAtLocation(symbol, node);
       const areaOfNode = area === 'main' ? areaOf(node) : area;
       if (inner.getCallSignatures().length > 0) add(`${owner}.${symbol.name}`, node, areaOfNode);
