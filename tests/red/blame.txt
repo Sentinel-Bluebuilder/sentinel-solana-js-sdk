@@ -1,0 +1,32 @@
+rent of any account is the fault of the paymaster|src/tx/paymaster.ts|s/return Number\(rent\?\.account_index \?\? -1\) === 0;/return true;/|tests/tx/blame.test.ts
+rent of an account without a number is the first one|src/tx/paymaster.ts|s/account_index \?\? -1/account_index ?? 0/|tests/tx/blame.test.ts
+an error without an instruction is the fault of the paymaster|src/tx/paymaster.ts|s/(!Array\.isArray\(txError\.InstructionError\)\)) return false/$1 return true/|tests/tx/blame.test.ts
+an instruction that is not there is the fault of the paymaster|src/tx/paymaster.ts|s/if \(instruction === undefined\) return false;/if (instruction === undefined) return true;/|tests/tx/blame.test.ts
+the transfer to the paymaster is the fault of the user|src/tx/paymaster.ts|s/index >= probe\.firstFeeTransfer/index > probe.firstFeeTransfer/|tests/tx/blame.test.ts
+any instruction is the fault of the rent payer|src/tx/paymaster.ts|s/return names && \(signs/return true \x7c\x7c (signs/|tests/tx/blame.test.ts
+a rent payer who signs nothing counts|src/tx/paymaster.ts|s/address === rentPayer && isSignerRole\(role\)/address === rentPayer/|tests/tx/blame.test.ts
+somebody else's signature counts as that of the rent payer|src/tx/paymaster.ts|s/address === rentPayer && isSignerRole\(role\)/isSignerRole(role)/|tests/tx/blame.test.ts
+a rent payer who pays the fee does not count|src/tx/paymaster.ts|s/signs \x7c\x7c payer === rentPayer/signs/|tests/tx/blame.test.ts
+every error is one of size|src/tx/paymaster.ts|s/findCause\(error, TransactionTooLargeError\) === undefined \? error : //|tests/tx/blame.test.ts
+the size is nobody's fault|src/tx/paymaster.ts|s/return findCause\(error, TransactionTooLargeError\) === undefined[^;]+;/return error;/|tests/tx/blame.test.ts
+the signer pays for any error|src/tx/paymaster.ts|s/ && findCause\(error, PaymasterFailedError\) !== undefined//|tests/tx/blame.test.ts
+a signer that comes with its account is unknown|src/tx/paymaster.ts|s/ \x7c\x7c 'signer' in account//|tests/tx/blame.test.ts
+the address of the paymaster is not named in the error|src/tx/paymaster.ts|s/wrapError\('fetching address', error\)/error/|tests/tx/blame.test.ts
+the fee transfer is not named in the error|src/tx/paymaster.ts|s/wrapError\('fetching fee transfer', error\)/error/|tests/tx/blame.test.ts
+the question for the network cannot be stopped|src/tx/network.ts|s/send\(signal && \{ abortSignal: signal \}\)/send()/|tests/tx/blame.test.ts
+the networks are not named|src/tx/network.ts|s/super\(`[^`]+`\)/super('wrong network')/|tests/tx/blame.test.ts
+a signature may have any length|src/auth/ed25519.ts|s/if \(signature\.length !== SIGNATURE_BYTES\) return false;//|tests/auth/small-order.test.ts
+the sign of a point of small order hides it|src/auth/ed25519.ts|s/ & WITHOUT_SIGN//|tests/auth/small-order.test.ts
+the signer may be a point of small order|src/auth/ed25519.ts|s/isSmallOrder\(getAddressEncoder\(\)\.encode\(signer\)\) \x7c\x7c //|tests/auth/small-order.test.ts
+the signature may hold a point of small order|src/auth/ed25519.ts|s/ \x7c\x7c isSmallOrder\(signature\.slice\(0, POINT_BYTES\)\)//|tests/auth/small-order.test.ts
+one point of order 8 is not known|src/auth/ed25519.ts|s/  '26e8958f[0-9a-f]+',\n//|tests/auth/small-order.test.ts
+the other point of order 8 is not known|src/auth/ed25519.ts|s/  'c7176a70[0-9a-f]+',\n//|tests/auth/small-order.test.ts
+a form that is not reduced is not known|src/auth/ed25519.ts|s/  'eeffff[0-9a-f]+',\n//|tests/auth/small-order.test.ts
+an answer without signatures is not expected|src/auth/ed25519.ts|s/signatures\?\.\[/signatures![/|tests/auth/small-order.test.ts
+a payment into leases has no limit|src/sdk/operator.ts|s/'fund'/'' as 'fund'/|tests/sdk/batch-limits.test.ts
+redeeming by time has no limit|src/sdk/operator.ts|s/'redeemStreams'/'' as 'redeemStreams'/g|tests/sdk/batch-limits.test.ts
+redeeming vouchers has no limit|src/sdk/operator.ts|s/'redeemVouchers'/'' as 'redeemVouchers'/g|tests/sdk/batch-limits.test.ts
+taking the fees has no limit|src/sdk/operator.ts|s/'sweep'/'' as 'sweep'/g|tests/sdk/batch-limits.test.ts
+a payment into channels has no limit|src/sdk/user.ts|s/'fund'/'' as 'fund'/|tests/sdk/batch-limits.test.ts
+the detail of a mismatch is not said|src/auth/auth.ts|s/detail === undefined \? '' : `: \$\{detail\}`/''/|tests/auth/errors.test.ts
+the cause is not said|src/auth/auth.ts|s/return options\?\.cause instanceof Error \? [^;]+;/return '';/|tests/auth/errors.test.ts
