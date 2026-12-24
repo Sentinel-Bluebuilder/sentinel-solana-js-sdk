@@ -267,6 +267,101 @@ describe('ApiCaller', () => {
   });
 });
 
+describe('the text of an error', () => {
+  const lost = new Error('connection lost');
+  const messageOf = async (call: Promise<unknown>): Promise<string> =>
+    call.then(
+      () => 'no error',
+      (error: unknown) => (error as Error).message,
+    );
+  const broken = (status: number): Response =>
+    new Response(
+      new ReadableStream({
+        pull: (controller) => {
+          controller.error(lost);
+        },
+      }),
+      { headers: { 'content-type': 'application/json' }, status },
+    );
+
+  it.each([
+    ['a redirect', { status: 304 }, 'unexpected redirect: GET /v1/thing: status 304'],
+    [
+      'too many bytes',
+      jsonReply(' '.repeat(api.MAX_RESPONSE_BODY_BYTES + 1)),
+      'response too large: GET /v1/thing: over 1048576 bytes',
+    ],
+    [
+      'a refusal with too many bytes',
+      jsonReply(' '.repeat(16_385), 500),
+      'response too large: GET /v1/thing: over 16384 bytes',
+    ],
+    ['a wrong answer', jsonReply('{}'), 'invalid response: GET /v1/thing: at /: property "name" is missing'],
+    ['a wrong refusal', jsonReply('{}', 500), 'invalid response: GET /v1/thing: at /: property "error" is missing'],
+  ])('names method and path: %s', async (_, reply, message) => {
+    const { caller } = await start([reply]);
+    expect(await messageOf(caller.call(GET))).toBe(message);
+  });
+
+  it('names no status for a redirect that a browser hides', async () => {
+    const hidden = { body: null, headers: new Headers(), status: 0, type: 'opaqueredirect' } as Response;
+    const { caller } = await start([], { transport: () => Promise.resolve(hidden) });
+    expect(await messageOf(caller.call(GET))).toBe('unexpected redirect: GET /v1/thing');
+  });
+
+  it.each([200, 500])('says that the body broke off, with status %i', async (status) => {
+    const { caller } = await start([], { transport: () => Promise.resolve(broken(status)) });
+    const error: unknown = await caller.call(GET).catch((reason: unknown) => reason);
+    expect(error).toMatchObject({ cause: lost, message: 'reading response body GET /v1/thing: connection lost' });
+  });
+
+  it('keeps the first error of a wrong answer as its cause', async () => {
+    const { caller } = await start([jsonReply('{')]);
+    const error: unknown = await caller.call(GET).catch((reason: unknown) => reason);
+    expect(error).toMatchObject({ cause: { cause: expect.any(Error) as Error, name: 'InvalidResponseError' } });
+  });
+
+  it('counts the attempts from the second one on, and says when a signed request failed', async () => {
+    const signer = await generateKeyPairSigner();
+    const headers = { ...JSON_TYPE, 'retry-after': '0' };
+    const limited = '{"error":{"code":"rate_limited","message":"x"}}';
+    const failing = (first: number): { transport: api.HttpTransport } => {
+      let sent = 0;
+      return {
+        transport: () => {
+          sent += 1;
+          if (sent < first) return Promise.resolve(new Response(limited, { headers, status: 429 }));
+          return Promise.reject(lost);
+        },
+      };
+    };
+
+    const text = async (options: Partial<ApiCallerOptions>): Promise<string> =>
+      messageOf((await start([], options)).caller.call(GET));
+    expect(await text(failing(1))).toBe('connection lost');
+    expect(await text(failing(3))).toBe('attempt 3: connection lost');
+    expect(await text({ ...failing(1), signer })).toBe('performing request: connection lost');
+    expect(await text({ ...failing(2), signer })).toBe('attempt 2: performing request: connection lost');
+  });
+
+  it('wraps no refusal, also with a signer and after a wait', async () => {
+    const signer = await generateKeyPairSigner();
+    const { caller } = await start([LIMITED, errorReply(503, 'internal', 'boom')], { signer });
+    await expect(caller.call(GET)).rejects.toMatchObject({ code: 'internal', name: 'ApiError' });
+  });
+
+  it('says when the signature failed, and sends nothing', async () => {
+    const { address } = await generateKeyPairSigner();
+    const refused = new Error('the user said no');
+    const signer = { address, signMessages: () => Promise.reject(refused) };
+    const { caller, server } = await start([jsonReply('{"name":"x"}')], { signer });
+    const error: unknown = await caller.call(GET).catch((reason: unknown) => reason);
+    expect(String(error)).toBe('Error: signing request: the user said no');
+    expect((error as Error).cause).toBe(refused);
+    expect(server.received).toEqual([]);
+  });
+});
+
 describe('a server in a private network', () => {
   it.each([
     'http://127.0.0.1:1',

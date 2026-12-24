@@ -96,7 +96,7 @@ describe('T6/node-transport', () => {
     };
     const stop = new AbortController();
     const { body } = await local(request({ signal: stop.signal }));
-    const chunks = chunksOf(body ?? new ReadableStream());
+    const chunks = chunksOf(body ?? new ReadableStream(), 'reading');
     expect(new TextDecoder().decode((await chunks.next()).value ?? undefined)).toBe('one');
     stop.abort();
     await expect(chunks.next()).rejects.toThrow();

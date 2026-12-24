@@ -46,6 +46,15 @@ describe('T1/go/auth/ticket/TestDecodeTicket_RejectsTrailingBytes', () => {
     for (const text of bad) expect(() => tickets.decodeTicket(text), text).toThrow(tickets.InvalidEncodingError);
   });
 
+  it('names the step that failed', async () => {
+    const good = tickets.encodeSignedTicket(await signTicket(await generateKeyPairSigner(), TICKET));
+    const raw = base64.encode(good);
+    const read = (text: string) => () => tickets.decodeTicket(text);
+    expect(read('not base64')).toThrow('decoding ticket: decoding base64: ');
+    expect(read(base64.decode(raw.slice(0, -1)))).toThrow('decoding ticket: decoding borsh: 265 bytes');
+    expect(read(base64.decode(new Uint8Array([...raw, 0, 0])))).toThrow('decoding ticket: 2 trailing bytes');
+  });
+
   it('skips line breaks as Go does', async () => {
     const good = tickets.encodeSignedTicket(await signTicket(await generateKeyPairSigner(), TICKET));
     expect(tickets.decodeTicket(`${good.slice(0, 64)}\r\n${good.slice(64)}\n`)).toEqual(tickets.decodeTicket(good));

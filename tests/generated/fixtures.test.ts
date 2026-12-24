@@ -15,7 +15,8 @@ describe('T3/fixture-programs', () => {
   });
 
   it.each(programs)('%s is the file that SOURCE.md names', (name) => {
-    const chapter = chapters.find((text) => text.startsWith(`${name}\n`));
+    // The width of the columns may change.
+    const chapter = chapters.find((text) => text.startsWith(`${name}\n`))?.replace(/ +/g, ' ');
     const bytes = readFileSync(FOLDER + name);
     expect(chapter).toContain(`| Size | ${String(bytes.length)} bytes |`);
     expect(chapter).toContain(`| SHA-256 | \`${createHash('sha256').update(bytes).digest('hex')}\` |`);

@@ -16,6 +16,7 @@ import * as providerapi from '../../src/providerapi/providerapi.js';
 import { signMessage, signNodeMetadata, signProviderMetadata } from '../../src/testing/auth.js';
 import { ApiServer, errorReply, jsonReply, plainTransport, type Reply } from '../api/server.js';
 import { metadataOf as nodeMetadataOf, uriField } from '../nodeapi/fixtures.js';
+import { causedBy } from '../support/cause.js';
 import { newCertificate } from '../support/certificate.js';
 import { damaged } from '../support/damage.js';
 import { addressOf } from '../support/fake-accounts.js';
@@ -120,6 +121,12 @@ describe('T1/go/providerapi/providerapi/TestDiscover', () => {
     const { found } = await run(given);
     const error: unknown = await found.catch((reason: unknown) => reason);
     expect(findCause(error, InvalidResponseError)).toBeDefined();
+  });
+
+  it('says which api url is wrong', async () => {
+    const urls = ['https://provider.example', 'https://x:0'];
+    const { found } = await run({ change: { api: { tlsSha256: '0'.repeat(64), urls } } });
+    await expect(found).rejects.toThrow('parsing api url 1: invalid peer url: port');
   });
 
   it('asks nothing of a provider in a private network', async () => {
@@ -347,7 +354,9 @@ describe('T1/go/providerapi/providerapi/TestVerifyMetadata', () => {
       await expect(verifyMetadata(signed, { ...good, ...change })).rejects.toThrow(auth.MetadataMismatchError);
     }
     const nobody = { hasGrant: () => Promise.resolve(false) };
-    await expect(verifyMetadata(signed, { ...good, grants: nobody })).rejects.toThrow(auth.UnauthorizedError);
+    await expect(verifyMetadata(signed, { ...good, grants: nobody })).rejects.toSatisfy(
+      causedBy(auth.UnauthorizedError),
+    );
   });
 
   it('does not take what was signed as the metadata of a node', async () => {
@@ -360,7 +369,7 @@ describe('T1/go/providerapi/providerapi/TestVerifyMetadata', () => {
       programId: PROGRAM,
       providerAddress: PROVIDER,
     };
-    await expect(verifyMetadata(signed, options)).rejects.toThrow(auth.InvalidSignatureError);
+    await expect(verifyMetadata(signed, options)).rejects.toSatisfy(causedBy(auth.InvalidSignatureError));
   });
 });
 

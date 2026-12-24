@@ -3,7 +3,7 @@ import type { Address, Transaction } from '@solana/kit';
 import { parseJsonWithBigInts, stringifyJsonWithBigInts } from '@solana/rpc-spec-types';
 
 import { UnexpectedRedirectError, UnexpectedStatusError } from '../api/transport.js';
-import { wrapError } from '../core/wrap-error.js';
+import { inStep, wrapError } from '../core/wrap-error.js';
 import { addressOf } from '../door/rpc-attempt.js';
 
 const FREE = 'free';
@@ -52,7 +52,8 @@ export interface Price {
 
 interface Call {
   readonly method: string;
-  readonly params: object;
+  /** Made inside the call, so that its errors name the method too. */
+  readonly params: () => object;
   readonly signal: AbortSignal | undefined;
 }
 
@@ -77,12 +78,12 @@ export class Client {
     { feePayer, feeToken }: { readonly feePayer: Address; readonly feeToken: Address },
     signal?: AbortSignal,
   ): Promise<Estimate> {
-    const params = {
+    const params = (): object => ({
       fee_token: feeToken,
       sig_verify: false,
       signer_key: feePayer,
-      transaction: getBase64EncodedWireTransaction(transaction),
-    };
+      transaction: encodeTransaction(transaction),
+    });
     return this.#call({ method: 'estimateTransactionFee', params, signal }, (result) => ({
       feeBaseUnits: optionalU64(result, 'fee_in_token'),
       feeLamports: optionalU64(result, 'fee_in_lamports') ?? 0n,
@@ -92,27 +93,27 @@ export class Client {
   }
 
   async payerSigner(signal?: AbortSignal): Promise<PayerSigner> {
-    return this.#call({ method: 'getPayerSigner', params: {}, signal }, (result) => ({
+    return this.#call({ method: 'getPayerSigner', params: () => ({}), signal }, (result) => ({
       paymentAddress: readAddress(result, 'payment_address'),
       signer: readAddress(result, 'signer_address'),
     }));
   }
 
   async price(signal?: AbortSignal): Promise<Price> {
-    return this.#call({ method: 'getConfig', params: {}, signal }, (result) => {
+    return this.#call({ method: 'getConfig', params: () => ({}), signal }, (result) => {
       const type = objectOf(objectOf(result['validation_config'])['price'])['type'];
-      if (typeof type !== 'string') throw new TypeError('no price type');
+      if (typeof type !== 'string') throw new TypeError('decoding result: no price type');
       return { type };
     });
   }
 
   /** Lets the server sign as the fee payer. The answer is not checked here: the sender does that. */
   async signTransaction(transaction: Transaction, feePayer: Address, signal?: AbortSignal): Promise<Transaction> {
-    const params = {
+    const params = (): object => ({
       sig_verify: false,
       signer_key: feePayer,
-      transaction: getBase64EncodedWireTransaction(transaction),
-    };
+      transaction: encodeTransaction(transaction),
+    });
     return this.#call({ method: 'signTransaction', params, signal }, (result) => {
       if (result['lighthouse_assertion_added'] === true) {
         throw new Error("lighthouse assertion added, disable kora's lighthouse");
@@ -124,24 +125,28 @@ export class Client {
   async #call<T>(call: Call, read: (result: JsonObject) => T): Promise<T> {
     try {
       const { body, status } = await this.#post(call);
-      const answer = parse(body);
-      const error = answer instanceof SyntaxError ? undefined : objectOf(answer)['error'];
+      const { answer, unread } = parse(body);
+      const { error, result } = objectOf(answer);
 
       if (error !== undefined && error !== null) throw koraError(objectOf(error));
       if (status < HTTP_OK || status >= HTTP_FIRST_ERROR) throw new UnexpectedStatusError(status);
-      if (answer instanceof SyntaxError) throw wrapError('decoding response', answer);
-      return read(objectOf(objectOf(answer)['result']));
+      if (unread) throw unread;
+      return read(resultOf(result));
     } catch (error) {
       throw wrapError(`paymaster ${call.method}`, error);
     }
   }
 
   async #post({ method, params, signal }: Call): Promise<{ readonly body: string; readonly status: number }> {
+    const given = params();
+    const request = await inStep('encoding request', () =>
+      stringifyJsonWithBigInts({ id: 1, jsonrpc: '2.0', method, params: given }),
+    );
     const limit = AbortSignal.timeout(this.#timeoutMs);
     let response: Response;
     try {
       response = await fetch(this.#address, {
-        body: stringifyJsonWithBigInts({ id: 1, jsonrpc: '2.0', method, params }),
+        body: request,
         headers: this.#headers,
         method: 'POST',
         redirect: 'manual', // the key and the transaction are for this server only
@@ -165,6 +170,14 @@ export function isFree({ type }: Price): boolean {
   return type === FREE;
 }
 
+function encodeTransaction(transaction: Transaction): string {
+  try {
+    return getBase64EncodedWireTransaction(transaction);
+  } catch (error) {
+    throw wrapError('encoding transaction', error);
+  }
+}
+
 function koraError({ code, message }: JsonObject): KoraError {
   return new KoraError(typeof message === 'string' ? message : 'no message', Number(code ?? 0));
 }
@@ -176,17 +189,21 @@ function objectOf(value: unknown): JsonObject {
 function optionalU64(result: JsonObject, name: string): bigint | undefined {
   const value = result[name];
   if (value === undefined || value === null) return undefined;
-  if (typeof value !== 'bigint' || value < 0n || value > MAX_U64) throw new TypeError(`parsing ${name}: not a u64`);
+  if (typeof value !== 'bigint' || value < 0n || value > MAX_U64) {
+    throw new TypeError(`decoding result: ${name} is not a u64`);
+  }
   return value;
 }
 
-/** Every integer stays exact. The error is given back, because a refusal without JSON is told by its status. */
-function parse(body: string): unknown {
+/**
+ * Every integer stays exact. An error is given back, whatever its class, because a refusal without good JSON is told by
+ * its status.
+ */
+function parse(body: string): { readonly answer?: unknown; readonly unread?: Error } {
   try {
-    return parseJsonWithBigInts(body);
+    return { answer: parseJsonWithBigInts(body) };
   } catch (error) {
-    if (error instanceof SyntaxError) return error;
-    throw error;
+    return { unread: wrapError('decoding response', error) };
   }
 }
 
@@ -229,4 +246,12 @@ function readTransaction(encoded: unknown): Transaction {
   } catch (error) {
     throw wrapError('decoding signed_transaction', error);
   }
+}
+
+/** As in Go, null is a result without members, and no result at all is an error. */
+function resultOf(value: unknown): JsonObject {
+  if (value === undefined || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError('decoding result: not an object');
+  }
+  return objectOf(value);
 }

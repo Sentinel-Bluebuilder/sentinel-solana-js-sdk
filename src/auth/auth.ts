@@ -7,6 +7,7 @@ import {
 } from '@solana/kit';
 import { parseJsonWithBigInts } from '@solana/rpc-spec-types';
 
+import { inStep } from '../core/wrap-error.js';
 import { signBytes, verifyBytes } from './ed25519.js';
 import { MAX_REQUEST_SKEW_SECONDS } from './request.js';
 
@@ -223,12 +224,13 @@ export async function verify(
 /** Checks signature, content, time and signer of node or provider metadata, and gives the metadata back. */
 export async function verifyMetadata<M>(signed: SignedMessage, options: VerifyMetadataOptions<M>): Promise<M> {
   const { check, claims, decode, grants, signal } = options;
-  await verifySignedMessage(signed, check.domain);
-  const metadata = decodeSignedMessage(signed, decode);
+  await inStep('verifying metadata signature', () => verifySignedMessage(signed, check.domain));
+  const metadata = await inStep('decoding metadata', () => decodeSignedMessage(signed, decode));
   checkClaims(claims(metadata), check);
 
   const { owner, subject } = check.expected;
-  await authorize(grants, { owner, permission: check.permission, signal, signer: signed.signer, subjects: [subject] });
+  const query = { owner, permission: check.permission, signal, signer: signed.signer, subjects: [subject] };
+  await inStep('authorizing metadata signer', () => authorize(grants, query));
   return metadata;
 }
 

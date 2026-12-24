@@ -74,7 +74,7 @@ export async function* decodeEvents(stream: ReadableStream<Uint8Array>): AsyncGe
   const frame = new Frame();
   let rest = new Uint8Array();
 
-  for await (const chunk of chunksOf(stream)) {
+  for await (const chunk of chunksOf(stream, 'reading event stream')) {
     let bytes = append(rest, chunk);
     for (let end = bytes.indexOf(LINE_FEED) + 1; end > 0; end = bytes.indexOf(LINE_FEED) + 1) {
       checkLine(end);

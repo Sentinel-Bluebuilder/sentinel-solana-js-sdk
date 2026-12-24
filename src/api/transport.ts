@@ -25,8 +25,8 @@ const DATE_FORMS = [
 export class UnexpectedRedirectError extends Error {
   override readonly name = 'UnexpectedRedirectError';
 
-  constructor(options?: ErrorOptions) {
-    super('unexpected redirect', options);
+  constructor(detail?: string, options?: ErrorOptions) {
+    super(`unexpected redirect${detail === undefined ? '' : `: ${detail}`}`, options);
   }
 }
 

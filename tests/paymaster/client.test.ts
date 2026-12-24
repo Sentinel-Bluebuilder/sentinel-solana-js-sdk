@@ -70,7 +70,7 @@ describe('Client.estimateTransactionFee', () => {
     const body = `{"result":{"fee_in_token":${text},"payment_address":"${address}","signer_pubkey":"${address}"}}`;
     fake.results.set('estimateTransactionFee', body);
     const call = client.estimateTransactionFee(transaction, { feePayer: address, feeToken: address });
-    if (amount === undefined) expect((await failure(call)).message).toContain('parsing fee_in_token');
+    if (amount === undefined) expect((await failure(call)).message).toContain('decoding result: fee_in_token is not');
     else expect((await call).feeBaseUnits).toBe(amount);
   });
 });
@@ -115,6 +115,30 @@ describe('Client.payerSigner', () => {
     const error = await failure(client.payerSigner());
     expect(error.message).toBe(`paymaster getPayerSigner: ${message}`);
     expect(findCause(error, type)).toBeDefined();
+  });
+
+  it.each([
+    ['nested deeply', '['.repeat(500_000)],
+    ['with a number of 2,000 digits', `{"result":${'9'.repeat(2_000)}}`],
+  ])('reports an answer %s, after its status', async (_, body) => {
+    const { client, fake } = await setUp();
+    fake.results.set('getPayerSigner', body);
+    expect((await failure(client.payerSigner())).message).toContain('paymaster getPayerSigner: decoding response: ');
+    fake.status = 502;
+    expect((await failure(client.payerSigner())).message).toBe('paymaster getPayerSigner: unexpected status 502');
+  });
+
+  it.each(['{}', '{"result":7}', '{"result":[]}'])('reports an answer without a result: %s', async (body) => {
+    const { client, fake } = await setUp();
+    fake.results.set('getPayerSigner', body);
+    const { message } = await failure(client.payerSigner());
+    expect(message).toBe('paymaster getPayerSigner: decoding result: not an object');
+  });
+
+  it('reads null as a result without members, as Go does', async () => {
+    const { client, fake } = await setUp();
+    fake.results.set('getPayerSigner', '{"result":null}');
+    expect((await failure(client.payerSigner())).message).toContain('getPayerSigner: parsing payment_address: ');
   });
 
   it('reports an answer that is not JSON', async () => {
@@ -163,9 +187,29 @@ describe('Client.price', () => {
     async (result) => {
       const { client, fake } = await setUp();
       fake.results.set('getConfig', result);
-      expect((await failure(client.price())).message).toBe('paymaster getConfig: no price type');
+      expect((await failure(client.price())).message).toBe('paymaster getConfig: decoding result: no price type');
     },
   );
+});
+
+describe('a request that cannot be written', () => {
+  it('names the method and sends nothing', async () => {
+    const { client, fake, payer, transaction } = await setUp();
+    const { address } = payer;
+    const unsigned = { ...transaction, signatures: {} } as Transaction;
+    const estimate = client.estimateTransactionFee(unsigned, { feePayer: address, feeToken: address });
+    expect((await failure(estimate)).message).toContain('paymaster estimateTransactionFee: encoding transaction: ');
+    expect((await failure(client.signTransaction(unsigned, address))).message).toContain(
+      'paymaster signTransaction: encoding transaction: ',
+    );
+
+    const endless: { self?: unknown } = {};
+    endless.self = endless;
+    expect((await failure(client.signTransaction(transaction, endless as Address))).message).toContain(
+      'paymaster signTransaction: encoding request: ',
+    );
+    expect(fake.methods).toEqual([]);
+  });
 });
 
 describe('Client.signTransaction', () => {

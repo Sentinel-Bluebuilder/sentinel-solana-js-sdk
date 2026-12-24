@@ -186,10 +186,15 @@ function bytesCodec(size: number): FixedSizeCodec<ReadonlyUint8Array> {
 function decodeBase64(encoded: string, size: number): ReadonlyUint8Array {
   // As in Go: line breaks are skipped, anything else that is not Base64 is an error. Kit's own decoder is laxer.
   const text = encoded.replace(/[\r\n]/g, '');
-  if (!BASE64.test(text)) throw new InvalidEncodingError('decoding ticket: not base64');
+  if (!BASE64.test(text)) throw new InvalidEncodingError('decoding ticket: decoding base64: not base64');
   const bytes = getBase64Encoder().encode(text);
-  if (bytes.length !== size) {
-    throw new InvalidEncodingError(`decoding ticket: ${String(bytes.length)} bytes instead of ${String(size)}`);
+  if (bytes.length < size) {
+    throw new InvalidEncodingError(
+      `decoding ticket: decoding borsh: ${String(bytes.length)} bytes instead of ${String(size)}`,
+    );
+  }
+  if (bytes.length > size) {
+    throw new InvalidEncodingError(`decoding ticket: ${String(bytes.length - size)} trailing bytes`);
   }
   return bytes;
 }

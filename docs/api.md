@@ -3985,6 +3985,17 @@ interface APIInfo {
 }
 ```
 
+### AddrNotPublicError
+
+The address leads into a private or reserved network.
+
+```typescript
+class AddrNotPublicError extends Error {
+  override readonly name: "AddrNotPublicError";
+  constructor(addr: string);
+}
+```
+
 ### AmneziaWGExtensions
 
 ```typescript
@@ -4068,6 +4079,17 @@ The codes that a node or a provider can answer with.
 
 ```typescript
 type ApiErrorCode = keyof typeof API_ERRORS;
+```
+
+### ApiTimeoutError
+
+No answer came in time. The server may have done what was asked all the same.
+
+```typescript
+class ApiTimeoutError extends Error {
+  override readonly name: "ApiTimeoutError";
+  constructor(call: string, timeoutMs: number);
+}
 ```
 
 ### Bandwidth
@@ -4265,6 +4287,42 @@ interface InboundInfo {
 }
 ```
 
+### InvalidHostnameError
+
+The text is no host name.
+
+```typescript
+class InvalidHostnameError extends Error {
+  override readonly name: "InvalidHostnameError";
+  constructor(detail: string);
+}
+```
+
+### InvalidPeerUrlError
+
+The text is no address of a node or a provider.
+
+```typescript
+class InvalidPeerUrlError extends Error {
+  override readonly name: "InvalidPeerUrlError";
+  constructor(part: string, raw: string);
+}
+```
+
+### InvalidResponseError
+
+The answer does not have the form that the API promises.
+
+```typescript
+class InvalidResponseError extends Error {
+  readonly detail: string;
+  override readonly name: "InvalidResponseError";
+  constructor(detail: string, { place, ...options }: ErrorOptions & {
+    readonly place?: string;
+} = {});
+}
+```
+
 ### JsonObject
 
 Any JSON object; its integers are bigint.
@@ -4436,6 +4494,17 @@ interface Peers {
 }
 ```
 
+### PinUnsupportedError
+
+The certificate of the server must be checked, and the transport in use cannot do that.
+
+```typescript
+class PinUnsupportedError extends Error {
+  override readonly name: "PinUnsupportedError";
+  constructor();
+}
+```
+
 ### PinnedClientOptions
 
 How to reach a node whose certificate is known.
@@ -4562,6 +4631,17 @@ interface RealityInfo {
 }
 ```
 
+### ResponseTooLargeError
+
+The answer is larger than what is read.
+
+```typescript
+class ResponseTooLargeError extends Error {
+  override readonly name: "ResponseTooLargeError";
+  constructor(detail: string);
+}
+```
+
 ### Schema
 
 A rule for one JSON value that also gives it the type `T`. Names are those on the wire; in `T` they are camelCase.
@@ -4622,6 +4702,40 @@ interface Settlement {
   readonly minChannelPrepaySeconds: bigint;
   readonly minLeasePrepaySeconds: bigint;
   readonly prices: Prices;
+}
+```
+
+### UnexpectedEndError
+
+The stream ended in the middle of an event.
+
+```typescript
+class UnexpectedEndError extends Error {
+  override readonly name: "UnexpectedEndError";
+  constructor();
+}
+```
+
+### UnexpectedRedirectError
+
+The server sent the request somewhere else. It is not followed: it may hold a key or a signature.
+
+```typescript
+class UnexpectedRedirectError extends Error {
+  override readonly name: "UnexpectedRedirectError";
+  constructor(detail?: string, options?: ErrorOptions);
+}
+```
+
+### UnexpectedStatusError
+
+The server answered with an HTTP status that says nothing more.
+
+```typescript
+class UnexpectedStatusError extends Error {
+  override readonly name: "UnexpectedStatusError";
+  readonly status: number;
+  constructor(status: number, options?: ErrorOptions);
 }
 ```
 
@@ -5192,6 +5306,17 @@ interface APIInfo {
 }
 ```
 
+### AddrNotPublicError
+
+The address leads into a private or reserved network.
+
+```typescript
+class AddrNotPublicError extends Error {
+  override readonly name: "AddrNotPublicError";
+  constructor(addr: string);
+}
+```
+
 ### ApiError
 
 A node or a provider refused. Decide on `code`; the message is for people.
@@ -5214,6 +5339,17 @@ The codes that a node or a provider can answer with.
 
 ```typescript
 type ApiErrorCode = keyof typeof API_ERRORS;
+```
+
+### ApiTimeoutError
+
+No answer came in time. The server may have done what was asked all the same.
+
+```typescript
+class ApiTimeoutError extends Error {
+  override readonly name: "ApiTimeoutError";
+  constructor(call: string, timeoutMs: number);
+}
 ```
 
 ### CallOptions
@@ -5291,6 +5427,42 @@ Makes one request. It must not follow a redirect and must not repeat anything.
 type HttpTransport = (request: HttpRequest) => Promise<Response>;
 ```
 
+### InvalidHostnameError
+
+The text is no host name.
+
+```typescript
+class InvalidHostnameError extends Error {
+  override readonly name: "InvalidHostnameError";
+  constructor(detail: string);
+}
+```
+
+### InvalidPeerUrlError
+
+The text is no address of a node or a provider.
+
+```typescript
+class InvalidPeerUrlError extends Error {
+  override readonly name: "InvalidPeerUrlError";
+  constructor(part: string, raw: string);
+}
+```
+
+### InvalidResponseError
+
+The answer does not have the form that the API promises.
+
+```typescript
+class InvalidResponseError extends Error {
+  readonly detail: string;
+  override readonly name: "InvalidResponseError";
+  constructor(detail: string, { place, ...options }: ErrorOptions & {
+    readonly place?: string;
+} = {});
+}
+```
+
 ### IssueTicketRequest
 
 ```typescript
@@ -5335,6 +5507,17 @@ interface Nodes {
 }
 ```
 
+### PinUnsupportedError
+
+The certificate of the server must be checked, and the transport in use cannot do that.
+
+```typescript
+class PinUnsupportedError extends Error {
+  override readonly name: "PinUnsupportedError";
+  constructor();
+}
+```
+
 ### PinnedClientOptions
 
 How to reach a provider whose certificate is known.
@@ -5363,6 +5546,17 @@ class ProviderApi {
 }
 ```
 
+### ResponseTooLargeError
+
+The answer is larger than what is read.
+
+```typescript
+class ResponseTooLargeError extends Error {
+  override readonly name: "ResponseTooLargeError";
+  constructor(detail: string);
+}
+```
+
 ### RosterNode
 
 ```typescript
@@ -5371,6 +5565,29 @@ interface RosterNode {
   readonly live: boolean;
   readonly probedAt: bigint;
   readonly lease?: Address;
+}
+```
+
+### UnexpectedRedirectError
+
+The server sent the request somewhere else. It is not followed: it may hold a key or a signature.
+
+```typescript
+class UnexpectedRedirectError extends Error {
+  override readonly name: "UnexpectedRedirectError";
+  constructor(detail?: string, options?: ErrorOptions);
+}
+```
+
+### UnexpectedStatusError
+
+The server answered with an HTTP status that says nothing more.
+
+```typescript
+class UnexpectedStatusError extends Error {
+  override readonly name: "UnexpectedStatusError";
+  readonly status: number;
+  constructor(status: number, options?: ErrorOptions);
 }
 ```
 

@@ -1,9 +1,10 @@
 import type { MessagePartialSigner } from '@solana/kit';
 
 import { applyRequestSignature, signRequest } from '../auth/request.js';
+import { inStep } from '../core/wrap-error.js';
 import { CODE_PATTERN, MAX_ERROR_MESSAGE_BYTES, parseError } from './error.js';
 import { parseAddr, validatePublicAddr } from './public-addr.js';
-import { decodeJson, InvalidResponseError, type Schema } from './schema.js';
+import { atPlace, decodeJson, InvalidResponseError, type Schema } from './schema.js';
 import {
   parseRetryAfter,
   RETRY_BUDGET_MS,
@@ -129,6 +130,21 @@ export interface HttpRequest {
 /** Makes one request. It must not follow a redirect and must not repeat anything. */
 export type HttpTransport = (request: HttpRequest) => Promise<Response>;
 
+/** What one request came to: the value of a good answer, or a refusal in the form of the API. */
+type Answer<T> =
+  { readonly value: T } | { readonly failure: Error; readonly retryAfter: string; readonly status: number };
+
+/** The status of a good answer, and how its value is read. */
+interface Good<T> {
+  readonly read: (response: Response) => Promise<T>;
+  readonly status: number;
+}
+
+interface Limits {
+  readonly deadline: number;
+  readonly signal: AbortSignal;
+}
+
 /** Makes the calls of one server: signs them, repeats them after a 429, and checks every answer. */
 export class ApiCaller {
   readonly #options: ApiCallerOptions;
@@ -144,34 +160,32 @@ export class ApiCaller {
 
   /** A call that is answered with JSON. */
   call<T>(call: ApiCall & { readonly response: Schema<T> }, options?: CallOptions): Promise<T> {
-    return this.#inTime(call, options, async (signal, deadline) => {
-      const response = await this.#send(call, signal, deadline);
-      if (response.status !== HTTP_OK) throw await failureOf(response);
+    const read = async (response: Response): Promise<T> => {
       requireJson(response.headers);
-      return decodeJson(call.response, await readBody(response, this.#options.maxResponseBytes));
-    });
+      return decodeJson(call.response, await readBody(response, placeOf(call), this.#options.maxResponseBytes));
+    };
+    return this.#inTime(call, options, (limits) => this.#send(call, { read, status: HTTP_OK }, limits));
   }
 
   /** A call that is answered with nothing. */
   callEmpty(call: ApiCall, options?: CallOptions): Promise<void> {
-    return this.#inTime(call, options, async (signal, deadline) => {
-      const response = await this.#send(call, signal, deadline);
-      if (response.status !== HTTP_NO_CONTENT) throw await failureOf(response);
-    });
+    const good = { read: () => Promise.resolve(), status: HTTP_NO_CONTENT };
+    return this.#inTime(call, options, (limits) => this.#send(call, good, limits));
   }
 
   /** A call that is answered with events. */
   stream(call: ApiCall, options?: CallOptions): Promise<ReadableStream<Uint8Array>> {
-    return this.#inTime(call, options, async (signal, deadline) => {
-      const response = await this.#send(call, signal, deadline);
-      if (response.status !== HTTP_OK) throw await failureOf(response);
+    const read = async (response: Response): Promise<ReadableStream<Uint8Array>> => {
       requireMediaType(response.headers, EVENT_STREAM_MEDIA_TYPE);
-      return response.body ?? new Blob([]).stream();
-    });
+      return Promise.resolve(response.body ?? new Blob([]).stream());
+    };
+    return this.#inTime(call, options, (limits) => this.#send(call, { read, status: HTTP_OK }, limits));
   }
 
-  async #attempt({ body, method, path }: ApiCall, signal: AbortSignal): Promise<Response> {
+  /** Signs and makes one request. As in Go, a signed one says so in every error that is not a refusal. */
+  async #attempt<T>(call: ApiCall, good: Good<T>, signal: AbortSignal): Promise<Answer<T>> {
     signal.throwIfAborted();
+    const { body, method, path } = call;
     const { baseUrl, fingerprint, signer } = this.#options;
     const url = new URL(`.${path}`, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
     const headers = new Headers({ accept: `${JSON_MEDIA_TYPE}, ${EVENT_STREAM_MEDIA_TYPE}` });
@@ -179,26 +193,37 @@ export class ApiCaller {
     if (signer) {
       // The server checks the signature against the path without its escapes.
       const request = { body, method, path: decodeURIComponent(url.pathname) };
-      applyRequestSignature(await signRequest(signer, request, new Date()), headers);
+      const signature = await inStep('signing request', () => signRequest(signer, request, new Date()));
+      applyRequestSignature(signature, headers);
     }
 
     // A signature can take long, and a transport may not look at the signal: nothing goes out for a call that has ended.
     signal.throwIfAborted();
-    const response = await this.#transport({ body, fingerprint, headers, method, signal, url: url.href });
-    // A browser does not show the status of a redirect, only that there is one.
-    const isRedirect = response.status >= HTTP_MULTIPLE_CHOICES && response.status < HTTP_BAD_REQUEST;
-    if (isRedirect || response.type === 'opaqueredirect') {
-      discard(response);
-      throw new UnexpectedRedirectError();
-    }
-    return response;
+    const request = { body, fingerprint, headers, method, signal, url: url.href };
+    const exchange = (): Promise<Answer<T>> => this.#exchange(placeOf(call), good, request);
+    return signer ? inStep('performing request', exchange) : exchange();
   }
 
-  async #inTime<T>(
-    { name }: ApiCall,
-    { signal }: CallOptions = {},
-    run: (signal: AbortSignal, deadline: number) => Promise<T>,
-  ): Promise<T> {
+  /** Makes the request and checks the answer. Throws when the answer is not in the form of the API. */
+  async #exchange<T>(place: string, good: Good<T>, request: HttpRequest): Promise<Answer<T>> {
+    const response = await this.#transport(request);
+    const { headers, status, type } = response;
+    // A browser does not show the status of a redirect, only that there is one.
+    const isHidden = type === 'opaqueredirect';
+    if (isHidden || (status >= HTTP_MULTIPLE_CHOICES && status < HTTP_BAD_REQUEST)) {
+      discard(response);
+      throw new UnexpectedRedirectError(isHidden ? place : `${place}: status ${status.toString()}`);
+    }
+
+    try {
+      if (status === good.status) return { value: await good.read(response) };
+      return { failure: await failureOf(response, place), retryAfter: headers.get(RETRY_AFTER) ?? '', status };
+    } catch (error) {
+      throw atPlace(place, error);
+    }
+  }
+
+  async #inTime<T>({ name }: ApiCall, { signal }: CallOptions = {}, run: (limits: Limits) => Promise<T>): Promise<T> {
     const timeoutMs = this.#timeoutMs;
     const limit = new AbortController();
     const timer = setTimeout(() => {
@@ -208,7 +233,8 @@ export class ApiCaller {
 
     try {
       // The race ends the wait also when the transport does not look at the signal.
-      return await Promise.race([run(either, performance.now() + timeoutMs), whenAborted(either)]);
+      const limits = { deadline: performance.now() + timeoutMs, signal: either };
+      return await Promise.race([run(limits), whenAborted(either)]);
     } catch (error) {
       either.throwIfAborted();
       throw error;
@@ -218,19 +244,20 @@ export class ApiCaller {
   }
 
   /** Repeats a call that the server refused with a 429. Each attempt has its own signature. */
-  async #send(call: ApiCall, signal: AbortSignal, deadline: number): Promise<Response> {
+  async #send<T>(call: ApiCall, good: Good<T>, { deadline, signal }: Limits): Promise<T> {
     let budgetMs = RETRY_BUDGET_MS;
     for (let attempt = 1; ; attempt += 1) {
-      const response = await this.#attempt(call, signal);
-      if (response.status !== HTTP_TOO_MANY_REQUESTS) return response;
+      const run = (): Promise<Answer<T>> => this.#attempt(call, good, signal);
+      const answer = await (attempt === 1 ? run() : inStep(`attempt ${attempt.toString()}`, run));
+      if ('value' in answer) return answer.value;
 
-      const failure = await failureOf(response);
+      const { failure, retryAfter, status } = answer;
       const delayMs = retryDelayMs({
         attempt,
         budgetMs,
         remainingMs: deadline - performance.now(),
-        retryAfterMs: parseRetryAfter(response.headers.get(RETRY_AFTER) ?? '', new Date()),
-        status: response.status,
+        retryAfterMs: parseRetryAfter(retryAfter, new Date()),
+        status,
       });
       if (delayMs === undefined) throw failure;
 
@@ -240,13 +267,19 @@ export class ApiCaller {
   }
 }
 
-/** The chunks of a stream. A reader is used, because not every browser can loop over a stream. */
-export async function* chunksOf(stream: ReadableStream<Uint8Array>): AsyncGenerator<Uint8Array, void, undefined> {
+/**
+ * The chunks of a stream; `doing` stands in front of an error of the stream. A reader is used, because not every browser
+ * can loop over a stream.
+ */
+export async function* chunksOf(
+  stream: ReadableStream<Uint8Array>,
+  doing: string,
+): AsyncGenerator<Uint8Array, void, undefined> {
   const reader = stream.getReader();
   let isDone = false;
   try {
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await inStep(doing, () => reader.read());
       if (done) {
         isDone = true;
         return;
@@ -260,15 +293,19 @@ export async function* chunksOf(stream: ReadableStream<Uint8Array>): AsyncGenera
 }
 
 /** Reads the body, but never more than the limit. */
-export async function readBody(response: Response, maxBytes = MAX_RESPONSE_BODY_BYTES): Promise<Uint8Array> {
+export async function readBody(
+  response: Response,
+  place: string,
+  maxBytes = MAX_RESPONSE_BODY_BYTES,
+): Promise<Uint8Array> {
   if (!response.body) return new Uint8Array();
 
   const chunks: Uint8Array[] = [];
   let size = 0;
   // Leaving the loop early also ends the request.
-  for await (const chunk of chunksOf(response.body)) {
+  for await (const chunk of chunksOf(response.body, `reading response body ${place}`)) {
     size += chunk.length;
-    if (size > maxBytes) throw new ResponseTooLargeError(`over ${maxBytes.toString()} bytes`);
+    if (size > maxBytes) throw new ResponseTooLargeError(`${place}: over ${maxBytes.toString()} bytes`);
     chunks.push(chunk);
   }
 
@@ -286,12 +323,12 @@ function discard(response: Response): void {
 }
 
 /** Reads an answer that is not the good one. An answer that is not in the form of the API throws. */
-async function failureOf(response: Response): Promise<Error> {
+async function failureOf(response: Response, place: string): Promise<Error> {
   const { headers, status } = response;
   if (status === HTTP_NO_CONTENT) return new UnexpectedStatusError(status);
 
   requireJson(headers);
-  const body = await readBody(response, MAX_ERROR_BODY_BYTES);
+  const body = await readBody(response, place, MAX_ERROR_BODY_BYTES);
   decodeJson(ERROR_SCHEMA, body);
   if (status === HTTP_TOO_MANY_REQUESTS && !headers.has(RETRY_AFTER)) {
     throw new InvalidResponseError('response header "Retry-After" missing');
@@ -310,6 +347,11 @@ async function fetchHttp({ body, fingerprint, headers, method, signal, url }: Ht
     redirect: 'manual',
     signal,
   });
+}
+
+/** The method and the path of a call, for errors. */
+function placeOf({ method, path }: ApiCall): string {
+  return `${method} ${path}`;
 }
 
 /** The URL class reads a host as `fetch` does: 0177.0.0.1 and 2130706433 are 127.0.0.1 there. */

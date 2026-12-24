@@ -15,7 +15,10 @@ const MAX_CAUSES = 8;
 const CONNECT_CALLS: readonly unknown[] = ['connect', 'getaddrinfo'];
 const CONNECT_TIMEOUT = 'UND_ERR_CONNECT_TIMEOUT';
 const HIDDEN = '***';
-/** A part of an address with this many characters can be a key; a shorter one is a word like `v2`. */
+/**
+ * A part of an address with this many characters can be a key; a shorter one is a word like `v2`. So a shorter key is
+ * shown when a server repeats it alone, without its address.
+ */
 const MIN_KEY_LENGTH = 8;
 
 export interface AttemptConfig {

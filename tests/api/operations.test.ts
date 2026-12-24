@@ -17,6 +17,7 @@ import {
   newPinnedClient as newPinnedProvider,
 } from '../../src/providerapi/providerapi.js';
 import { CONSUMPTION, LARGE, NODE, POSITION, SESSION_ID } from '../nodeapi/fixtures.js';
+import { causedBy } from '../support/cause.js';
 import { newCertificate } from '../support/certificate.js';
 import { ApiServer, errorReply, EVENT_STREAM, JSON_TYPE, jsonReply, plainTransport, type Reply } from './server.js';
 
@@ -204,7 +205,7 @@ function runAll<TApi>(name: string, operations: Record<string, Operation<TApi>>,
       'broken-envelope: %j',
       async (body) => {
         const { result } = await run({ body, headers: JSON_TYPE, status: 500 });
-        expect(result).toBeInstanceOf(InvalidResponseError);
+        expect(result).toSatisfy(causedBy(InvalidResponseError));
       },
     );
 
@@ -212,7 +213,7 @@ function runAll<TApi>(name: string, operations: Record<string, Operation<TApi>>,
       const spaces = ' '.repeat(1_048_577);
       const body = isStream ? `data: ${'a'.repeat(65_536)}\n\n` : `${answer ?? ''}${spaces}`;
       const { result } = await run(answer === undefined ? { ...errorReply(500, 'internal'), body } : good(body));
-      expect(result).toBeInstanceOf(ResponseTooLargeError);
+      expect(result).toSatisfy(causedBy(ResponseTooLargeError));
     });
 
     it('duplicate-json-name', async () => {
@@ -222,7 +223,7 @@ function runAll<TApi>(name: string, operations: Record<string, Operation<TApi>>,
           ? jsonReply(twice('{"error":{"code":"internal","message":"x"}}'), 500)
           : good(twice(answer));
       const { result } = await run(reply);
-      expect(result).toBeInstanceOf(InvalidResponseError);
+      expect(result).toSatisfy(causedBy(InvalidResponseError));
       expect(String(result)).toContain('property "later" is given twice');
     });
 
@@ -236,7 +237,7 @@ function runAll<TApi>(name: string, operations: Record<string, Operation<TApi>>,
 
     it('redirect-refused', async () => {
       const { result, server } = await run({ headers: { location: '/v1/health' }, status: 307 });
-      expect(result).toBeInstanceOf(UnexpectedRedirectError);
+      expect(result).toSatisfy(causedBy(UnexpectedRedirectError));
       expect(server.received).toHaveLength(1);
     });
 
@@ -245,7 +246,7 @@ function runAll<TApi>(name: string, operations: Record<string, Operation<TApi>>,
       onTestFinished(() => server.close());
       const transport = newNodeTransport({ allowPrivateAddress: true });
       const api = await connect(server.url, { allowPrivateAddress: true, fingerprint: 'ab'.repeat(32), transport });
-      await expect(call(api)).rejects.toThrow(FingerprintMismatchError);
+      await expect(call(api)).rejects.toSatisfy(causedBy(FingerprintMismatchError));
       expect(server.received).toEqual([]);
     });
 

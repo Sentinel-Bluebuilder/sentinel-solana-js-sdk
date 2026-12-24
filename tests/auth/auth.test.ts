@@ -8,6 +8,7 @@ import { signBytes, SignatureMissingError, verifyBytes } from '../../src/auth/ed
 import { MAX_REQUEST_SKEW_SECONDS } from '../../src/auth/request.js';
 import * as program from '../../src/program/program.js';
 import { signMessage } from '../../src/testing/auth.js';
+import { causedBy } from '../support/cause.js';
 import { fromHex, readVectors, signerOf, toHex } from '../vectors.js';
 import { addressOf, at, claimsOf, decodeFixture, grantsOf, type MetadataFixture } from './helpers.js';
 
@@ -165,11 +166,25 @@ describe('T1/go/auth/auth/TestVerifyMetadata', () => {
   });
 
   it('refuses another domain', async () => {
-    await expect(run({ domain: auth.DOMAIN_PROVIDER_METADATA })).rejects.toThrow(auth.InvalidSignatureError);
+    const error: unknown = await run({ domain: auth.DOMAIN_PROVIDER_METADATA }).catch((reason: unknown) => reason);
+    expect(error).toSatisfy(causedBy(auth.InvalidSignatureError));
+    expect(String(error)).toContain('verifying metadata signature: invalid signature');
   });
 
   it('refuses a signer without a grant', async () => {
-    await expect(run({}, grantsOf(addressOf(8), 0n, []))).rejects.toThrow(auth.UnauthorizedError);
+    const error: unknown = await run({}, grantsOf(addressOf(8), 0n, [])).catch((reason: unknown) => reason);
+    expect(error).toSatisfy(causedBy(auth.UnauthorizedError));
+    expect(String(error)).toContain('authorizing metadata signer: signer is not the owner');
+  });
+
+  it('says that the metadata cannot be read', async () => {
+    const payload = bytes('{');
+    const signature = await auth.sign(operator, auth.DOMAIN_NODE_METADATA, await auth.sha256(payload));
+    const signed = { payload, signature, signer: operator.address };
+    const options = { check: check(), claims: claimsOf, decode: decodeFixture };
+    const error: unknown = await auth.verifyMetadata(signed, options).catch((reason: unknown) => reason);
+    expect(error).toSatisfy(causedBy(auth.PayloadDecodeError));
+    expect(String(error)).toContain('decoding metadata: decoding payload: ');
   });
 });
 

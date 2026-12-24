@@ -42,6 +42,12 @@ describe('T1/go/nodeapi/events/TestDecodeEvent', () => {
     expect(() => decodeEvent(event(name, data))).toThrow(InvalidResponseError);
   });
 
+  it('names the event in the error', () => {
+    const name = 'invalid response: closed event: at /reason: ';
+    expect(() => decodeEvent(event(EVENT_CLOSED, '{"reason":"boom"}'))).toThrow(name);
+    expect(() => decodeEvent(event(EVENT_VOUCHER_REQUEST, '{'))).toThrow('invalid response: voucher_request event: ');
+  });
+
   it('unknown name', () => {
     expect(decodeEvent(event('mystery', '{}'))).toBeUndefined();
     expect(decodeEvent(event('', '{'))).toBeUndefined();

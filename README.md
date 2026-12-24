@@ -53,6 +53,19 @@ Every error of a `Sender` says what happened to the money:
 
 Amounts are always `bigint`, in the smallest unit of the token.
 
+An error says in its text what was being done, and carries the error behind it as its `cause`. So do not compare the
+outer error with `instanceof`; look through its causes:
+
+```ts
+import { findCause } from 'sentinel-solana-js-sdk';
+import { ResponseTooLargeError } from 'sentinel-solana-js-sdk/nodeapi';
+
+const tooLarge = findCause(error, ResponseTooLargeError); // the error, or undefined
+```
+
+A node on a private address, such as one on your own computer, is refused. For tests, `allowPrivateAddress` has to be
+given twice: to the client and to `newNodeTransport`.
+
 ## Checks
 
 ```sh

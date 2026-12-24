@@ -93,9 +93,9 @@ export async function discover(options: DiscoverOptions): Promise<Discovered> {
   };
   const metadata = await inStep('verifying node metadata', () => verifyMetadata(signed, expected));
 
-  await inStep('parsing api url', () => {
-    metadata.api.urls.forEach(parsePeerUrl);
-  });
+  for (const [i, text] of metadata.api.urls.entries()) {
+    await inStep(`parsing api url ${i.toString()}`, () => parsePeerUrl(text));
+  }
   return { metadata, url };
 }
 

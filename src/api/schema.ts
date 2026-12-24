@@ -9,10 +9,14 @@ const MAX_SCHEMA_ERROR_BYTES = 256;
 
 /** The answer does not have the form that the API promises. */
 export class InvalidResponseError extends Error {
+  /** What is wrong, without the place. */
+  readonly detail: string;
   override readonly name = 'InvalidResponseError';
 
-  constructor(detail: string, options?: ErrorOptions) {
-    super(`invalid response: ${boundErrorText(detail)}`, options);
+  /** `place` says which answer it was, for example `GET /v1/health`. */
+  constructor(detail: string, { place, ...options }: ErrorOptions & { readonly place?: string } = {}) {
+    super(`invalid response: ${place === undefined ? '' : `${place}: `}${boundErrorText(detail)}`, options);
+    this.detail = detail;
   }
 }
 
@@ -80,6 +84,13 @@ interface StringRule {
   readonly minLength?: number;
   readonly pattern?: RegExp;
   readonly type: 'string';
+}
+
+/** The same error with the place in its text; any other error as it is. */
+export function atPlace(place: string, error: unknown): unknown {
+  return error instanceof InvalidResponseError
+    ? new InvalidResponseError(error.detail, { cause: error, place })
+    : error;
 }
 
 /** Makes text from a peer safe to show: printable, and not longer than 256 characters. */

@@ -16,6 +16,7 @@ import * as nodeapi from '../../src/nodeapi/nodeapi.js';
 import { PERM_SIGN_NODE_METADATA } from '../../src/program/program.js';
 import { signMessage, signNodeMetadata } from '../../src/testing/auth.js';
 import { ApiServer, errorReply, jsonReply, plainTransport, type Reply } from '../api/server.js';
+import { causedBy } from '../support/cause.js';
 import { newCertificate } from '../support/certificate.js';
 import { damaged } from '../support/damage.js';
 import { addressOf } from '../support/fake-accounts.js';
@@ -99,6 +100,12 @@ describe('T1/go/nodeapi/nodeapi/TestDiscover', () => {
     const { found } = await run(given);
     const error: unknown = await found.catch((reason: unknown) => reason);
     expect(findCause(error, InvalidResponseError)).toBeDefined();
+  });
+
+  it('says which api url is wrong', async () => {
+    const urls = ['https://node.example', 'https://x:0'];
+    const { found } = await run({ change: { api: { tlsSha256: '0'.repeat(64), urls } } });
+    await expect(found).rejects.toThrow('parsing api url 1: invalid peer url: port');
   });
 
   it('takes a field of a newer node', async () => {
@@ -318,7 +325,7 @@ describe('T1/go/nodeapi/nodeapi/TestNewPinnedClient_RejectsOversizedResponse', (
       signer: await generateKeyPairSigner(),
       transport: plainTransport,
     });
-    if (size > 262_144) await expect(client.getHealth()).rejects.toThrow(ResponseTooLargeError);
+    if (size > 262_144) await expect(client.getHealth()).rejects.toSatisfy(causedBy(ResponseTooLargeError));
     else expect(await client.getHealth()).toEqual({ status: 'ok', version: '0.0.0' });
   });
 });
@@ -365,7 +372,7 @@ describe('T6/node-transport/nodeapi', () => {
       signer: await generateKeyPairSigner(),
       transport: local,
     });
-    await expect(client.getHealth()).rejects.toThrow(FingerprintMismatchError);
+    await expect(client.getHealth()).rejects.toSatisfy(causedBy(FingerprintMismatchError));
     expect(server.received).toMatchObject([{ path: '/v1/metadata' }]);
   });
 
@@ -408,8 +415,12 @@ describe('T1/go/nodeapi/nodeapi/TestVerifyMetadata', () => {
       await expect(verifyMetadata(signed, { ...good, ...change })).rejects.toThrow(auth.MetadataMismatchError);
     }
     const nobody = { hasGrant: () => Promise.resolve(false) };
-    await expect(verifyMetadata(signed, { ...good, grants: nobody })).rejects.toThrow(auth.UnauthorizedError);
-    await expect(verifyMetadata(signed, { ...good, grants: undefined })).rejects.toThrow(auth.UnauthorizedError);
+    await expect(verifyMetadata(signed, { ...good, grants: nobody })).rejects.toSatisfy(
+      causedBy(auth.UnauthorizedError),
+    );
+    await expect(verifyMetadata(signed, { ...good, grants: undefined })).rejects.toSatisfy(
+      causedBy(auth.UnauthorizedError),
+    );
   });
 
   it('refuses a payload that gives a name twice, although it is signed', async () => {

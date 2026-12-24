@@ -206,6 +206,22 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     expect(nodes).toMatchObject([{ live: true, node: nodeAddress, plan }]);
     expect((await provider.listLeases({})).leases).toMatchObject([{ node: nodeAddress }]);
 
+    const lease = nodes[0]?.lease as Address;
+    const { api: node } = await nodeClient();
+    // The daemon of the provider pays the same lease; the test goes one unit above it.
+    const paid = async (): Promise<bigint> => (await node.getLease(lease)).ledger.cumulativeBaseUnits;
+    await expect.poll(paid, { interval: 2_000, timeout: 30_000 }).toBeGreaterThan(0n);
+    const { ledger } = await node.getLease(lease);
+    const { openedAt } = (await sdk.read.leases.fetch(lease)).value;
+    expect(ledger).toMatchObject({ basis: 'per_hour', openedAt, status: 'open' });
+    const cumulative = ledger.cumulativeBaseUnits + 1n;
+    const { signature } = await voucher.sign(signer, voucher.leaseMessage(lease, openedAt, cumulative));
+    const answer = await node.sendLeaseVoucher(lease, { voucher: { cumulative, signature } });
+    expect(answer.ledger.cumulativeBaseUnits).toBe(cumulative);
+    const events = nodeapi.decodeEvents(await node.getLeaseEvents(lease));
+    expect((await events.next()).done).toBe(false);
+    await events.return();
+
     const { value: account } = await sdk.read.providers.fetch(providerAddress);
     const about = { ...PRIVATE, grants: sdk.read, programId: PROGRAM, provider: account, providerAddress, transport };
     const { metadata } = await providerapi.discover(about);
@@ -230,7 +246,6 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     expect(decodeTicket(ticket).ticket).toMatchObject({ node: nodeAddress, subscription, user: owner });
     expect((await provider.listIssuedTickets({})).tickets).toMatchObject([{ subscription }]);
 
-    const { api: node } = await nodeClient();
     const opened = await node.openSession({ credential: { ticket, type: 'ticket' }, peer: wireGuardPeer() });
     const peer = nodeapi.decodeValue(nodeapi.wireGuardPeerResponseSchema, opened.peer.payload);
     expect(peer.addresses.length).toBeGreaterThan(0);

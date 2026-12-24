@@ -102,7 +102,10 @@ describe('T1/go/api/event/TestEventDecoder_Next_ReadError', () => {
         controller.error(lost);
       },
     });
-    await expect(decodeEvents(stream).next()).rejects.toBe(lost);
+    await expect(decodeEvents(stream).next()).rejects.toMatchObject({
+      cause: lost,
+      message: 'reading event stream: connection lost',
+    });
   });
 });
 

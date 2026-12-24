@@ -35,6 +35,9 @@ const TOKEN_2022 = address('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
 /* eslint-enable sentinel/no-address */
 const DECIMALS = 6;
 
+// Every function works as it is until a test changes it.
+vi.mock('../../src/core/pda.js', { spy: true });
+
 const koras: FakeKora[] = [];
 afterAll(() => {
   for (const kora of koras) kora.close();
@@ -203,6 +206,27 @@ describe('Kora.feeTransfer', () => {
     expect((await kora.feeTransfer(signer.address))?.instructions).toHaveLength(1);
   });
 
+  it.each([
+    ['fee token account', 'signer'],
+    ['payment token account', 'paymentAddress'],
+  ] as const)('says that the %s could not be derived', async (name, field) => {
+    const fixture = await startKora();
+    const { mint, signer } = fixture;
+    const found = await findAssociatedTokenAddress({ mint, owner: signer.address, tokenProgram: TOKEN_2022 });
+    const lost = new Error('no address');
+    vi.mocked(findAssociatedTokenAddress).mockImplementation(({ owner }) =>
+      owner === (field === 'signer' ? fixture.signer.address : fixture.paymentAddress)
+        ? Promise.reject(lost)
+        : Promise.resolve(found),
+    );
+    try {
+      const error = await failure(fixture.kora.feeTransfer(fixture.signer.address));
+      expect(error).toMatchObject({ cause: lost, message: `deriving ${name}: no address` });
+    } finally {
+      vi.mocked(findAssociatedTokenAddress).mockReset();
+    }
+  });
+
   it('says when the mint cannot be read', async () => {
     const { fake, kora, mint, signer } = await startKora();
     fake.fault = () => ({ status: 500 });
@@ -213,10 +237,15 @@ describe('Kora.feeTransfer', () => {
 });
 
 describe('Kora.sign', () => {
-  it('says how to turn the method on', async () => {
+  it.each([
+    ['nothing', ''],
+    ['a page', '<html>'],
+    ['JSON that is nested deeply', '['.repeat(500_000)],
+    ['a number of 2,000 digits', '9'.repeat(2_000)],
+  ])('says how to turn the method on when the answer is %s', async (_, body) => {
     const { fakeKora, kora, payer } = await startKora();
     fakeKora.status = 405;
-    fakeKora.results.set('signTransaction', '');
+    fakeKora.results.set('signTransaction', body);
     const error = await failure(kora.sign(compileTransaction(newMessage(payer.address))));
     expect(error.message).toContain("unexpected status 405: enable sign_transaction in kora's enabled_methods");
   });

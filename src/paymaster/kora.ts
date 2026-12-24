@@ -9,7 +9,7 @@ import type { Address, GetAccountInfoApi, Instruction, ReadonlyUint8Array, Rpc, 
 
 import { UnexpectedStatusError } from '../api/transport.js';
 import { findAssociatedTokenAddress } from '../core/pda.js';
-import { findCause, wrapError } from '../core/wrap-error.js';
+import { findCause, inStep, wrapError } from '../core/wrap-error.js';
 import type { FeeTransfer, Paymaster } from '../tx/paymaster.js';
 import { InvalidConfigError } from '../validate/validate.js';
 import { Client, isFree } from './client.js';
@@ -114,8 +114,10 @@ export class Kora implements Paymaster {
     const mint = this.#feeToken;
     const { decimals, tokenProgram } = await fetchMint(this.#rpc, mint, signal);
     const [[source], [destination]] = await Promise.all([
-      findAssociatedTokenAddress({ mint, owner: signer, tokenProgram }),
-      findAssociatedTokenAddress({ mint, owner: paymentAddress, tokenProgram }),
+      inStep('deriving fee token account', () => findAssociatedTokenAddress({ mint, owner: signer, tokenProgram })),
+      inStep('deriving payment token account', () =>
+        findAssociatedTokenAddress({ mint, owner: paymentAddress, tokenProgram }),
+      ),
     ]);
     const transfer = { decimals, destination, mint, owner: signer, source, tokenProgram };
 

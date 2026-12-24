@@ -13,6 +13,10 @@ while IFS='|' read -r name file expression tests; do
   cp "$file" "$keep"
   perl -0pi -e "$expression" "$file"
   if cmp -s "$file" "$keep"; then echo "NO CHANGE  $name"; missed=1; continue; fi
+  # A source that cannot be read fails every test and proves nothing.
+  if ! node_modules/@esbuild/linux-x64/bin/esbuild "$file" --log-level=error > /dev/null; then
+    echo "UNREADABLE $name"; missed=1; cp "$keep" "$file"; continue
+  fi
   if out=$(npx --no-install vitest run --bail 1 ${tests:-$2} 2>&1); then echo "MISSED     $name"; missed=1
   else echo "red        $name ($(echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | grep -oE '[0-9]+ failed' | tail -1))"; fi
   cp "$keep" "$file"
