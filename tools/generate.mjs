@@ -123,7 +123,7 @@ try {
   const fresh = join(work, 'generated');
   const names = files(fresh);
   if (process.argv.includes('--check')) {
-    const all = [...new Set([...names, ...files(TARGET)])];
+    const all = [...new Set([...names, ...files(TARGET).filter((name) => !/^daemon[\\/]/.test(name))])];
     const differs = all.filter((name) => {
       const [a, b] = [join(fresh, name), join(TARGET, name)];
       return !existsSync(a) || !existsSync(b) || readFileSync(a, 'utf8') !== readFileSync(b, 'utf8');
@@ -132,7 +132,8 @@ try {
     console.log(differs.length === 0 ? `${names.length} generated files are up to date` : `${differs.length} files differ`);
     process.exitCode = differs.length === 0 ? 0 : 1;
   } else {
-    rmSync(TARGET, { recursive: true, force: true });
+    // src/generated/daemon comes from tools/generate-daemon.sh.
+    for (const name of PROGRAMS) rmSync(join(TARGET, name), { recursive: true, force: true });
     await cp(fresh, TARGET, { recursive: true });
     console.log(`${names.length} files written to src/generated`);
   }

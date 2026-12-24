@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as sdk from '../../src/index.js';
 
-const NODE_ONLY = ['./keys'];
+const NODE_ONLY = ['./daemon', './keys'];
 
 const { dependencies, exports } = JSON.parse(readFileSync('package.json', 'utf8')) as {
   dependencies: Record<string, string>;
