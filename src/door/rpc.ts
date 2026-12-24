@@ -1,7 +1,7 @@
 import { createRpc, createSolanaRpcApi, createSolanaRpcSubscriptions, DEFAULT_RPC_CONFIG } from '@solana/kit';
 import type { Rpc, RpcSubscriptions, RpcTransport, SolanaRpcApi, SolanaRpcSubscriptionsApi } from '@solana/kit';
 
-import { InvalidConfigError } from '../validate/validate.js';
+import { checkNames, InvalidConfigError } from '../validate/validate.js';
 import type { NetworkName } from '../version/version.js';
 import { createDoorTransport, doorOf } from './door.js';
 import type { Door, DoorTransport } from './door.js';
@@ -10,6 +10,14 @@ import { createAttempt, fetchTransport } from './rpc-attempt.js';
 export { redactUrl } from './rpc-attempt.js';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+
+const NAMES: Readonly<Record<keyof RpcConfig, true>> = {
+  commitment: true,
+  timeoutMs: true,
+  url: true,
+  useDoor: true,
+  wsUrl: true,
+};
 
 /** The public mainnet address is not for apps, so mainnet has none. */
 const DEFAULT_URLS: Readonly<Partial<Record<NetworkName, RpcUrls>>> = {
@@ -73,6 +81,7 @@ export function dialWs(config: RpcConfig): RpcSubscriptions<SolanaRpcSubscriptio
 
 /** A client for the configured address. All clients for one address share its door. */
 export function newClient(config: RpcConfig, options: ClientOptions = {}): RpcClient {
+  checkNames(config, NAMES);
   const door = doorOf(config.url);
   const attempt = createAttempt(config, options.transport ?? fetchTransport(config.url));
   const transport = createDoorTransport({ attempt, door, off: config.useDoor === false });
@@ -82,6 +91,7 @@ export function newClient(config: RpcConfig, options: ClientOptions = {}): RpcCl
 
 /** Refuses a configuration that cannot work, with the name of the field. */
 export function validateRpcConfig(config: RpcConfig): void {
+  checkNames(config, NAMES);
   const commitment: string = config.commitment;
   if (commitment !== 'confirmed' && commitment !== 'finalized') {
     throw new InvalidConfigError('commitment oneof=confirmed finalized');

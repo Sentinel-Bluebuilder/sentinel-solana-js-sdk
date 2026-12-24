@@ -166,14 +166,15 @@ function isObject(value: unknown): value is JsonObject {
 }
 
 /** Without a connection no byte of the request left this computer. With several addresses every one must have failed. */
-function neverConnected(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
+function neverConnected(error: unknown, depth = 0): boolean {
+  // An error can be its own cause.
+  if (!(error instanceof Error) || depth >= MAX_CAUSES) return false;
   if ('errors' in error && Array.isArray(error.errors)) {
-    return error.errors.length > 0 && error.errors.every((one) => neverConnected(one));
+    return error.errors.length > 0 && error.errors.every((one) => neverConnected(one, depth + 1));
   }
   if ('syscall' in error) return CONNECT_CALLS.includes(error.syscall);
   if ('code' in error && error.code === CONNECT_TIMEOUT) return true;
-  return neverConnected(error.cause);
+  return neverConnected(error.cause, depth + 1);
 }
 
 /** Undefined when the text is no JSON, for example the error page of a proxy. */

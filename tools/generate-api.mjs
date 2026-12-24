@@ -352,7 +352,7 @@ function selftest() {
     }
   };
 
-  const sample = "a:\n  b: 'it''s'\n  \"200\":\n    - x\n    - k: 1\n      l: true\n  c: >-\n    one\n    two\n  d: ['', '360', e]\n  f: 9223372036854775807\n";
+  const sample = "a:" + "\n  b: 'it''s'\n  \"200\":\n    - x\n    - k: 1\n      l: true\n  c: >-\n    one\n    two\n  d: ['', '360', e]\n  f: 9223372036854775807\n";
   const want = { a: { b: "it's", 200: ['x', { k: '1n', l: true }], c: 'one two', d: ['', '360', 'e'], f: '9223372036854775807n' } };
   check('yaml: each form that is used', same(parseYaml(sample), want));
   check('yaml: a comment is left out, but not inside a text', same(parseYaml('# x\na:\n    # y\n  b: >-\n    one\n    # two\n# z\n  c: 1\n'), { a: { b: 'one # two', c: '1n' } }));
@@ -360,7 +360,7 @@ function selftest() {
   stops('yaml: an anchor', () => parseYaml('a: &x 1\n'));
   stops('yaml: an inline map', () => parseYaml('a: {b: 1}\n'));
   stops('yaml: a block of text', () => parseYaml('a: |\n  b\n'));
-  stops('yaml: a wrong indent', () => parseYaml('a:\n    b: 1\n  c: 2\n'));
+  stops('yaml: a wrong indent', () => parseYaml('a:' + '\n    b: 1\n  c: 2\n'));
 
   const [node] = APIS;
   const text = readFileSync(join(ROOT, 'openapi', 'nodeapi.yaml'), 'utf8').replaceAll('\r', '');

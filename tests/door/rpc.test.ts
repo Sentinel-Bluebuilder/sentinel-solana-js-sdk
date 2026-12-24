@@ -75,6 +75,17 @@ describe('T1/go/cli/commitment/TestValidate_RefusesTheProcessedCommitment', () =
       validateRpcConfig(config);
     }).toThrow(new RegExp(`^invalid configuration: ${field} `));
   });
+
+  it('refuses a name that it does not know, and takes an optional one without a value', () => {
+    const wrong = { ...defaultRpcConfig('devnet'), timeoutMS: 5 };
+    const want = 'invalid configuration: timeoutMS is not known';
+    expect(() => {
+      validateRpcConfig(wrong);
+    }).toThrow(want);
+    expect(() => newClient(wrong)).toThrow(want);
+    const open = { ...defaultRpcConfig('devnet'), useDoor: undefined } as unknown as RpcConfig;
+    expect(connect(open)).toHaveProperty('rpc');
+  });
 });
 
 describe('T1/go/cli/rpc/TestRPCConfig_NewClient_RetriesRateLimitWithoutTheDoor', () => {

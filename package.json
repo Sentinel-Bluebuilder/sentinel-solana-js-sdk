@@ -33,12 +33,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "api-report": "node tools/api-report.mjs",
-    "check-generate": "node tools/generate.mjs --check",
+    "check-generate": "node tools/generate.mjs --check && node tools/generate-api.mjs --check",
     "fmt": "prettier --write src tests",
     "fmt-check": "prettier --check src tests",
     "generate": "node tools/generate.mjs",
     "lint": "eslint . --max-warnings 0",
-    "lint-selftest": "node tools/lint-selftest.mjs",
+    "lint-selftest": "node tools/lint-selftest.mjs && node tools/generate-api.mjs --selftest",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

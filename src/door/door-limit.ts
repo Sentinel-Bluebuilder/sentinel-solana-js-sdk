@@ -19,6 +19,7 @@ export const LIMIT_BY_METHOD: ReadonlyMap<string, number> = new Map([
   ['getSignatureStatuses', LIMIT_LOW],
   ['getSignaturesForAddress', LIMIT_LOW],
   ['getTokenAccountsByOwner', LIMIT_LOW],
+  ['getTransaction', LIMIT_LOW],
   ['sendTransaction', LIMIT_MIDDLE],
 ]);
 const LIMITED_HOSTS = ['api.devnet.solana.com', 'api.mainnet-beta.solana.com'];

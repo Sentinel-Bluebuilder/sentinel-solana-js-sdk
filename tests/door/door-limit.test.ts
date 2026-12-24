@@ -100,6 +100,20 @@ describe('T1/go/cli/door_limit_internal/TestDoor_AMethodAtItsLimitHoldsNobodyEls
   });
 });
 
+describe('T4/method-limits', () => {
+  // What both public servers name in `x-ratelimit-method-limit`: 10 calls in 10 s.
+  it.each(['getSignatureStatuses', 'getSignaturesForAddress', 'getTransaction'])(
+    'holds the tenth %s',
+    async (method) => {
+      const chain = limited();
+      const calls = many(10, () => call(chain, method));
+      await vi.advanceTimersByTimeAsync(SECOND);
+      expect(chain.arrivals).toHaveLength(9);
+      await run(Promise.all(calls));
+    },
+  );
+});
+
 describe('T1/go/cli/door_limit_internal/TestDoor_QueueEndsWithTheCallersTime', () => {
   it('tells a payment that it never went out', async () => {
     const chain = limited();

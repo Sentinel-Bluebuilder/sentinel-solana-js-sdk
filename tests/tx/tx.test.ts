@@ -22,7 +22,7 @@ import { WrongNetworkError } from '../../src/tx/network.js';
 import { writableAccounts } from '../../src/tx/prepare.js';
 import { ProgramError } from '../../src/tx/program-error.js';
 import { DEFAULT_TX_CONFIG, validateTxConfig } from '../../src/tx/tx.js';
-import type { SendOptions } from '../../src/tx/tx.js';
+import type { SendOptions, TxConfig } from '../../src/tx/tx.js';
 import { InvalidConfigError } from '../../src/validate/validate.js';
 import { blockhashOf, programsOf } from '../support/fake-rpc.js';
 import { failure, instruction, newBlockhashEachTry, setUp, SYSTEM, transfer } from '../support/sender.js';
@@ -84,12 +84,20 @@ describe('validateTxConfig (T1/go/tx/tx/TestConfig_Validate)', () => {
     ['retries', { retries: -1 }],
     ['retries', { retries: Number.POSITIVE_INFINITY }],
     ['retryDelayMs', { retryDelayMs: -1 }],
+    ['confirmTimeout', { confirmTimeout: 5 }],
+    ['toString', { toString: 5 }],
   ])('refuses a wrong %s', (field, change) => {
     const check = (): void => {
       validateTxConfig({ ...DEFAULT_TX_CONFIG, ...change });
     };
     expect(check).toThrow(InvalidConfigError);
     expect(check).toThrow(field);
+  });
+
+  it('a sender refuses a name that it does not know', async () => {
+    const config = { maxPriorityFee: 1n } as Partial<TxConfig>;
+    const { newSender } = await setUp();
+    expect(() => newSender(config)).toThrow('invalid configuration: maxPriorityFee is not known');
   });
 });
 

@@ -9,6 +9,7 @@ import { good, rpcServer } from './rpc-server.js';
 
 const HOST = 'https://rpc.example.org';
 const URL_WITH_KEY = `${HOST}/SECRETPATH/v2?key=SECRETKEY`;
+const withUser = (user: string): string => HOST.replace('://', `://${user}@`);
 const READ = { id: '1', jsonrpc: '2.0', method: 'getSlot', params: [] };
 const CALLING = `calling getSlot at ${HOST}`;
 
@@ -45,12 +46,15 @@ describe('addressOf', () => {
   });
 
   it.each([
-    ['a user and a password', 'https://bob:pass@rpc.example.org/a', 'bob:pass'],
-    ['a user alone', 'https://bob@rpc.example.org/a', 'bob:'],
-    ['a password alone', 'https://:pass@rpc.example.org/a', ':pass'],
-    ['characters that are written with %', 'https://b%40b:p%C3%A4ss@rpc.example.org/a', 'b@b:päss'],
-  ])('puts %s into the header', (_name, url, text) => {
-    expect(addressOf(url)).toEqual({ address: `${HOST}/a`, headers: { ...headers, authorization: basic(text) } });
+    ['a user and a password', 'bob:pass', 'bob:pass'],
+    ['a user alone', 'bob', 'bob:'],
+    ['a password alone', ':pass', ':pass'],
+    ['characters that are written with %', 'b%40b:p%C3%A4ss', 'b@b:päss'],
+  ])('puts %s into the header', (_name, user, text) => {
+    expect(addressOf(`${withUser(user)}/a`)).toEqual({
+      address: `${HOST}/a`,
+      headers: { ...headers, authorization: basic(text) },
+    });
   });
 });
 
@@ -87,9 +91,9 @@ describe('T13/redaction: cleaner', () => {
   });
 
   it('hides the user, the password and what the caller sends besides', () => {
-    const all = cleaner('https://bob:pass@rpc.example.org', ['extra']);
+    const all = cleaner(withUser('bob:pass'), ['extra']);
     expect(all('bob, pass, extra')).toBe('***, ***, ***');
-    expect(all('https://bob:pass@rpc.example.org/a')).toBe(`${HOST}/a`);
+    expect(all(`${withUser('bob:pass')}/a`)).toBe(`${HOST}/a`);
   });
 
   it.each([HOST, `${HOST}/`])('changes nothing when %s has no secret', (url) => {
@@ -172,6 +176,20 @@ describe('T4/http-429-before-send, T4/reset-on-send: whether the request may hav
     const error = await errorOf(failing(reason));
     expect(error).toBeInstanceOf(RpcLostError);
     expect(error).toMatchObject({ neverConnected });
+  });
+
+  it.each([
+    ['an error that is its own cause', 1],
+    ['two errors that name each other', 2],
+    ['a list that holds itself', 0],
+  ])('%s counts as one that may have left', async (_name, length) => {
+    const errors = Array.from({ length }, () => new Error('round'));
+    errors.forEach((error, i) => (error.cause = errors[(i + 1) % length]));
+    const list = new AggregateError([]);
+    list.errors.push(list);
+    const error = await errorOf(failing(errors[0] ?? list));
+    expect(error).toBeInstanceOf(RpcLostError);
+    expect(error).toMatchObject({ neverConnected: false });
   });
 });
 

@@ -12,7 +12,7 @@ import { findCause, messageOf, wrapError } from '../core/wrap-error.js';
 import type { DoorTransport } from '../door/door.js';
 import { DISTRIBUTOR_PROGRAM_ADDRESS } from '../generated/distributor/index.js';
 import { withLane } from '../lane/lane.js';
-import { InvalidConfigError } from '../validate/validate.js';
+import { checkNames, InvalidConfigError } from '../validate/validate.js';
 import type { Network } from '../version/version.js';
 import { abortable, confirm, fetchLandedLogs, present, sleep } from './confirm.js';
 import type { SendContext } from './confirm.js';
@@ -293,6 +293,7 @@ export class Sender {
 
 /** Refuses a configuration that cannot work, with the name of the field. */
 export function validateTxConfig(config: TxConfig): void {
+  checkNames(config, DEFAULT_TX_CONFIG);
   const rules: readonly (readonly [boolean, string])[] = [
     [['confirmed', 'finalized'].includes(config.commitment), 'commitment oneof=confirmed finalized'],
     [isWithin(config.computeUnitMarginPercent, 0, MAX_PERCENT), 'computeUnitMarginPercent max=100'],

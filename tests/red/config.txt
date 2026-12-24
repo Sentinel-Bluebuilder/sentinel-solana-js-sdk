@@ -1,0 +1,10 @@
+a circle of causes has no end|src/door/rpc-attempt.ts|s/ \x7c\x7c depth >= MAX_CAUSES\) return false/) return false/|tests/door/rpc-attempt.test.ts
+a circle of causes counts as never connected|src/door/rpc-attempt.ts|s/  if \(!\(error instanceof Error\) \x7c\x7c depth >= MAX_CAUSES\) return false;/  if (depth >= MAX_CAUSES) return true;\n  if (!(error instanceof Error)) return false;/|tests/door/rpc-attempt.test.ts
+an unknown name passes|src/validate/validate.ts|s/if \(unknown !== undefined\) throw/if (unknown === "") throw/|tests/tx/tx.test.ts tests/door/rpc.test.ts tests/paymaster/kora.test.ts
+a name of every object passes|src/validate/validate.ts|s/!Object\.hasOwn\(known, name\)/!(name in known)/|tests/tx/tx.test.ts
+the names of a sender are not looked at|src/tx/tx.ts|s/  checkNames\(config, DEFAULT_TX_CONFIG\);\n//|tests/tx/tx.test.ts
+the names are not looked at in the check of the server|src/door/rpc.ts|s/(validateRpcConfig\(config: RpcConfig\): void \{\n)  checkNames\(config, NAMES\);\n/$1/|tests/door/rpc.test.ts
+the names are not looked at by a new client|src/door/rpc.ts|s/(\): RpcClient \{\n)  checkNames\(config, NAMES\);\n/$1/|tests/door/rpc.test.ts
+the names of a paymaster are not looked at|src/paymaster/kora.ts|s/    checkNames\(config, NAMES\);\n//|tests/paymaster/kora.test.ts
+a paymaster without a limit is taken|src/paymaster/kora.ts|s/    if \(!\(config\.maxFeeBaseUnits >= 0n\)\)[^\n]*\n//|tests/paymaster/kora.test.ts
+reading a transaction has no limit of its own|src/door/door-limit.ts|s/  \['getTransaction', LIMIT_LOW\],\n//|tests/door/door-limit.test.ts

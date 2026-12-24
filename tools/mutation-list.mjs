@@ -9,6 +9,12 @@ const JOBS = 8;
 /** The tests of these folders wait for real seconds, so a source of them takes about so many times as long. */
 const SLOWER = { tx: 8 };
 
+/**
+ * Written by tools/generate-api.mjs from openapi/. A change by hand shows in `node tools/generate-api.mjs --check`, which
+ * compares every byte, so the tests are not asked to see it too.
+ */
+const GENERATED = ['src/nodeapi/api.ts', 'src/providerapi/api.ts'];
+
 const testsOf = (folder) =>
   existsSync(`tests/${folder}`)
     ? readdirSync(`tests/${folder}`)
@@ -24,6 +30,7 @@ function jobsOf(wanted) {
       readdirSync(`src/${folder}`)
         .filter((name) => name.endsWith('.ts') && name !== 'index.ts')
         .map((name) => `src/${folder}/${name}`)
+        .filter((source) => !GENERATED.includes(source))
         .map((source) => ({ source, weight: statSync(source).size * (SLOWER[folder] ?? 1) })),
     )
     .sort((a, b) => b.weight - a.weight);

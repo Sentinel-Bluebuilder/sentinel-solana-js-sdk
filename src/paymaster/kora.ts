@@ -11,7 +11,7 @@ import { UnexpectedStatusError } from '../api/transport.js';
 import { findAssociatedTokenAddress } from '../core/pda.js';
 import { findCause, inStep, wrapError } from '../core/wrap-error.js';
 import type { FeeTransfer, Paymaster } from '../tx/paymaster.js';
-import { InvalidConfigError } from '../validate/validate.js';
+import { checkNames, InvalidConfigError } from '../validate/validate.js';
 import { Client, isFree } from './client.js';
 import type { PayerSigner } from './client.js';
 
@@ -39,6 +39,14 @@ const TRANSFER_CHECKED_DECIMALS_OFFSET = 9;
 /** What the transfer to the paymaster adds to a transaction at most. */
 export const FEE_TRANSFER_COMPUTE_UNITS = 10_000;
 export const FEE_TRANSFER_OVERHEAD_BYTES = 256;
+
+const NAMES: Readonly<Record<keyof KoraConfig, true>> = {
+  apiKey: true,
+  endpoint: true,
+  fallback: true,
+  feeToken: true,
+  maxFeeBaseUnits: true,
+};
 
 /** The quote names another signer or another payment address than the server gave before. */
 export class EstimateMismatchError extends Error {
@@ -92,6 +100,9 @@ export class Kora implements Paymaster {
   readonly #rpc: Rpc<GetAccountInfoApi>;
 
   constructor(rpc: Rpc<GetAccountInfoApi>, config: KoraConfig) {
+    checkNames(config, NAMES);
+    // Also when it is missing: without a number there would be no limit.
+    if (!(config.maxFeeBaseUnits >= 0n)) throw new InvalidConfigError('maxFeeBaseUnits gte=0');
     if (!URL.canParse(config.endpoint)) throw new InvalidConfigError('endpoint must be a URL');
     if (!HEADER_VALUE.test(config.apiKey?.trim() ?? '')) {
       throw new InvalidConfigError('apiKey has a character that no header can carry');
