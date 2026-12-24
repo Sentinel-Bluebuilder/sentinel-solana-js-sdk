@@ -65,3 +65,4 @@
 {"date":"2026-12-25","case":"T8/environments","run":"public run 51660258834","result":"green on Linux and macOS"}
 {"date":"2026-12-25","case":"T15/limit-drift, T15/idl-drift","run":"public run 51661012291","result":"29 of 29"}
 {"date":"2026-12-25","case":"T9/breaks of the changed files","run":"this computer, commit 834e878","result":"367 of 367 noticed, 5 of them in a second run in a copy with all packages, 1 after its aim was repaired; a test for the depth of neverConnected added"}
+{"date":"2026-12-25","case":"T9/mutation","run":"public run 51661018079","result":"91.3 %: 5724 of 6272 changes noticed in 63 files; below 85 %: core/wait 19.0, validate 54.4, providerapi 68.6, nodeapi 71.6, tx 84.4, partly as their tests stand in other folders"}
