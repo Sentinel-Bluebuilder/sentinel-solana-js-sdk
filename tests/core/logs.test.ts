@@ -164,6 +164,7 @@ describe('T1/go/core/watch/TestWatch', () => {
   };
   const decoder = { decode: (data: ReadonlyUint8Array) => data[1] } as never;
   const type = { decoder, discriminator: Uint8Array.of(7), name: 'test', size: 2 };
+  const target = { address: ADDRESS, programId: PROGRAM, type };
 
   it('gives the account each time it changes, and nothing for one that is no longer ours', async () => {
     const server = serve(
@@ -175,7 +176,6 @@ describe('T1/go/core/watch/TestWatch', () => {
     );
     const stop = new AbortController();
     const got: unknown[] = [];
-    const target = { address: ADDRESS, programId: PROGRAM, type };
     for await (const change of watch(await server.connect(), target, { signal: stop.signal })) {
       got.push(change);
       if (got.length === 2) stop.abort();
@@ -188,6 +188,42 @@ describe('T1/go/core/watch/TestWatch', () => {
       method: 'accountSubscribe',
       params: [ADDRESS, { commitment: 'confirmed', encoding: 'base64' }],
     });
+  });
+
+  /** Subscriptions whose notices the test gives by hand. */
+  const giving = (notices: () => AsyncGenerator): never =>
+    ({ accountNotifications: () => ({ subscribe: () => Promise.resolve(notices()) }) }) as never;
+
+  it('says which account is no longer watched when the server ends it', async () => {
+    const none = async function* (): AsyncGenerator {
+      yield* await Promise.resolve([]);
+    };
+    const error = await failure(watch(giving(none), target).next());
+    expect(error.message).toBe(`watching test account ${ADDRESS}: the subscription ended`);
+    expect(findCause(error, SubscriptionEndedError)?.name).toBe('SubscriptionEndedError');
+  });
+
+  it('a connection that breaks after the stop is no error', async () => {
+    const stop = new AbortController();
+    const breaks = async function* (): AsyncGenerator {
+      yield await Promise.resolve(account(5, [7, 9]));
+      throw new Error('cut');
+    };
+    const changes = watch(giving(breaks), target, { signal: stop.signal });
+    expect((await changes.next()).value).toMatchObject({ value: 9 });
+    stop.abort();
+    expect(await changes.next()).toEqual({ done: true, value: undefined });
+  });
+
+  it('does not hide an account that is ours but cannot be read', async () => {
+    const server = serve(account(5, [7, 9]));
+    const unreadable = {
+      decode: () => {
+        throw new Error('unreadable');
+      },
+    } as never;
+    const changes = watch(await server.connect(), { ...target, type: { ...type, decoder: unreadable } });
+    expect((await failure(changes.next())).message).toBe('unreadable');
   });
 });
 

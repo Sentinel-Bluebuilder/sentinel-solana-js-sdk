@@ -23,3 +23,8 @@
 {"date":"2026-12-24","case":"T8/bundle-webpack","run":"public runs 51610367281 and 51610898287","result":"Kit alone breaks too: webpack 5.114.0 to 5.114.2 lose a value in their own new minifier; 5.112.2, 5.113.0 and 5.114.3 are good"}
 {"date":"2026-12-24","case":"T9/mutation","run":"local, StrykerJS","result":"src/tx/inflight.ts 100 % (45 of 45)"}
 {"date":"2026-12-24","case":"T1/go/diskfile/diskfile/TestSyncDir","run":"local, Linux","result":"red proofs of the key file on the disk: 7 of 7 red"}
+{"date":"2026-12-24","case":"T5/sweep","run":"local, devnet","result":"10 transactions landed: 3 close_channel, 3 close_lease, 3 close_provider, 1 withdraw_provider_bond; 4 channels and 2 leases still wait for their time"}
+{"date":"2026-12-24","case":"T8/matrix","run":"public run 51614148224 (d2e4ce7)","result":"Linux and Windows green with Node 22 and 24; macOS had no machine yet"}
+{"date":"2026-12-24","case":"T8/environments","run":"public run 51611451674","result":"Linux green: Node 22, 24, 26, Bun, Chromium, Firefox with Vite, webpack 5.114.3 and Next; the macOS job got no machine and is repeated"}
+{"date":"2026-12-24","case":"T9/mutation","run":"public run 51610378277, parts 1 to 3","result":"tx.ts 88.1 %, prepare.ts 85.3 %, confirm.ts 98.8 %, watch.ts 80.0 % (tests added since)"}
+{"date":"2026-12-24","case":"T1/go/core/watch/TestWatch","run":"local, Linux","result":"5 of 5 red (tests/red/watch.txt)"}

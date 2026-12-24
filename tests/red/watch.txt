@@ -1,0 +1,5 @@
+an account that cannot be read is hidden|src/core/watch.ts|s/      if \(!\(error instanceof InvalidAccountError\)\) throw error;\n//|tests/core/logs.test.ts
+a break after the stop is an error|src/core/watch.ts|s/    if \(abortSignal\.aborted\) return;\n//|tests/core/logs.test.ts
+the error does not say what was watched|src/core/watch.ts|s/`watching \$\{type\.name\} account \$\{address\}`/''/|tests/core/logs.test.ts
+an ended subscription has no name|src/core/watch.ts|s/name = 'SubscriptionEndedError'/name = 'Error' as never/|tests/core/logs.test.ts
+an ended subscription does not say so|src/core/watch.ts|s/'the subscription ended'/''/|tests/core/logs.test.ts
