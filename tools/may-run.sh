@@ -1,21 +1,32 @@
-# Sourced by the scripts that run tests on this computer. More than one test file needs free memory, and no run starts
-# while another one is going. SJS_MIN_FREE_GB changes the limit.
-may_run() { # $1: "one" for a single test file, "many" for more
+# Sourced by the scripts that run tests on this computer. Runs go side by side: they share no port, no copy and no
+# wallet. A test that changes the network of the computer goes alone. SJS_MIN_FREE_GB changes the memory limit.
+may_run() { # $1: the copy that is used; $2: "network" for a test that changes the network of the computer
+  [ -z "${SJS_GUARDED:-}" ] || return 0
+  local free least=${SJS_MIN_FREE_GB:-3} kind=-s
+  mkdir -p "$HOME/sjs"
+
+  # The locks go in one order, so that two runs never wait for each other.
+  exec 7> "$HOME/sjs/.copy-$1"
+  wait_for 7 -x "another run in the copy $1"
+  if [ -n "${SENTINEL_LIVE_KEY:-}" ]; then
+    exec 8> "$HOME/sjs/.wallet"
+    wait_for 8 -x 'another run with the test wallet'
+  fi
+  [ "${2:-}" != network ] || kind=-x
   exec 9> "$HOME/sjs/.running"
-  if ! flock -n 9; then
-    echo 'another test run is going; waiting for its end' >&2
-    flock 9
-  fi
-  [ "$1" = one ] && return 0
-  if pgrep -f 'pairs.test|solana-test-validator' > /dev/null; then
-    echo 'refused: the other tests on this computer (a validator) are running' >&2
-    return 1
-  fi
-  local free least=${SJS_MIN_FREE_GB:-5}
+  wait_for 9 "$kind" 'the runs before'
+
   free=$(powershell.exe -NoProfile -Command \
     '[int][Math]::Floor((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)' < /dev/null | tr -dc 0-9)
   if [ -z "$free" ] || [ "$free" -lt "$least" ]; then
-    echo "refused: ${free:-unknown} GB of memory are free, $least are needed for more than one test file" >&2
+    echo "refused: ${free:-unknown} GB of memory are free, $least are needed" >&2
     return 1
   fi
+  export SJS_GUARDED=1
+}
+
+wait_for() { # $1: file descriptor; $2: -s or -x; $3: what is waited for
+  flock -n "$2" "$1" && return 0
+  echo "waiting for the end of $3" >&2
+  flock "$2" "$1"
 }

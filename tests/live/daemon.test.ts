@@ -1,5 +1,6 @@
 // Devnet and the public Go daemon in all its roles on this computer. This SDK opens the node, the provider and the plan,
 // controls the daemons, asks for a ticket, opens sessions and signs vouchers; the Go side checks and redeems them.
+import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 
@@ -8,7 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { newNodeTransport } from '../../src/api/node-transport.js';
 import { decodeTicket, encodeSignedTicketRequest, signTicketRequest, TICKET_VERSION } from '../../src/auth/ticket.js';
-import { Code } from '../../src/daemon/daemon.js';
+import { Code, type Session } from '../../src/daemon/daemon.js';
 import * as dvpn from '../../src/generated/dvpn/index.js';
 import { session, voucher } from '../../src/index.js';
 import * as nodeapi from '../../src/nodeapi/index.js';
@@ -16,13 +17,17 @@ import * as providerapi from '../../src/providerapi/index.js';
 import { DAEMON_FILE, LabDaemon } from '../support/daemon-lab.js';
 import { AT, KEY_FILE, Live, nowSeconds, PROGRAM } from '../support/live.js';
 
-const HOST = '127.0.0.1';
+/** The namespace of the client, from tools/test-daemon.sh: its tunnel must not take the routes of the node. */
+const CLIENT_NAMESPACE = process.env['SENTINEL_LAB_CLIENT'];
+/** Where the client finds the node. */
+const HOST = process.env['SENTINEL_LAB_HOST'] ?? '127.0.0.1';
 const NODE_PORT = 28_443;
 const PLAN_PRICE = 1_000_000n;
 const PRICES = { channelPricePerGb: 1_000_000n, channelPricePerHour: 3_600n, leasePricePerHour: 3_600n };
 const PRIVATE = { allowPrivateAddress: true } as const;
 const PROVIDER_PORT = 28_444;
 const REST_MS = 20_000;
+const TUNNEL_MS = 120_000;
 const UNKNOWN = '00000000-0000-4000-8000-000000000000';
 
 const transport = newNodeTransport(PRIVATE);
@@ -36,6 +41,13 @@ let nodeDaemon: LabDaemon;
 let plan: Address;
 let providerAddress: Address;
 let providerDaemon: LabDaemon;
+
+/** Runs a program where the client daemon runs, and gives what it writes. */
+const inClient = (...command: string[]): string =>
+  execFileSync('ip', ['netns', 'exec', CLIENT_NAMESPACE ?? '', ...command], { encoding: 'utf8', timeout: 60_000 });
+
+/** The interface that a packet of the client to the internet leaves by. */
+const wayOut = (): string | undefined => /\bdev (\S+)/.exec(inClient('ip', 'route', 'get', '1.1.1.1'))?.[1];
 
 const text = (value: string): Uint8Array => new TextEncoder().encode(value);
 
@@ -119,7 +131,7 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
       more: ['--api-hosts', HOST, '--api-port', String(PROVIDER_PORT), '--peer-allow-private'],
     });
     running.push(providerDaemon);
-    client = new LabDaemon('c91', { ...shared, more: ['--peer-allow-private'] });
+    client = new LabDaemon('c91', { ...shared, more: ['--peer-allow-private'], namespace: CLIENT_NAMESPACE });
     running.push(client);
     await openMarket();
     for (const daemon of running) {
@@ -264,4 +276,60 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     await expect(api.stopSession({ id: UNKNOWN })).rejects.toMatchObject({ code: Code.NotFound });
     await expect(api.startSession({ node: 'no address' })).rejects.toMatchObject({ code: Code.FailedPrecondition });
   });
+
+  it.skipIf(CLIENT_NAMESPACE === undefined)(
+    'T7/StartSession, T7/WatchSession, T7/GetSession, T7/StopSession: traffic through a real tunnel',
+    async () => {
+      const { client: api } = client.api;
+      const { node } = nodeDaemon.api;
+      const direct = wayOut();
+      // Two blocks of 100 MB at the price of the node are 200_000 units.
+      const newChannel = { escrow: 2n * PRICES.channelPricePerGb, mode: dvpn.POSITION_MODE_VOUCHER };
+      const request = { credential: { kind: { case: 'newChannel', value: newChannel } }, node: nodeAddress } as const;
+      const { session: started } = await api.startSession(request, { timeoutMs: TUNNEL_MS });
+      expect(started).toMatchObject({ error: '', node: nodeAddress, service: 'wireguard', status: 'active' });
+      const { channel = '', id = '' } = started ?? {};
+      process.stdout.write(`the client opened channel ${channel}\n`);
+
+      const seen: Session[] = [];
+      const watch = async (): Promise<void> => {
+        for await (const { session: update } of api.watchSession({ id }, { timeoutMs: 2 * TUNNEL_MS })) {
+          if (update) seen.push(update);
+        }
+      };
+      // Kept, not thrown, so that a failure below is the one that is shown.
+      const watched = watch().catch((error: unknown) => error);
+
+      // One client has one tunnel.
+      await expect(api.startSession(request)).rejects.toMatchObject({ code: Code.FailedPrecondition });
+
+      const tunnel = wayOut();
+      expect(tunnel).not.toBe(direct);
+      expect(inClient('curl', '--silent', '--show-error', '--max-time', '30', 'http://1.1.1.1/')).not.toBe('');
+      const { session: used } = await eventually(
+        () => api.getSession({ id }),
+        ({ session: now }) => (now?.usage?.rxBytes ?? 0n) > 0n && (now?.usage?.txBytes ?? 0n) > 0n,
+      );
+      expect(used).toMatchObject({ channel, id, status: 'active' });
+      expect(used?.usage?.rxBytes).toBeGreaterThan(0n);
+      expect(used?.usage?.txBytes).toBeGreaterThan(0n);
+      expect((await node.getNodeSession({ id })).session).toMatchObject({ id, status: 'active', subject: channel });
+      expect((await api.listChannels({})).channels).toContainEqual(expect.objectContaining({ address: channel }));
+
+      const stopped = await api.stopSession({ id });
+      expect(stopped).toMatchObject({ dnsRevertFailed: false, killSwitchReleased: true });
+      expect(stopped.session).toMatchObject({ error: 'stopped by user', id, status: 'ended' });
+
+      // The watch ends by itself, after it has told how the session ended.
+      expect(await watched).toBeUndefined();
+      expect(seen[0]).toMatchObject({ id, status: 'active' });
+      expect(seen.at(-1)).toMatchObject({ error: 'stopped by user', id, status: 'ended' });
+      expect(seen.some(({ usage }) => (usage?.rxBytes ?? 0n) > 0n)).toBe(true);
+
+      expect(wayOut()).toBe(direct);
+      expect((await api.getSession({ id })).session).toMatchObject({ id, status: 'ended' });
+      await expect(api.stopSession({ id })).rejects.toMatchObject({ code: Code.NotFound });
+      expect((await node.getNodeSession({ id })).session?.status).not.toBe('active');
+    },
+  );
 });

@@ -6,12 +6,8 @@ set -euo pipefail
 name=${1:?name of your copy, for example lead}
 shift
 source_dir=$(cd "$(dirname "$0")/.." && pwd)
-files=0; others=0
-for argument in "$@"; do
-  case $argument in *.test.ts) files=$((files + 1)) ;; -*) ;; *) others=$((others + 1)) ;; esac
-done
 . "$source_dir/tools/may-run.sh"
-if [ "$files" = 1 ] && [ "$others" = 0 ]; then may_run one; else may_run many; fi
+may_run "$name"
 copy="$HOME/sjs/$name"
 export PATH="${SJS_NODE:-$HOME/sjs-spike/node/bin}:$PATH"
 

@@ -4,7 +4,7 @@
 export PATH="${SJS_NODE:-$HOME/sjs-spike/node/bin}:$PATH"
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/may-run.sh"
-if [ "$(grep -c . "$3")" -gt 5 ]; then may_run many || exit 3; else may_run one; fi
+may_run "$1" || exit 3
 cd "$HOME/sjs/$1" || exit 2
 missed=0
 keep=$(mktemp)

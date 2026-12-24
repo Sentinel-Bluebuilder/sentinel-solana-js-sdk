@@ -1,0 +1,128 @@
+# T8: the built package in every runtime and browser, and bundled by Vite, Next and webpack without polyfills.
+# Runs only in the public test repository, by hand. The tools are installed here only, at exact versions: they are no
+# dependencies of the package.
+name: environments
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: environments
+  cancel-in-progress: true
+
+env:
+  # No package that is younger than this is installed, so that every run gets the same ones.
+  NEWEST: 2026-12-20
+  NEXT_TELEMETRY_DISABLED: 1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Pack it with the pages that use it
+        run: |
+          set -euo pipefail
+          cp -R tests/environments app
+          npm pack --ignore-scripts --pack-destination app
+          mv app/sentinel-solana-js-sdk-*.tgz app/package.tgz
+          echo '{ "private": true, "type": "module" }' > app/package.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: app/
+          if-no-files-found: error
+          retention-days: 1
+
+  node:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: app
+      - run: npm install --ignore-scripts --no-audit --no-fund --before="$NEWEST" ./package.tgz
+      - run: node command-line.mjs "Node ${{ matrix.node }}."
+
+  # The other two versions of Node run the whole suite in test.yml.
+  suite-node-26:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+
+  bun:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BUN: 1.5.0
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: app
+      - run: npm install --ignore-scripts --no-audit --no-fund --before="$NEWEST" ./package.tgz "@oven/bun-linux-x64@$BUN"
+      - run: node_modules/@oven/bun-linux-x64/bin/bun command-line.mjs "Bun $BUN"
+
+  browsers:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, os: ubuntu-24.04 }
+          - { browser: firefox, os: ubuntu-24.04 }
+          # The nearest to Safari: the build for Linux has another library for keys and signatures.
+          - { browser: webkit, os: macos-15 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: app
+      - name: Install the bundlers and the browser
+        run: |
+          set -euo pipefail
+          npm install --ignore-scripts --no-audit --no-fund --before="$NEWEST" ./package.tgz playwright@1.66.1 \
+            vite@8.4.4 webpack@5.114.1 webpack-cli@7.3.3 next@16.5.3 react@19.3.1 react-dom@19.3.1
+          npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - run: npx --no-install vite build
+      - run: npx --no-install webpack && cp webpack.html dist-webpack/index.html
+      - run: npx --no-install next build
+      - run: node browser.mjs ${{ matrix.browser }} dist-vite dist-webpack dist-next
