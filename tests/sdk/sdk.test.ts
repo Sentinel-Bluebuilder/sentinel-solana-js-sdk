@@ -1,7 +1,9 @@
 import {
   address,
   createNoopSigner,
+  getAddressDecoder,
   getAddressEncoder,
+  getBase16Encoder,
   type AccountMeta,
   type Address,
   type Instruction,
@@ -21,7 +23,7 @@ const NODE = addressOf(7);
 const PLAN = addressOf(8);
 const PROGRAM = addressOf(77);
 const PROVIDER = addressOf(6);
-const VOUCHER_KEY = addressOf(9);
+const VOUCHER_KEY = getAddressDecoder().decode(new Uint8Array(32).fill(0x66).fill(0x58, 0, 1));
 // eslint-disable-next-line sentinel/no-address -- the same on every network
 const CLOCK = address('SysvarC1ock11111111111111111111111111111111');
 // eslint-disable-next-line sentinel/no-address -- the same on every network
@@ -88,7 +90,7 @@ function setNode(change: Partial<dvpn.NodeArgs> = {}): void {
   fake.set(NODE, PROGRAM, dvpn.getNodeEncoder().encode(value));
 }
 
-function setProvider(status = dvpn.LISTING_STATUS_LISTED): void {
+function setProvider(change: Partial<dvpn.ProviderArgs> = {}): void {
   const value = {
     balance: 0n,
     bond: 0n,
@@ -102,9 +104,10 @@ function setProvider(status = dvpn.LISTING_STATUS_LISTED): void {
     rentRecipient: ANY,
     reserved: zeros(64),
     revenue: 0n,
-    status,
+    status: dvpn.LISTING_STATUS_LISTED,
     uri: zeros(128),
     uriLen: 0,
+    ...change,
   };
   fake.set(PROVIDER, PROGRAM, dvpn.getProviderEncoder().encode(value));
 }
@@ -288,6 +291,31 @@ describe('T4/check-before-channel', () => {
     await expect(sdk.user.checkChannel(channel())).rejects.toThrow(MintMismatchError);
   });
 
+  it('wants a token account even when the credit is enough', async () => {
+    await setUser(1000n);
+    fake.accounts.delete(await sdk.read.associatedTokenAddress(OWNER.address));
+    expect(await reasonOf(sdk.user.checkChannel(channel()))).toBe('balanceTooLow');
+  });
+
+  it('refuses a voucher key that everybody can sign for', async () => {
+    const keyOf = (first: number, middle: number, last: number): Address =>
+      getAddressDecoder().decode(zeros(32).fill(middle).fill(first, 0, 1).fill(last, 31));
+    const weak = [keyOf(0, 0, 0), keyOf(0, 0, 0x80), keyOf(1, 0, 0), keyOf(1, 0, 0x80)];
+    for (const first of [0xec, 0xed, 0xee]) weak.push(keyOf(first, 0xff, 0x7f), keyOf(first, 0xff, 0xff));
+    for (const text of [
+      '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05',
+      'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a',
+    ]) {
+      weak.push(getAddressDecoder().decode(getBase16Encoder().encode(text)));
+    }
+    const offCurve = (await dvpn.findConfigPda(AT))[0];
+    for (const voucherSigner of [...weak, offCurve]) {
+      const query = channel({ terms: { kind: 'voucher', voucherSigner } });
+      expect(await reasonOf(sdk.user.checkChannel(query))).toBe('voucherKeyWeak');
+    }
+    expect(fake.requests).toEqual([]);
+  });
+
   it('counts what the program holds for the owner', async () => {
     await setUser(600n);
     await setWallet({ amount: 400n });
@@ -387,6 +415,7 @@ describe('T4/check-before-subscription', () => {
 
   it('names no token account for a free plan: the owner may have none', async () => {
     setPlan({ price: 0n });
+    setProvider({ owner: OTHER.address });
     fake.accounts.delete(await sdk.read.associatedTokenAddress(OWNER.address));
     const checked = await sdk.user.checkSubscription({ ...query, maxPrice: 0n, owner: ANY, signer: OTHER });
     const parsed = dvpn.parseOpenSubscriptionInstruction(
@@ -414,7 +443,7 @@ describe('T4/check-before-subscription', () => {
     [
       'providerNotListed',
       () => {
-        setProvider(dvpn.LISTING_STATUS_DELISTED);
+        setProvider({ status: dvpn.LISTING_STATUS_DELISTED });
       },
     ],
     ['balanceTooLow', () => setWallet({ amount: 499n })],
@@ -434,6 +463,18 @@ describe('T4/check-before-subscription', () => {
   ])('stops: %s', async (reason, change) => {
     await change();
     expect(await reasonOf(sdk.user.checkSubscription(query))).toBe(reason);
+  });
+
+  it('lets only the provider give a free plan away', async () => {
+    setPlan({ price: 0n });
+    expect(await reasonOf(sdk.user.checkSubscription(query))).toBe('grantMissing');
+    setProvider({ owner: OWNER.address });
+    await expect(sdk.user.checkSubscription(query)).resolves.toBeDefined();
+    const free = { ...query, signer: OTHER };
+    await setGrant(dvpn.PERM_OPEN_SUBSCRIPTION, 0n, PLAN);
+    expect(await reasonOf(sdk.user.checkSubscription(free))).toBe('grantMissing');
+    await setGrant(dvpn.PERM_OPEN_FREE_SUBSCRIPTION, 0n, PLAN);
+    await expect(sdk.user.checkSubscription(free)).resolves.toBeDefined();
   });
 
   it('does not count the balance for channels: the program pays a plan from the wallet only', async () => {

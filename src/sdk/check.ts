@@ -1,4 +1,12 @@
-import { getAddressDecoder, getI64Decoder, getU32Decoder, getU64Decoder } from '@solana/kit';
+import {
+  getAddressDecoder,
+  getAddressEncoder,
+  getBase16Decoder,
+  getI64Decoder,
+  getU32Decoder,
+  getU64Decoder,
+  isOffCurveAddress,
+} from '@solana/kit';
 import type { Address, ReadonlyUint8Array, TransactionSigner } from '@solana/kit';
 
 import type { AccountInfo, FetchOptions, Keyed } from '../core/fetch.js';
@@ -16,6 +24,19 @@ const CLOCK = 'SysvarC1ock11111111111111111111111111111111' as Address;
 const CLOCK_TIME_OFFSET = 32;
 // eslint-disable-next-line sentinel/no-address -- the same on every network
 const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' as Address;
+
+// The points of small order, without the bit for the sign: everybody can sign for them.
+const LAST_BYTE = 31;
+const WITHOUT_SIGN = 0x7f;
+const WEAK_KEYS: ReadonlySet<string> = new Set([
+  '0000000000000000000000000000000000000000000000000000000000000000',
+  '0100000000000000000000000000000000000000000000000000000000000000',
+  '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05',
+  'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a',
+  'ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f',
+  'edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f',
+  'eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f',
+]);
 
 // How a token account is laid out.
 const TOKEN_AMOUNT_OFFSET = 64;
@@ -59,7 +80,8 @@ export type CheckReason =
   | 'planNotListed'
   | 'priceTooHigh'
   | 'providerNotListed'
-  | 'subscriptionExists';
+  | 'subscriptionExists'
+  | 'voucherKeyWeak';
 
 /** How a channel is paid: by vouchers of a key, or by time at the price of the node. */
 export type ChannelTerms =
@@ -78,6 +100,7 @@ export interface ChannelQuery extends FetchOptions, Payer {
 export interface SubscriptionQuery extends FetchOptions, Payer {
   /** The most to pay, in base units. */
   readonly maxPrice: bigint;
+  /** A plan without a price can be given away only by its provider, or with a grant of the provider. */
   readonly plan: Address;
 }
 
@@ -145,6 +168,7 @@ export async function checkChannel(client: Client, query: ChannelQuery): Promise
   const { escrow, node: nodeAddress, signer, terms } = query;
   const { owner = signer.address, rentPayer = signer } = query;
   if (escrow <= 0n) throw new CheckError('escrowZero', 'the escrow must be more than zero');
+  if (terms.kind === 'voucher') checkVoucherKey(terms.voucherSigner);
 
   const { programId } = client.network;
   const [configAddress] = await dvpn.findConfigPda({ programAddress: programId });
@@ -205,19 +229,25 @@ export async function checkSubscription(client: Client, query: SubscriptionQuery
   );
   const now = checkClock(clock);
   checkConfig(client, configInfo, dvpn.PAUSE_SUBSCRIPTION_OPENS);
-  if (client.providers.decode(providerInfo).value.status !== dvpn.LISTING_STATUS_LISTED) {
+  const { owner: providerOwner, status } = client.providers.decode(providerInfo).value;
+  if (status !== dvpn.LISTING_STATUS_LISTED) {
     throw new CheckError('providerNotListed', 'the provider is not listed');
   }
   if (existing.data !== undefined) {
     throw new CheckError('subscriptionExists', 'there is a subscription to this plan already; close it first');
   }
-  // Anyone may open a free subscription for anyone.
-  if (price === 0n) return new Checked({ grant: undefined, owner, plan, rentPayer, signer });
 
-  const permission = dvpn.PERM_OPEN_SUBSCRIPTION;
-  const subjects = [plan.address, provider, subscription];
-  const grant = await checkGrant(client, { ...query, now, owner, permission, subjects });
-  checkFunds({ amount: price, credit: 0n, grant }, configAddress, tokenAccount(client, token));
+  // The owner pays for a plan with a price; the provider gives away one without.
+  const isFree = price === 0n;
+  const grant = await checkGrant(client, {
+    ...fetchOptions(query),
+    now,
+    owner: isFree ? providerOwner : owner,
+    permission: isFree ? dvpn.PERM_OPEN_FREE_SUBSCRIPTION : dvpn.PERM_OPEN_SUBSCRIPTION,
+    signer,
+    subjects: isFree ? [provider, plan.address] : [plan.address, provider, subscription],
+  });
+  if (!isFree) checkFunds({ amount: price, credit: 0n, grant }, configAddress, tokenAccount(client, token));
   return new Checked({ grant: grant?.address, owner, plan, rentPayer, signer });
 }
 
@@ -240,10 +270,16 @@ function checkConfig(client: Client, info: AccountInfo, pause: number): dvpn.Con
 }
 
 /** The program takes from what it holds first, and the rest from the wallet: for a grantee through its delegation. */
-function checkFunds({ amount, credit, grant }: Funds, programDelegate: Address, wallet: TokenAccount): void {
+function checkFunds(
+  { amount, credit, grant }: Funds,
+  programDelegate: Address,
+  wallet: TokenAccount | undefined,
+): void {
   if (grant !== undefined && grant.value.allowance < amount) {
     throw new CheckError('allowanceTooLow', `the grant allows ${String(grant.value.allowance)} of ${String(amount)}`);
   }
+  // The program wants to see the account even when the credit is enough.
+  if (wallet === undefined) throw new CheckError('balanceTooLow', 'the owner has no usable token account');
   const rest = amount > credit ? amount - credit : 0n;
   if (wallet.amount < rest) {
     throw new CheckError('balanceTooLow', `the wallet holds ${String(wallet.amount)} of ${String(rest)}`);
@@ -261,7 +297,7 @@ async function checkGrant(
   const signer = query.signer.address;
   if (signer === query.owner) return undefined;
   const grant = await client.findGrant({ ...query, signer });
-  if (grant === undefined) throw new CheckError('grantMissing', 'the owner has not given the signer this right');
+  if (grant === undefined) throw new CheckError('grantMissing', 'the signer has no right to do this');
   return grant;
 }
 
@@ -275,6 +311,15 @@ function checkTerms(terms: ChannelTerms, { channelPricePerHour }: dvpn.Node): dv
   if (terms.kind === 'voucher') return { __kind: 'Voucher', voucherSigner: terms.voucherSigner };
   if (channelPricePerHour > terms.maxRatePerHour) throw tooHigh(channelPricePerHour, terms.maxRatePerHour);
   return { __kind: 'Stream', expectedRatePerHour: channelPricePerHour };
+}
+
+/** The program refuses these keys too, but only after the fee is paid. */
+function checkVoucherKey(key: Address): void {
+  const bytes = Uint8Array.from(getAddressEncoder().encode(key));
+  bytes[LAST_BYTE] = (bytes[LAST_BYTE] ?? 0) & WITHOUT_SIGN;
+  if (isOffCurveAddress(key) || WEAK_KEYS.has(getBase16Decoder().decode(bytes))) {
+    throw new CheckError('voucherKeyWeak', 'the key for the vouchers is no usable public key');
+  }
 }
 
 function fetchOptions({ minContextSlot, signal }: FetchOptions): FetchOptions {
@@ -291,12 +336,11 @@ async function readAll<const TAddresses extends readonly Address[]>(
   return (await client.accountInfos(addresses, options)) as { readonly [TKey in keyof TAddresses]: AccountInfo };
 }
 
-/** What a wallet holds of the token; nothing when it has no usable account. */
-function tokenAccount(client: Client, { data, owner }: AccountInfo): TokenAccount {
-  const nothing = { amount: 0n, delegate: undefined, delegatedAmount: 0n };
-  if (data === undefined || owner !== TOKEN_2022_PROGRAM || data.length < TOKEN_ACCOUNT_BYTES) return nothing;
-  if (getAddressDecoder().decode(data) !== client.network.mint) return nothing;
-  if (data[TOKEN_STATE_OFFSET] !== TOKEN_STATE_INITIALIZED) return nothing;
+/** What a wallet holds of the token; `undefined` when it has no usable account. */
+function tokenAccount(client: Client, { data, owner }: AccountInfo): TokenAccount | undefined {
+  if (data === undefined || owner !== TOKEN_2022_PROGRAM || data.length < TOKEN_ACCOUNT_BYTES) return undefined;
+  if (getAddressDecoder().decode(data) !== client.network.mint) return undefined;
+  if (data[TOKEN_STATE_OFFSET] !== TOKEN_STATE_INITIALIZED) return undefined;
   const hasDelegate = getU32Decoder().decode(data, TOKEN_DELEGATE_TAG_OFFSET) === 1;
   return {
     amount: getU64Decoder().decode(data, TOKEN_AMOUNT_OFFSET),
