@@ -7,23 +7,25 @@ import { describe, expect, it } from 'vitest';
 
 import * as sdk from '../../src/index.js';
 
-const NODE_ONLY = ['./daemon', './keys'];
+/** Without comments and empty lines: a comment should cost nothing. Measured on 2026-12-24: 4,328. */
+const HAND_WRITTEN_LINES = 5_000;
+const IS_CODE = /^\s*(?!\/\/|\/?\*)\S/;
+const NODE_ONLY = ['./daemon', './keys', './node-transport'];
+const PACKAGE = 'sentinel-solana-js-sdk';
 
 const { dependencies, exports } = JSON.parse(readFileSync('package.json', 'utf8')) as {
   dependencies: Record<string, string>;
   exports: Record<string, string>;
 };
 
+const SETTINGS = { bundle: true, format: 'esm', minify: true, platform: 'browser', write: false } as const;
+
 const sourceOf = (target: string): string => target.replace('./dist/', './src/').replace(/\.js$/, '.ts');
 
 async function bundle(contents: string): Promise<{ readonly kilobytes: number; readonly text: string }> {
   const { outputFiles } = await build({
-    bundle: true,
-    format: 'esm',
-    minify: true,
-    platform: 'browser',
+    ...SETTINGS,
     stdin: { contents, loader: 'ts', resolveDir: '.' },
-    write: false,
   });
   const text = outputFiles[0]?.text ?? '';
   return { kilobytes: gzipSync(text).length / 1000, text };
@@ -32,6 +34,14 @@ async function bundle(contents: string): Promise<{ readonly kilobytes: number; r
 describe('T10/entry-points', () => {
   it.each(Object.entries(exports))('%s has a source file', (_name, target) => {
     expect(existsSync(sourceOf(target))).toBe(true);
+  });
+
+  it('the checks read the sources behind the same names', () => {
+    const { compilerOptions } = JSON.parse(readFileSync('tsconfig.json', 'utf8')) as {
+      compilerOptions: { paths: object };
+    };
+    const sources = Object.entries(exports).map(([name, target]) => [name.replace('.', PACKAGE), [sourceOf(target)]]);
+    expect(compilerOptions.paths).toEqual(Object.fromEntries(sources));
   });
 
   it('the main one offers exactly these names', () => {
@@ -63,6 +73,16 @@ describe('T10/bundle-size', () => {
     const { kilobytes } = await bundle(contents);
     expect(kilobytes).toBeGreaterThan(5);
     expect(kilobytes).toBeLessThanOrEqual(budget);
+  });
+});
+
+describe('T10/hand-written-lines', () => {
+  it(`the main entry point has at most ${String(HAND_WRITTEN_LINES)}`, async () => {
+    const { metafile } = await build({ ...SETTINGS, entryPoints: ['src/index.ts'], metafile: true });
+    const files = Object.keys(metafile.inputs).filter((path) => /^src\/(?!generated\/)/.test(path));
+    const lines = files.flatMap((path) => readFileSync(path, 'utf8').split('\n')).filter((line) => IS_CODE.test(line));
+    expect(lines.length).toBeGreaterThan(1_000);
+    expect(lines.length).toBeLessThanOrEqual(HAND_WRITTEN_LINES);
   });
 });
 

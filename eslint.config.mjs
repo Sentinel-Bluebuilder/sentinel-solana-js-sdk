@@ -61,6 +61,8 @@ export default tseslint.config(
   },
   // Table tests hand over one value per column.
   { files: ['tests/**/*.ts'], rules: { 'max-params': 'off' } },
+  // An example talks to its reader, and names the public devnet program.
+  { files: ['examples/**/*.ts'], rules: { 'no-console': 'off', 'sentinel/no-address': 'off' } },
   // The Go original has 789 lines; splitting it would lose the one-to-one mapping.
   { files: ['src/tx/tx.ts'], rules: { 'max-lines': ['error', 900] } },
   {

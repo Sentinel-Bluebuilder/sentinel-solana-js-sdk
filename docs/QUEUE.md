@@ -18,17 +18,17 @@ Every task of the plan. A row is never deleted. States: queued / in work / done 
 | Q12 | `docs/CODE-STANDARD.md`, lint config, review checklist | 0 | lead | done (`tools/lint-selftest.mjs`, 10 of 10 controls) |
 | Q13 | Gate G0 report; both ratings redone | 0 | lead | done, gate passed 2026-12-24 |
 | Q14 | Toolchain spike: Codama on the IDL, v1 and v0 transaction on devnet, LiteSVM, size budget | 1 | lead | done (`tools/generate.mjs`; paid v0 and v1 landed) |
-| Q15 | Public test repo, mirror tool with self-test, push job | 1 | worker A | in work |
+| Q15 | Public test repo, mirror tool with self-test, push job | 1 | worker A | done: run 51565683928 green, 7 of 7 jobs; left: allow list for the new folders (worker A) |
 | Q16 | Vectors job from the public upstream Go code | 1 | worker B | done (2,345 values, 15 files; paid-seconds open: Go original not public) |
 | Q17 | `generated/*`, `lane`, `door`, `version`, errors | 2 | worker A (lane, door), lead (rest) | done (6463069; red proofs recorded) |
 | Q18 | `tx`, `paymaster` | 2 | lead | done (add583a and later; 25 + 20 red proofs); live on devnet 2026-12-24, versions 0 and 1 (tests/live/grant.test.ts) |
 | Q19 | `voucher`, `auth`, `key`, `session` | 3 | worker B | done; left: SignMetadata fixtures with Q22 |
-| Q20 | `program`, audience namespaces, events, watch, distributor | 3 | worker B (program, T3), lead (`sdk/`, entry points) | code done, 36 red proofs for `sdk/`; left: T3 for all 47, distributor in T3 |
-| Q21 | Consumer check: provider and plan flows as an example | 3 | - | queued |
-| Q22 | `api`, `nodeapi`, `providerapi` with event streams | 4 | worker A | in work |
-| Q23 | `./daemon` client, pinned TLS dialer | 4 | - | queued |
-| Q24 | Hardening: mutation, property, fuzz, matrix, soak, security | 5 | - | queued |
-| Q25 | Docs, example, API reference, STATUS, migration reports | 6 | - | queued |
+| Q20 | `program`, audience namespaces, events, watch, distributor | 3 | worker B (program, T3), lead (`sdk/`, entry points) | code done, 36 red proofs for `sdk/`; T3 done for the dVPN program (47 instructions, 49 events, 50 of 51 errors); left: distributor in T3 (worker B) |
+| Q21 | Consumer check: provider and plan flows as an example | 3 | lead | in work: `examples/open-session.ts` ran on devnet; left: provider and plan flows |
+| Q22 | `api`, `nodeapi`, `providerapi` with event streams | 4 | worker A | code done, live session with a real node 2026-12-24; left: last test rows, a real provider |
+| Q23 | `./daemon` client, pinned TLS dialer | 4 | lead | code done, red proofs 6 + 12; left: T7 against a real daemon |
+| Q24 | Hardening: mutation, property, fuzz, matrix, soak, security | 5 | both workers | in work: property tests (B), fuzz (A) |
+| Q25 | Docs, example, API reference, STATUS, migration reports | 6 | lead | in work: README and example written; left: API reference, STATUS, docs lint |
 | Q26 | Release candidate; two green days; owner's go | 7 | - | queued |
 | Q27 | Licence: upstream text, attribution in README and docs, `package.json` `license` = `SEE LICENSE IN LICENSE` | 0 | lead | in work |
 | B01 | Mainnet profile | later | - | set aside: no mainnet deployment |

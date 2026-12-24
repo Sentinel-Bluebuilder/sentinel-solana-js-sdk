@@ -3,7 +3,53 @@
 A typed JavaScript SDK for the Sentinel program on Solana, modelled on the official Go SDK. Written in TypeScript, built
 on [`@solana/kit`](https://github.com/anza-xyz/kit). It has no code that opens a tunnel.
 
-**Not released yet.** There is no package on npm, and everything can still change.
+**Not released yet.** There is no package on npm, and everything can still change. It is tested on devnet only.
+
+## What it does
+
+| Import                                      | For                                                                      | Runs in       |
+| ------------------------------------------- | ------------------------------------------------------------------------ | ------------- |
+| `sentinel-solana-js-sdk`                    | reading the program, making instructions, sending them, vouchers, prices | browser, Node |
+| `…/dvpn`, `…/dvpn/filters`, `…/distributor` | the generated clients of both programs                                   | browser, Node |
+| `…/nodeapi`, `…/providerapi`                | talking to nodes and providers                                           | browser, Node |
+| `…/node-transport`                          | the connection to them from Node, which checks their certificates        | Node          |
+| `…/paymaster`                               | letting a Kora server pay the fees                                       | browser, Node |
+| `…/daemon`                                  | controlling a daemon on the same computer                                | Node          |
+| `…/keys`                                    | key files of `solana-keygen`                                             | Node          |
+| `…/testing`                                 | signed messages and events for tests                                     | browser, Node |
+
+`./daemon` also needs `@bufbuild/protobuf`, `@connectrpc/connect` and `@connectrpc/connect-node`. Everything else needs
+only Kit. A browser cannot check the certificate of a node, so a web page needs a server of its own in between.
+
+## How it is used
+
+`newSentinel` gives four parts: `read` for the state of the program, and `user`, `operator` and `admin` for the
+instructions of each. A `Sender` sends them.
+
+```ts
+import { connect, defaultRpcConfig, newSentinel, Sender } from 'sentinel-solana-js-sdk';
+
+const client = connect(defaultRpcConfig('devnet'));
+const { read, user } = newSentinel({ network, rpc: client.rpc });
+const sender = new Sender({ client, network });
+
+const checked = await user.checkChannel({ escrow, node, signer, terms }); // all free checks, before anything is paid
+const receipt = await sender.send(signer, [await user.openChannel(checked)]);
+```
+
+[`examples/open-session.ts`](examples/open-session.ts) is the whole way from finding a node to a session.
+
+## When a payment fails
+
+Every error of a `Sender` says what happened to the money:
+
+| Error                | Was it paid?             | What to do                                                                              |
+| -------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
+| `UnsentError`        | no, nothing was sent     | send again                                                                              |
+| `FailedOnChainError` | no, only the network fee | read `ProgramError` in its causes                                                       |
+| `IndeterminateError` | **not known**            | ask `sender.settle(...)` with what `beforeSend` recorded; do not send again before that |
+
+Amounts are always `bigint`, in the smallest unit of the token.
 
 ## Checks
 

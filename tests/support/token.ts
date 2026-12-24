@@ -21,12 +21,14 @@ export const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' as Addre
 // eslint-disable-next-line sentinel/no-address -- the same on every network
 export const CLASSIC_TOKEN = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' as Address;
 export const DECIMALS = 6;
+export const LOOSE_ACCOUNT_BYTES = 165;
 const MINT_BYTES = 82;
 // With one extension that has no content.
 const NON_TRANSFERABLE_MINT_BYTES = 170;
 
 export interface MintKind {
   readonly canFreeze?: boolean;
+  readonly decimals?: number;
   /** An extension that the program does not allow. */
   readonly isNonTransferable?: boolean;
   /** The program that owns the mint. */
@@ -73,7 +75,7 @@ export function createMint(
   mint: TransactionSigner,
   authority: TransactionSigner,
   rentOf: (space: bigint) => bigint,
-  { canFreeze = false, isNonTransferable = false, program = TOKEN_2022 }: MintKind = {},
+  { canFreeze = false, decimals = DECIMALS, isNonTransferable = false, program = TOKEN_2022 }: MintKind = {},
 ): Instruction[] {
   const space = isNonTransferable ? NON_TRANSFERABLE_MINT_BYTES : MINT_BYTES;
   const account = getStructEncoder([
@@ -83,7 +85,7 @@ export function createMint(
     ['owner', getAddressEncoder()],
   ]).encode({ kind: 0, lamports: rentOf(BigInt(space)), owner: program, space });
   const key = getAddressEncoder().encode(authority.address);
-  const rules = Uint8Array.of(20, DECIMALS, ...key, ...(canFreeze ? [1, ...key] : [0]));
+  const rules = Uint8Array.of(20, decimals, ...key, ...(canFreeze ? [1, ...key] : [0]));
   const accounts = [{ address: mint.address, role: AccountRole.WRITABLE }];
   return [
     {
@@ -93,6 +95,35 @@ export function createMint(
     } as Instruction,
     ...(isNonTransferable ? [{ accounts, data: Uint8Array.of(32), programAddress: program }] : []),
     { accounts, data: rules, programAddress: program },
+  ];
+}
+
+/** Makes a token account at an address of its own. Unlike the usual ones, it can get another owner. */
+export function createLooseTokenAccount(
+  account: TransactionSigner,
+  owner: TransactionSigner,
+  { mint, rent }: { mint: Address; rent: bigint },
+): Instruction[] {
+  const create = getStructEncoder([
+    ['kind', getU32Encoder()],
+    ['lamports', getU64Encoder()],
+    ['space', getU64Encoder()],
+    ['owner', getAddressEncoder()],
+  ]).encode({ kind: 0, lamports: rent, owner: TOKEN_2022, space: LOOSE_ACCOUNT_BYTES });
+  return [
+    {
+      accounts: [signer(owner, true), signer(account, true)],
+      data: create,
+      programAddress: SYSTEM_PROGRAM,
+    } as Instruction,
+    {
+      accounts: [
+        { address: account.address, role: AccountRole.WRITABLE },
+        { address: mint, role: AccountRole.READONLY },
+      ],
+      data: Uint8Array.of(18, ...getAddressEncoder().encode(owner.address)),
+      programAddress: TOKEN_2022,
+    },
   ];
 }
 
@@ -158,6 +189,19 @@ export function sealMint(mint: Address, authority: TransactionSigner): Instructi
   return {
     accounts: [{ address: mint, role: AccountRole.WRITABLE }, signer(authority, false)],
     data: Uint8Array.of(6, 0, 0),
+    programAddress: TOKEN_2022,
+  } as Instruction;
+}
+
+/** Changes who may close a token account (3), or who owns it (2). */
+export function setAccountAuthority(
+  account: Address,
+  owner: TransactionSigner,
+  { authority, kind }: { authority: Address; kind: 2 | 3 },
+): Instruction {
+  return {
+    accounts: [{ address: account, role: AccountRole.WRITABLE }, signer(owner, false)],
+    data: Uint8Array.of(6, kind, 1, ...getAddressEncoder().encode(authority)),
     programAddress: TOKEN_2022,
   } as Instruction;
 }
