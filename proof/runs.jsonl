@@ -50,3 +50,5 @@
 {"date":"2026-12-25","case":"T8/test","run":"public run 51646883473","result":"failed on macOS: the time limit of one speed test (2.4 s for 2 s); green on Linux and Windows"}
 {"date":"2026-12-25","case":"T5/kora, T5/kora/sign","run":"public run 51648170416","result":"6 of 6 with a real Kora"}
 {"date":"2026-12-25","case":"T15/limit-drift, T15/idl-drift","run":"public run 51648845755","result":"29 of 29: 13 of 14 limits the same, mainnet names none for sendTransaction; program, interfaces and Go files as recorded"}
+{"date":"2026-12-25","case":"T9/mutation","run":"public run 51635828845","result":"5646 of 6144 changes noticed, 91.9 % (code 120a043); 4 of 59 files below 85 %: core/pda, key/key, daemon/daemon, api/node-transport; counts as failed"}
+{"date":"2026-12-25","case":"T8/environments","run":"public run 51649610542","result":"green on Linux and macOS; WebKit 27.2 on the Mac: 21 of 21 with the files built by Vite, webpack and Next.js"}
