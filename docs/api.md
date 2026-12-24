@@ -110,7 +110,7 @@ interface ChannelQuery extends FetchOptions, Payer {
 
 ### ChannelTerms
 
-How a channel is paid: by vouchers of a key, or by time at the price of the node.
+How a channel is paid: by vouchers of a key, or by time at the price of the node. A stream costs until its channel is closed or empty, used or not, so close it right after use.
 
 ```typescript
 type ChannelTerms =
@@ -127,9 +127,19 @@ class CheckError extends Error {
   override readonly name: "CheckError";
   readonly channels: readonly Keyed<dvpn.Channel>[];
   readonly reason: CheckReason;
-  constructor(reason: CheckReason, message: string, { channels = [], ...options }: ErrorOptions & {
-    readonly channels?: readonly Keyed<dvpn.Channel>[];
-} = {});
+  readonly subscription: Keyed<dvpn.Subscription> | undefined;
+  constructor(reason: CheckReason, message: string, { channels = [], subscription, ...options }: CheckErrorOptions = {});
+}
+```
+
+### CheckErrorOptions
+
+What a `CheckError` carries.
+
+```typescript
+interface CheckErrorOptions extends ErrorOptions {
+  readonly channels?: readonly Keyed<dvpn.Channel>[];
+  readonly subscription?: Keyed<dvpn.Subscription>;
 }
 ```
 
@@ -153,6 +163,7 @@ type CheckReason =
   | 'priceTooHigh'
   | 'providerNotListed'
   | 'subscriptionExists'
+  | 'subscriptionRunning'
   | 'voucherKeyWeak';
 ```
 
@@ -186,7 +197,7 @@ class Client implements GrantSource {
   readonly subscriptions: AccountReader<dvpn.Subscription>;
   readonly users: AccountReader<dvpn.User>;
   constructor(options: ClientOptions);
-  accountInfos(addresses: readonly Address[], options?: FetchOptions): Promise<readonly AccountInfo[]>;
+  accountInfos(addresses: readonly Address[], options: FetchOptions = {}): Promise<readonly AccountInfo[]>;
   associatedTokenAddress(owner: Address): Promise<Address>;
   checkMint(options?: FetchOptions): Promise<void>;
   config(options?: FetchOptions): Promise<dvpn.Config>;
@@ -211,6 +222,17 @@ interface ClientOptions {
   readonly network: Network;
   /** The `rpc` of `newClient` or `connect`, or any client of Kit. */
   readonly rpc: AccountSource['rpc'] & Rpc<GetMinimumBalanceForRentExemptionApi>;
+}
+```
+
+### CloseSubscriptionOptions
+
+How a subscription is closed.
+
+```typescript
+interface CloseSubscriptionOptions extends FetchOptions {
+  /** Close it although its time is not over. The rest of what was paid is lost. Nothing is read then. */
+  readonly evenIfRunning?: boolean;
 }
 ```
 
@@ -1002,9 +1024,19 @@ interface User {
   readonly checkChannel: (query: ChannelQuery) => Promise<Checked<ChannelPlan>>;
   /** Call it first: opening takes only what this gives. It throws a `CheckError` when a payment makes no sense now. */
   readonly checkSubscription: (query: SubscriptionQuery) => Promise<Checked<SubscriptionPlan>>;
+  /**
+   * Closes a stream channel at any time; the node gets what is due until then. A voucher channel has to be started with
+   * `startCloseChannel` and closes after the waiting time of the program. What is left goes to the balance of the owner.
+   */
   readonly closeChannel: Build<typeof dvpn.getCloseChannelInstructionAsync>;
   readonly closeGrant: Build<typeof dvpn.getCloseGrantInstruction>;
-  readonly closeSubscription: Build<typeof dvpn.getCloseSubscriptionInstruction>;
+  /**
+   * It throws a `CheckError` while the subscription is running, because closing gives nothing of the price back:
+   * `evenIfRunning` closes it all the same. The time of the chain decides, not the clock of this computer.
+   */
+  readonly closeSubscription: (
+    input: CloseSubscriptionOptions & Parameters<Build<typeof dvpn.getCloseSubscriptionInstruction>>[0],
+  ) => Promise<Instruction>;
   readonly fundChannels: BuildBatch<typeof dvpn.getFundChannelsInstructionAsync>;
   readonly openChannel: (checked: Checked<ChannelPlan>) => Promise<Instruction>;
   readonly openGrant: Build<typeof dvpn.getOpenGrantInstructionAsync>;
@@ -1883,7 +1915,7 @@ function streamAccrued({ escrow, ratePerHour, startedAt, streamBase }: Stream, n
 Gives the events of a program as they happen, until the signal fires. A lost connection is an error: what happened until the next call is missed, and has to be read from the chain.
 
 ```typescript
-function* streamEvents<TValue>(rpcSubscriptions: RpcSubscriptions<LogsNotificationsApi>, { parse, programId }: StreamTarget<TValue>, { commitment = 'confirmed', signal }: StreamOptions = {}): AsyncGenerator<Event<TValue>, void>;
+function* streamEvents<TValue>(rpcSubscriptions: RpcSubscriptions<LogsNotificationsApi>, { parse, programId }: StreamTarget<TValue>, options: StreamOptions = {}): AsyncGenerator<Event<TValue>, void>;
 ```
 
 ### voucher.DOMAIN_CHANNEL
@@ -1964,7 +1996,7 @@ function verify(signer: Address, message: Message, signature: ReadonlyUint8Array
 Gives an account each time it changes, until the signal fires. A lost connection is an error.  It does not give the account as it is now: that is a read of its own. An account that was closed gives nothing, because there is nothing left to decode.
 
 ```typescript
-function* watch<TValue>(rpcSubscriptions: RpcSubscriptions<AccountNotificationsApi>, { address, programId, type }: WatchTarget<TValue>, { commitment = 'confirmed', signal }: WatchOptions = {}): AsyncGenerator<Keyed<TValue>, void>;
+function* watch<TValue>(rpcSubscriptions: RpcSubscriptions<AccountNotificationsApi>, { address, programId, type }: WatchTarget<TValue>, options: WatchOptions = {}): AsyncGenerator<Keyed<TValue>, void>;
 ```
 
 ### withLane

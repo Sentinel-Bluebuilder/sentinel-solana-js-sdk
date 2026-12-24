@@ -312,6 +312,16 @@ describe('new Client', () => {
   });
 });
 
+describe('the options of a read', () => {
+  it('a name that is not known is refused', async () => {
+    const options = { minContextSlt: 5n } as object;
+    for (const read of [client.accountInfos([ANY], options), client.config(options), client.checkMint(options)]) {
+      await expect(read).rejects.toThrow('minContextSlt is not known');
+    }
+    expect(fake.requests).toEqual([]);
+  });
+});
+
 describe('T1/client-readers', () => {
   const kinds = [
     ['channels', dvpn.CHANNEL_DISCRIMINATOR, 299],

@@ -1,0 +1,13 @@
+a subscription that is there is not noticed|src/sdk/check.ts|s/if \(existing\.owner === programId\)/if (price < 0n)/|tests/sdk/sdk.test.ts tests/chain/check-agrees.test.ts
+an address that only holds SOL counts as a subscription|src/sdk/check.ts|s/if \(existing\.owner === programId\)/if (existing.data !== undefined)/|tests/chain/check-agrees.test.ts
+a subscription ends one second late|src/sdk/check.ts|s/now >= value\.expiresAt/now > value.expiresAt/|tests/sdk/sdk.test.ts tests/chain/check-agrees.test.ts
+a running subscription is said to be over|src/sdk/check.ts|s/hasEnded\(subscription, now\)/(now > 0n)/|tests/sdk/sdk.test.ts
+subscriptionExists does not say which one|src/sdk/check.ts|s/'subscriptionExists', message, \{ subscription \}/'subscriptionExists', message/|tests/sdk/sdk.test.ts
+subscriptionRunning does not say which one|src/sdk/check.ts|s/(back`,\s*)\{ subscription \},/$1/|tests/sdk/sdk.test.ts
+the clock of this computer decides about closing|src/sdk/check.ts|s/chainTime\(clock\)\)\) return/BigInt(Math.floor(Date.now() \/ 1000)))) return/|tests/sdk/sdk.test.ts
+a server without a clock is not named|src/sdk/check.ts|s/the server has no clock account/no answer/|tests/sdk/sdk.test.ts
+the end is given in the wrong unit|src/sdk/check.ts|s/Number\(value\.expiresAt\) \* MS_PER_SECOND/Number(value.expiresAt)/|tests/sdk/sdk.test.ts
+closing a running subscription needs no word|src/sdk/user.ts|s/if \(evenIfRunning !== true\)/if (evenIfRunning === false)/|tests/sdk/sdk.test.ts tests/chain/check-agrees.test.ts
+evenIfRunning is not heard|src/sdk/user.ts|s/if \(evenIfRunning !== true\)/if (evenIfRunning !== null)/|tests/sdk/sdk.test.ts tests/chain/check-agrees.test.ts
+a false evenIfRunning closes too|src/sdk/user.ts|s/if \(evenIfRunning !== true\)/if (evenIfRunning === undefined)/|tests/sdk/sdk.test.ts
+closing forgets the slot and the signal|src/sdk/user.ts|s/subscription, \{ minContextSlot, signal \}/subscription, {}/|tests/sdk/sdk.test.ts

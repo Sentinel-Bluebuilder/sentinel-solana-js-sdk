@@ -16,6 +16,7 @@ async function steps(market: Market, friend: Wallet, grant: Address): Promise<re
   const { address: owner } = user;
   const { signer } = friend;
   const as = { grant, signer };
+  const early = { ...as, evenIfRunning: true };
   const rentRecipient = friend.address;
   const node = (await dvpn.findNodePda({ nodeId: idOf(1), owner }, AT))[0];
   const nodeUnbonding = (await dvpn.findNodeUnbondingPda({ nodeId: idOf(1), owner }, AT))[0];
@@ -71,10 +72,10 @@ async function steps(market: Market, friend: Wallet, grant: Address): Promise<re
     ['PERM_OPEN_FREE_SUBSCRIPTION', () => subscribe(plan, operator.address)],
     [
       'PERM_CLOSE_FREE_SUBSCRIPTION',
-      () => buyer.closeSubscription({ ...as, provider, rentRecipient, subscription: given }),
+      () => buyer.closeSubscription({ ...early, provider, rentRecipient, subscription: given }),
     ],
     ['PERM_OPEN_SUBSCRIPTION', () => subscribe(shop, owner)],
-    ['PERM_CLOSE_SUBSCRIPTION', () => buyer.closeSubscription({ ...as, rentRecipient, subscription: bought })],
+    ['PERM_CLOSE_SUBSCRIPTION', () => buyer.closeSubscription({ ...early, rentRecipient, subscription: bought })],
     ['PERM_OPEN_LEASE', () => seller.openLease({ ...leaseParts, leaseId: idOf(1), terms: stream(2n * RATE_PER_HOUR) })],
     ['PERM_FUND_LEASES', () => seller.fundLeases({ ...as, amounts: [1n], owner, provider, subjects: [lease] })],
     ['PERM_OPEN_LEASE', () => seller.openLease({ ...leaseParts, leaseId: idOf(2), terms: voucher })],

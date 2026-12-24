@@ -262,6 +262,11 @@ describe('T1/go/api/peer_dialer/TestNewPeerDialer', () => {
 });
 
 describe('T6/node-transport: the way to the server', () => {
+  it.each(['dail', 'lookUp'])('refuses the option %s, or the call would go past the proxy of the app', (name) => {
+    const options = { [name]: () => Promise.reject(new Error('not this one')) };
+    expect(() => newNodeTransport(options)).toThrow(`invalid configuration: ${name} is not known`);
+  });
+
   it.each([
     ['https://8.8.8.8/', ['8.8.8.8', 443]],
     ['https://8.8.8.8:8443/', ['8.8.8.8', 8443]],

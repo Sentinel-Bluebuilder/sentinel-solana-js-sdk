@@ -39,7 +39,9 @@ const receipt = await sender.send(signer, [await user.openChannel(checked)]);
 ```
 
 [`examples/open-session.ts`](examples/open-session.ts) is the whole way from finding a node to a session,
-[`examples/sell-a-plan.ts`](examples/sell-a-plan.ts) opens a provider and sells a plan, and
+[`examples/sell-a-plan.ts`](examples/sell-a-plan.ts) opens a provider and sells a plan,
+[`examples/ask-another-server.ts`](examples/ask-another-server.ts) asks a second server about an unclear payment,
+[`examples/find-channel.ts`](examples/find-channel.ts) finds a paid channel whose address was lost, and
 [`docs/api.md`](docs/api.md) has every function and type.
 
 ## When a payment fails

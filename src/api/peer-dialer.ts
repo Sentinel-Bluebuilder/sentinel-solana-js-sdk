@@ -1,8 +1,10 @@
 import { lookup as systemLookup } from 'node:dns/promises';
 import { connect, type Socket } from 'node:net';
 
+import { checkNames } from '../validate/validate.js';
 import { parseAddr, validatePublicAddr } from './public-addr.js';
 
+const NAMES: Readonly<Record<keyof PeerDialerOptions, true>> = { allowPrivateAddress: true, dial: true, lookup: true };
 const V4_IN_V6 = '0,0,0,0,0,0,0,0,0,0,255,255,';
 
 /** The name leads to no address. */
@@ -39,6 +41,7 @@ interface PeerAddr {
  * one private address among the public ones refuses them all.
  */
 export function newPeerDialer(options: PeerDialerOptions = {}): Dial {
+  checkNames(options, NAMES);
   const { dial = dialTcp } = options;
   return async (host, port, signal) => {
     const errors: unknown[] = [];

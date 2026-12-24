@@ -1,0 +1,9 @@
+the other server is sent the payment too|examples/ask-another-server.ts|s/settle\(\{ lastValidBlockHeight, signature \}\)/settle(sent)/|tests/tx/another-server.test.ts
+an expired payment counts as landed|examples/ask-another-server.ts|s/state === 'landed'/state !== 'unknown'/|tests/tx/another-server.test.ts
+the first silent server ends the search|examples/ask-another-server.ts|s/console\.warn\([^\n]*\n/return false;\n/|tests/tx/another-server.test.ts
+the clock of this computer is kept|examples/find-channel.ts|s/return new DataView[^;]*;/return BigInt(Math.floor(Date.now() \/ 1000)) + 5n;/|tests/chain/find-channel.test.ts
+older channels are found too|examples/find-channel.ts|s/value\.openedAt >= startedAt/value.openedAt >= 0n/|tests/chain/find-channel.test.ts
+a channel of the same second is missed|examples/find-channel.ts|s/value\.openedAt >= startedAt/value.openedAt > startedAt/|tests/chain/find-channel.test.ts
+another escrow fits too|examples/find-channel.ts|s/, channelEscrowFilter\(escrow\)\]/]/|tests/chain/find-channel.test.ts
+another node fits too|examples/find-channel.ts|s/channelNodeFilter\(node\), //|tests/chain/find-channel.test.ts
+another owner fits too|examples/find-channel.ts|s/\[channelOwnerFilter\(owner\), /[/|tests/chain/find-channel.test.ts

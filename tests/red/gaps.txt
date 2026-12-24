@@ -35,3 +35,4 @@ a deadline is counted as a stop of the caller|src/door/door.ts|s/ && !isTimeout\
 a stop of the caller is counted as lost|src/door/door.ts|s/\? 'cancelled' : 'lost'/? 'lost' : 'lost'/|tests/door/door-rest.test.ts
 the code 429 is a clear no|src/door/door.ts|s/    case HTTP_TOO_MANY_REQUESTS:\n//|tests/door/door-rest.test.ts
 a failure without an error is taken for an answer|src/door/door.ts|s/error \?\? new Error\('unknown'\)/error/|tests/door/door-rest.test.ts
+a refusal of the door does not look unsent|src/door/rpc-error.ts|s/, code: CODE_REFUSED \}/ }/|tests/door/door.test.ts

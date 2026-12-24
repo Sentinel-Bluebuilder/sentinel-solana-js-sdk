@@ -193,6 +193,14 @@ export function sealMint(mint: Address, authority: TransactionSigner): Instructi
   } as Instruction;
 }
 
+/** Sends SOL to any address. */
+export function sendSol(from: TransactionSigner, to: Address, amount: bigint): Instruction {
+  return {
+    accounts: [signer(from, true), { address: to, role: AccountRole.WRITABLE }],
+    data: Uint8Array.of(2, 0, 0, 0, ...getU64Encoder().encode(amount)),
+    programAddress: SYSTEM_PROGRAM,
+  } as Instruction;
+}
 /** Changes who may close a token account (3), or who owns it (2). */
 export function setAccountAuthority(
   account: Address,

@@ -20,3 +20,9 @@ a pin that is too long is taken|src/validate/validate.ts|s/\{64\}\$\/\.test/{64}
 the options of a daemon are not looked at|src/daemon/daemon.ts|s/  checkNames\(options, NAMES\);\n//|tests/daemon/instance.test.ts
 the options of watch are not looked at|src/core/watch.ts|s/  checkNames\(options, NAMES\);\n//|tests/core/logs.test.ts
 the options of streamEvents are not looked at|src/core/logs.ts|s/  checkNames\(options, NAMES\);\n//|tests/core/logs.test.ts
+the options of a node transport are not looked at|src/api/peer-dialer.ts|s/  checkNames\(options, NAMES\);\n//|tests/api/node-transport.test.ts
+the options of fetch are not looked at|src/core/fetch.ts|s/(async fetch\([^\n]*\n)    checkFetchOptions\(options\);\n/$1/|tests/core/fetch.test.ts
+the options of fetchBatch are not looked at|src/core/fetch.ts|s/(async fetchBatch\([^\n]*\n)    checkFetchOptions\(options\);\n/$1/|tests/core/fetch.test.ts
+the options of fetchMaybeBatch are not looked at|src/core/fetch.ts|s/(null\)\[\]> \{\n)    checkFetchOptions\(options\);\n/$1/|tests/core/fetch.test.ts
+the options of find are not looked at|src/core/fetch.ts|s/(async find\([^\n]*\n)    checkFetchOptions\(options\);\n/$1/|tests/core/fetch.test.ts
+the options of accountInfos are not looked at|src/program/client.ts|s/    checkFetchOptions\(options\);\n//|tests/program/client.test.ts

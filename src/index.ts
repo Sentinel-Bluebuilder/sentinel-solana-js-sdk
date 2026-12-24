@@ -40,7 +40,9 @@ export type {
   ChannelQuery,
   ChannelTerms,
   Checked,
+  CheckErrorOptions,
   CheckReason,
+  CloseSubscriptionOptions,
   SubscriptionPlan,
   SubscriptionQuery,
 } from './sdk/check.js';

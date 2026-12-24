@@ -70,7 +70,7 @@ async function lifeCycle(market: Market): Promise<readonly unknown[]> {
   await market.refused(sweep, user, dvpn.DVPN_ERROR__FEES_ZERO);
   capture();
 
-  const closing = { rentRecipient: user.address, signer: user.signer, subscription };
+  const closing = { evenIfRunning: true, rentRecipient: user.address, signer: user.signer, subscription };
   expect((await market.send(await users.closeSubscription(closing), user)).events).toMatchObject([
     {
       data: { closeReason: dvpn.SUBSCRIPTION_CLOSE_REASON_OWNER, closer: user.address, early: true, subscription },
@@ -104,7 +104,8 @@ describeChain('T3/dvpn/subscription-close', () => {
   const closeBy = async (market: Market, plan: Address, by: Wallet, more: object = {}): Promise<Instruction> => {
     const subscription = await subscriptionOf(market.user.address, plan);
     const { rentRecipient } = (await market.chain.client.subscriptions.fetch(subscription)).value;
-    return market.chain.sdk.user.closeSubscription({ rentRecipient, signer: by.signer, subscription, ...more });
+    const input = { evenIfRunning: true, rentRecipient, signer: by.signer, subscription, ...more };
+    return market.chain.sdk.user.closeSubscription(input);
   };
 
   it('by anybody from the second in which it ends, not before', async () => {

@@ -10,8 +10,10 @@ import type {
   Rpc,
 } from '@solana/kit';
 
+import { checkNames } from '../validate/validate.js';
 import { wrapError } from './wrap-error.js';
 
+const FETCH_NAMES: Readonly<Record<keyof FetchOptions, true>> = { minContextSlot: true, signal: true };
 const MAX_RPC_FILTERS = 4;
 
 /** The most accounts that a server gives in one answer. */
@@ -122,8 +124,9 @@ export class AccountReader<TValue> {
     return { address: info.address, slot: info.slot, value: decodeAccount(this.#type, info.address, info.data) };
   }
 
-  /** Reads one account. */
+  /** Reads one account. One that was closed is gone like one that never was: both are an `AccountNotFoundError`. */
   async fetch(address: Address, options: FetchOptions = {}): Promise<Keyed<TValue>> {
+    checkFetchOptions(options);
     const { commitment, rpc } = this.#source;
     const { minContextSlot, signal } = options;
     const config = { ...slotConfig(commitment, minContextSlot), encoding: 'base64' } as const;
@@ -135,7 +138,8 @@ export class AccountReader<TValue> {
   }
 
   /** Reads many accounts, in the order of the addresses. It fails when one of them is missing. */
-  async fetchBatch(addresses: readonly Address[], options?: FetchOptions): Promise<readonly Keyed<TValue>[]> {
+  async fetchBatch(addresses: readonly Address[], options: FetchOptions = {}): Promise<readonly Keyed<TValue>[]> {
+    checkFetchOptions(options);
     const infos = await fetchAccountInfos(this.#source, addresses, options);
     return infos.map((info) => this.decode(info));
   }
@@ -143,14 +147,16 @@ export class AccountReader<TValue> {
   /** Reads many accounts, in the order of the addresses, with `null` for each one that does not exist. */
   async fetchMaybeBatch(
     addresses: readonly Address[],
-    options?: FetchOptions,
+    options: FetchOptions = {},
   ): Promise<readonly (Keyed<TValue> | null)[]> {
+    checkFetchOptions(options);
     const infos = await fetchAccountInfos(this.#source, addresses, options);
     return infos.map((info) => (info.data === undefined ? null : this.decode(info)));
   }
 
-  /** Finds all accounts of this kind that have the given bytes. */
+  /** Finds all accounts of this kind that have the given bytes. One that was closed is not among them, and no error. */
   async find(filters: readonly Memcmp[] = [], options: FetchOptions = {}): Promise<readonly Keyed<TValue>[]> {
+    checkFetchOptions(options);
     const { commitment, programId, rpc } = this.#source;
     const { minContextSlot, signal } = options;
     const all = [{ bytes: this.#type.discriminator, offset: 0 }, ...filters];
@@ -170,6 +176,11 @@ export class AccountReader<TValue> {
       .filter(({ data }) => data?.length === this.#type.size && all.every((filter) => matches(data, filter)))
       .map((info) => this.decode(info));
   }
+}
+
+/** Refuses a name that is not known: a misspelled `minContextSlot` would let an old answer pass. */
+export function checkFetchOptions(options: FetchOptions): void {
+  checkNames(options, FETCH_NAMES);
 }
 
 /** Decodes the bytes of an account, after a look at what kind it is. */

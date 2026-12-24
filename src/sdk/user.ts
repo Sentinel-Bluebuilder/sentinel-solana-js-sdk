@@ -1,10 +1,18 @@
 import type { Instruction } from '@solana/kit';
+import { getAddressFromResolvedInstructionAccount } from '@solana/program-client-core';
 
 import * as dvpn from '../generated/dvpn/index.js';
 import type { Client } from '../program/client.js';
 import { batchBuilder, builder, changer, type Build, type BuildBatch, type BuildChange } from './build.js';
-import { checkChannel, checkSubscription } from './check.js';
-import type { ChannelPlan, ChannelQuery, Checked, SubscriptionPlan, SubscriptionQuery } from './check.js';
+import { checkChannel, checkSubscription, checkSubscriptionEnded } from './check.js';
+import type {
+  ChannelPlan,
+  ChannelQuery,
+  Checked,
+  CloseSubscriptionOptions,
+  SubscriptionPlan,
+  SubscriptionQuery,
+} from './check.js';
 
 /** What somebody who uses the network does. Every function only makes an instruction; a `Sender` sends it. */
 export interface User {
@@ -12,9 +20,19 @@ export interface User {
   readonly checkChannel: (query: ChannelQuery) => Promise<Checked<ChannelPlan>>;
   /** Call it first: opening takes only what this gives. It throws a `CheckError` when a payment makes no sense now. */
   readonly checkSubscription: (query: SubscriptionQuery) => Promise<Checked<SubscriptionPlan>>;
+  /**
+   * Closes a stream channel at any time; the node gets what is due until then. A voucher channel has to be started with
+   * `startCloseChannel` and closes after the waiting time of the program. What is left goes to the balance of the owner.
+   */
   readonly closeChannel: Build<typeof dvpn.getCloseChannelInstructionAsync>;
   readonly closeGrant: Build<typeof dvpn.getCloseGrantInstruction>;
-  readonly closeSubscription: Build<typeof dvpn.getCloseSubscriptionInstruction>;
+  /**
+   * It throws a `CheckError` while the subscription is running, because closing gives nothing of the price back:
+   * `evenIfRunning` closes it all the same. The time of the chain decides, not the clock of this computer.
+   */
+  readonly closeSubscription: (
+    input: CloseSubscriptionOptions & Parameters<Build<typeof dvpn.getCloseSubscriptionInstruction>>[0],
+  ) => Promise<Instruction>;
   readonly fundChannels: BuildBatch<typeof dvpn.getFundChannelsInstructionAsync>;
   readonly openChannel: (checked: Checked<ChannelPlan>) => Promise<Instruction>;
   readonly openGrant: Build<typeof dvpn.getOpenGrantInstructionAsync>;
@@ -32,7 +50,7 @@ export function newUser(client: Client): User {
     checkSubscription: (query) => checkSubscription(client, query),
     closeChannel: builder(client, dvpn.getCloseChannelInstructionAsync),
     closeGrant: builder(client, dvpn.getCloseGrantInstruction),
-    closeSubscription: builder(client, dvpn.getCloseSubscriptionInstruction),
+    closeSubscription: subscriptionCloser(client, dvpn.getCloseSubscriptionInstruction),
     fundChannels: batchBuilder(client, 'fund', dvpn.getFundChannelsInstructionAsync),
     openChannel: ({ plan: { grant, ...plan } }) => openChannel({ ...plan, ...(grant && { grant }) }),
     openGrant: builder(client, dvpn.getOpenGrantInstructionAsync, 'grantRentRecipient'),
@@ -76,4 +94,18 @@ async function openSubscription(
     },
     { programAddress: programId },
   );
+}
+
+function subscriptionCloser(
+  client: Client,
+  build: typeof dvpn.getCloseSubscriptionInstruction,
+): User['closeSubscription'] {
+  const close = builder(client, build);
+  return async ({ evenIfRunning, minContextSlot, signal, ...input }) => {
+    if (evenIfRunning !== true) {
+      const subscription = getAddressFromResolvedInstructionAccount('subscription', input.subscription);
+      await checkSubscriptionEnded(client, subscription, { minContextSlot, signal });
+    }
+    return close(input);
+  };
 }

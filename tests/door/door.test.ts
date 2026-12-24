@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CallResult, Door } from '../../src/door/door.js';
 import { RpcError, RpcLostError, RpcRefusedError } from '../../src/door/rpc-error.js';
+import { isRefused } from '../../src/tx/rpc-failure.js';
 import { newClient } from '../../src/door/rpc.js';
 import { good, reply, rpcError, rpcServer } from './rpc-server.js';
 import type { Handler } from './rpc-server.js';
@@ -213,6 +214,14 @@ describe('the parts of an error', () => {
     expect(error).toBeInstanceOf(RpcError);
     expect(error).toMatchObject(want);
   });
+
+  it.each(['cancelled', 'credit', 'queue', 'resting'] as const)(
+    'a refusal of the door proves that nothing was sent: %s (T4/door-refusal-looks-unsent)',
+    (reason) => {
+      expect(isRefused(new RpcRefusedError(reason))).toBe(true);
+      expect(isRefused(new Error('sending', { cause: new RpcRefusedError(reason) }))).toBe(true);
+    },
+  );
 
   it('a refusal of the door has its own name', () => {
     expect(new RpcRefusedError('queue').name).toBe('RpcRefusedError');

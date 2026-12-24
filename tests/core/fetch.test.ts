@@ -37,7 +37,7 @@ function readerOf(size: number, commitment?: 'finalized'): core.AccountReader<nu
 const valuesOf = (accounts: readonly core.Keyed<number>[]): readonly (readonly [Address, number])[] =>
   accounts.map(({ address, value }) => [address, value]);
 
-describe('T1/core-fetch', () => {
+describe('T1/core-fetch (T1/go/core/fetch/TestFetch, T1/go/core/fetch/TestFindAccounts, T4/failed-read-throws)', () => {
   it('gives the value, the address and the slot', async () => {
     fake.set(A, OWNER, data(7));
     fake.slot = 42;
@@ -126,7 +126,7 @@ describe('T1/batch-101-addresses', () => {
   });
 });
 
-describe('T1/batch-one-missing', () => {
+describe('T1/batch-one-missing (T1/go/core/fetch/TestFetchBatch)', () => {
   it('fails as a whole, or has a null in its place', async () => {
     fake.set(A, OWNER, data(1));
     fake.set(B, OWNER, data(2));
@@ -138,6 +138,25 @@ describe('T1/batch-one-missing', () => {
   it('does not hide a foreign account', async () => {
     fake.set(A, NONE, data(1));
     await expect(reader.fetchMaybeBatch([A])).rejects.toThrow(core.OwnerMismatchError);
+  });
+});
+
+describe('the options of a read', () => {
+  it('a name that is not known is refused, or an old answer would pass as a fresh one', async () => {
+    fake.set(A, OWNER, data(1));
+    const options = { minContextSlt: 5n } as object;
+    const reads = [
+      reader.fetch(A, options),
+      reader.fetchBatch([A], options),
+      reader.fetchMaybeBatch([A], options),
+      reader.find([], options),
+    ];
+    for (const read of reads) await expect(read).rejects.toThrow('invalid configuration: minContextSlt is not known');
+    expect(fake.requests).toEqual([]);
+    await expect(reader.fetch(A, { minContextSlot: undefined, signal: undefined })).resolves.toHaveProperty(
+      'address',
+      A,
+    );
   });
 });
 
@@ -221,7 +240,7 @@ describe('T4/size-filter-on-wire', () => {
   });
 });
 
-describe('T4/answer-from-older-slot', () => {
+describe('T4/answer-from-older-slot (T4/old-slot-answer)', () => {
   const reads: readonly (readonly [string, (options: core.FetchOptions) => Promise<unknown>])[] = [
     ['fetch', (options) => reader.fetch(A, options)],
     ['fetchBatch', (options) => reader.fetchBatch([A], options)],

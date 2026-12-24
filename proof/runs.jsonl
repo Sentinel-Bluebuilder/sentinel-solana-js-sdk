@@ -38,3 +38,4 @@
 {"date":"2026-12-24","case":"T8/test","run":"public run 51620851346","result":"Linux and Windows green; macOS failed in 2 tests, 3133 passed; both tests changed since, a new run is needed"}
 {"date":"2026-12-24","case":"T9/breaks","run":"public run 51629201688","result":"1092 of 1092 breaks noticed"}
 {"date":"2026-12-24","case":"T8/test","run":"public run 51629135179","result":"Linux and Windows green; the macOS job was not run, GitHub had no machine for it, asked for again"}
+{"date":"2026-12-24","case":"T5/live-reads","network":"devnet","result":"1 of 1","note":"only the case of a sender for another network: findCause names it, nothing signed or sent"}

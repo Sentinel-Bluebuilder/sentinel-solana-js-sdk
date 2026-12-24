@@ -46,7 +46,7 @@ describe('T1/go/cli/rpc/TestDefaultRPCConfig', () => {
     }).not.toThrow();
   });
 
-  it('has no address for mainnet, on purpose', () => {
+  it('has no address for mainnet, on purpose (T1/mainnet-needs-address)', () => {
     expect(() => defaultRpcConfig('mainnet')).toThrow(InvalidConfigError);
     const urls = { url: 'https://rpc.example.org', wsUrl: 'wss://rpc.example.org' };
     expect(defaultRpcConfig('mainnet', urls)).toMatchObject(urls);

@@ -6,7 +6,7 @@ class Wanted extends Error {
   readonly isWanted = true;
 }
 
-describe('causesOf', () => {
+describe('T1/error-causes: causesOf', () => {
   it('gives the error, then its causes, also each one of a list', () => {
     const deep = new Error('deep');
     const first = new Error('first', { cause: deep });

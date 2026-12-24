@@ -132,6 +132,26 @@ function setPlan(change: Partial<dvpn.PlanArgs> = {}): void {
   fake.set(PLAN, PROGRAM, dvpn.getPlanEncoder().encode(value));
 }
 
+async function setSubscription(change: Partial<dvpn.SubscriptionArgs> = {}): Promise<Address> {
+  const [address] = await dvpn.findSubscriptionPda({ owner: OWNER.address, plan: PLAN }, AT);
+  const value = {
+    bump: 0,
+    dataCapGb: 11,
+    expiresAt: NOW + 12n,
+    maxConnections: 13,
+    openedAt: NOW,
+    owner: OWNER.address,
+    plan: PLAN,
+    price: 500n,
+    provider: PROVIDER,
+    rentRecipient: ANY,
+    reserved: zeros(32),
+    ...change,
+  };
+  fake.set(address, PROGRAM, dvpn.getSubscriptionEncoder().encode(value));
+  return address;
+}
+
 async function setUser(balance: bigint): Promise<void> {
   const [user] = await dvpn.findUserPda({ owner: OWNER.address }, AT);
   const value = { balance, bump: 0, openChannels: 0, owner: OWNER.address, rentRecipient: ANY, reserved: zeros(32) };
@@ -450,13 +470,7 @@ describe('T4/check-before-subscription', () => {
       },
     ],
     ['balanceTooLow', () => setWallet({ amount: 499n })],
-    [
-      'subscriptionExists',
-      async () => {
-        const [address] = await dvpn.findSubscriptionPda({ owner: OWNER.address, plan: PLAN }, AT);
-        fake.set(address, PROGRAM, zeros(8));
-      },
-    ],
+    ['subscriptionExists', () => setSubscription()],
     [
       'clockWrong',
       () => {
@@ -484,6 +498,75 @@ describe('T4/check-before-subscription', () => {
     await setUser(1000n);
     await setWallet({ amount: 0n });
     expect(await reasonOf(sdk.user.checkSubscription(query))).toBe('balanceTooLow');
+  });
+});
+
+describe('T4/subscription-that-exists', () => {
+  const END = '2027-01-15T08:00:00.000Z';
+  const query = { maxPrice: 500n, plan: PLAN, signer: OWNER };
+
+  it('says until when it runs, and speaks of closing only when it is over', async () => {
+    const address = await setSubscription({ expiresAt: NOW });
+    const check = (): Promise<unknown> => sdk.user.checkSubscription(query);
+    const subscription = { address, value: { expiresAt: NOW, price: 500n } };
+    setClock(NOW - 1n);
+    await expect(check()).rejects.toMatchObject({
+      message: `a subscription to this plan runs until ${END}; use it: closing it gives nothing of the price back`,
+      reason: 'subscriptionExists',
+      subscription,
+    });
+    setClock(NOW);
+    await expect(check()).rejects.toMatchObject({
+      message: `the subscription to this plan ended at ${END}; close it, then a new one can be opened`,
+      reason: 'subscriptionExists',
+      subscription,
+    });
+  });
+});
+
+describe('T4/close-a-running-subscription', () => {
+  const closing = async (change: object = {}): Promise<Instruction> => {
+    const subscription = await setSubscription({ expiresAt: NOW });
+    return sdk.user.closeSubscription({ rentRecipient: ANY, signer: OWNER, subscription, ...change });
+  };
+
+  it('is refused by the time of the chain, however far off this computer is', async () => {
+    vi.setSystemTime(Number(NOW + 90_000n) * 1000);
+    setClock(NOW - 1n);
+    await expect(closing()).rejects.toMatchObject({
+      message: 'the subscription runs until 2027-01-15T08:00:00.000Z, and closing it gives nothing of the price back',
+      reason: 'subscriptionRunning',
+      subscription: { value: { expiresAt: NOW } },
+    });
+    vi.setSystemTime(Number(NOW - 90_000n) * 1000);
+    setClock(NOW);
+    expect(addressesOf(await closing())).toContain(OWNER.address);
+  });
+
+  it('needs evenIfRunning, and reads nothing then', async () => {
+    setClock(NOW - 1n);
+    await expect(closing({ evenIfRunning: false })).rejects.toMatchObject({ reason: 'subscriptionRunning' });
+    fake.requests.length = 0;
+    const early = await closing({ evenIfRunning: true });
+    expect(fake.requests).toEqual([]);
+    setClock(NOW);
+    expect(await closing()).toEqual(early);
+    const { subscription } = dvpn.parseCloseSubscriptionInstruction(
+      early as Parameters<typeof dvpn.parseCloseSubscriptionInstruction>[0],
+    ).accounts;
+    expect(await closing({ subscription: { address: subscription.address } })).toEqual(early);
+  });
+
+  it('gives no instruction when the time cannot be read', async () => {
+    fake.accounts.delete(CLOCK);
+    await expect(closing()).rejects.toThrow('the server has no clock account');
+    fake.fault = () => new Error('down');
+    await expect(closing()).rejects.toThrow('down');
+  });
+
+  it('takes no answer that is older than the caller allows', async () => {
+    await expect(closing({ minContextSlot: 101n })).rejects.toMatchObject({ name: 'ServerBehindError' });
+    await expect(closing({ signal: AbortSignal.abort(new Error('stopped')) })).rejects.toThrow('stopped');
   });
 });
 

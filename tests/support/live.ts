@@ -149,7 +149,10 @@ export class Live {
     const found = await sdk.read.subscriptions.find([filters.subscriptionOwnerFilter(owner)]);
     for (const { address: subscription, value } of found.filter(({ value }) => value.price > 0n)) {
       const { rentRecipient } = value;
-      await this.send('close_subscription', sdk.user.closeSubscription({ rentRecipient, signer, subscription }));
+      await this.send(
+        'close_subscription',
+        sdk.user.closeSubscription({ evenIfRunning: true, rentRecipient, signer, subscription }),
+      );
     }
   }
 

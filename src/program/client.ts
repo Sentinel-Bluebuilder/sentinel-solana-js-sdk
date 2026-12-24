@@ -10,7 +10,7 @@ import type {
 } from '@solana/kit';
 
 import type { GrantQuery, GrantSource } from '../auth/auth.js';
-import { AccountReader, decodeAccount, fetchAccountInfos } from '../core/fetch.js';
+import { AccountReader, checkFetchOptions, decodeAccount, fetchAccountInfos } from '../core/fetch.js';
 import type { AccountInfo, AccountSource, AccountType, FetchOptions, Keyed } from '../core/fetch.js';
 import { ASSOCIATED_TOKEN_PROGRAM, findAssociatedTokenAddress } from '../core/pda.js';
 import { wrapError } from '../core/wrap-error.js';
@@ -165,7 +165,8 @@ export class Client implements GrantSource {
   }
 
   /** Reads accounts of any kind as they are, all of one moment when they are at most 100. */
-  accountInfos(addresses: readonly Address[], options?: FetchOptions): Promise<readonly AccountInfo[]> {
+  async accountInfos(addresses: readonly Address[], options: FetchOptions = {}): Promise<readonly AccountInfo[]> {
+    checkFetchOptions(options);
     return fetchAccountInfos(this.#source, addresses, options);
   }
 
@@ -240,8 +241,9 @@ export class Client implements GrantSource {
    * node has redeemed, so take off the vouchers that were signed since.
    */
   async findOpenChannels(query: OpenChannelQuery): Promise<readonly Keyed<dvpn.Channel>[]> {
-    const { minRoom = 1n, node, nodeOpenedAt, owner, voucherSigner } = query;
-    const channels = await this.channels.find([channelOwnerFilter(owner), channelNodeFilter(node)], query);
+    const { minContextSlot, minRoom = 1n, node, nodeOpenedAt, owner, signal, voucherSigner } = query;
+    const filters = [channelOwnerFilter(owner), channelNodeFilter(node)];
+    const channels = await this.channels.find(filters, { minContextSlot, signal });
     return channels.filter(
       ({ value }) =>
         value.status === dvpn.POSITION_STATUS_OPEN &&

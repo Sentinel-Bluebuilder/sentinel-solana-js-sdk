@@ -13,7 +13,7 @@ const INNER = address('11111111111111111111111111111114');
 
 const instructionError = (index: unknown, inner: unknown): unknown => ({ InstructionError: [index, inner] });
 
-describe('decodeTxError', () => {
+describe('decodeTxError (T1/go/core/tx_error/TestDecodeTxError, T1/go/core/tx_error/TestDecodeTxError_RPCError)', () => {
   const programs = [SYSTEM, TOKEN_2022, DVPN];
 
   it.each([
@@ -93,7 +93,7 @@ describe('decodeTxError', () => {
     expect(decodeTxError(error, logs, programs).message).toBe(message);
   });
 
-  it('ignores a failure that the caller caught', () => {
+  it('ignores a failure that the caller caught (T1/go/core/tx_error/TestDecodeTxError_CaughtCPI)', () => {
     const logs = [
       `Program ${OUTER} invoke [1]`,
       `Program ${TOKEN_2022} invoke [2]`,
@@ -134,7 +134,7 @@ describe('decodeTxError', () => {
     expect(decodeTxError(error, [], [SYSTEM])).toMatchObject({ code: undefined, raw: JSON.stringify(error) });
   });
 
-  it('keeps program and code when there are no logs', () => {
+  it('keeps program and code when there are no logs (T1/go/core/tx_error/TestDecodeTxError_CustomWithoutLogsPreservesProgramAndCode)', () => {
     expect(decodeTxError(instructionError(0, { Custom: 6000 }), [], [DVPN])).toMatchObject({
       code: 6000,
       errorName: undefined,
@@ -142,7 +142,7 @@ describe('decodeTxError', () => {
     });
   });
 
-  it('finds the inner program that failed', () => {
+  it('finds the inner program that failed (T1/go/core/tx_error/TestDecodeTxError_FailingCPI)', () => {
     const logs = [
       `Program ${OUTER} invoke [1]`,
       `Program ${INNER} invoke [2]`,
@@ -161,7 +161,7 @@ describe('decodeTxError', () => {
     });
   });
 
-  it('names a known code of an inner program', () => {
+  it('names a known code of an inner program (T1/go/core/tx_error/TestDecodeTxError_FailingCPIStaticCode)', () => {
     const logs = [
       `Program ${OUTER} invoke [1]`,
       `Program ${TOKEN_2022} invoke [2]`,
@@ -173,14 +173,17 @@ describe('decodeTxError', () => {
     );
   });
 
-  it.each([-1, 1.5, '0', 3, 1e30])('keeps the raw error when the instruction index is %j', (index) => {
-    const error = instructionError(index, { Custom: 0 });
-    expect(decodeTxError(error, [], [SYSTEM])).toMatchObject({
-      errorName: undefined,
-      program: undefined,
-      raw: JSON.stringify(error),
-    });
-  });
+  it.each([-1, 1.5, '0', 3, 1e30])(
+    'keeps the raw error when the instruction index is %j (T1/go/core/tx_error/TestDecodeTxError_MalformedInstructionIndex)',
+    (index) => {
+      const error = instructionError(index, { Custom: 0 });
+      expect(decodeTxError(error, [], [SYSTEM])).toMatchObject({
+        errorName: undefined,
+        program: undefined,
+        raw: JSON.stringify(error),
+      });
+    },
+  );
 
   it.each([
     null,

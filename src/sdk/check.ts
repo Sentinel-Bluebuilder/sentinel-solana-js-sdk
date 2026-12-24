@@ -40,16 +40,25 @@ export class CheckError extends Error {
   /** The channels that can be used instead, for `channelExists`. */
   readonly channels: readonly Keyed<dvpn.Channel>[];
   readonly reason: CheckReason;
+  /** The one that is there already, for `subscriptionExists` and `subscriptionRunning`. */
+  readonly subscription: Keyed<dvpn.Subscription> | undefined;
 
   constructor(
     reason: CheckReason,
     message: string,
-    { channels = [], ...options }: ErrorOptions & { readonly channels?: readonly Keyed<dvpn.Channel>[] } = {},
+    { channels = [], subscription, ...options }: CheckErrorOptions = {},
   ) {
     super(message, options);
     this.channels = channels;
     this.reason = reason;
+    this.subscription = subscription;
   }
+}
+
+/** What a `CheckError` carries. */
+export interface CheckErrorOptions extends ErrorOptions {
+  readonly channels?: readonly Keyed<dvpn.Channel>[];
+  readonly subscription?: Keyed<dvpn.Subscription>;
 }
 
 /** Why nothing should be paid now. */
@@ -68,9 +77,13 @@ export type CheckReason =
   | 'priceTooHigh'
   | 'providerNotListed'
   | 'subscriptionExists'
+  | 'subscriptionRunning'
   | 'voucherKeyWeak';
 
-/** How a channel is paid: by vouchers of a key, or by time at the price of the node. */
+/**
+ * How a channel is paid: by vouchers of a key, or by time at the price of the node. A stream costs until its channel is
+ * closed or empty, used or not, so close it right after use.
+ */
 export type ChannelTerms =
   | { readonly kind: 'stream'; /** The most to pay, in base units. */ readonly maxRatePerHour: bigint }
   | { readonly kind: 'voucher'; readonly voucherSigner: Address };
@@ -91,6 +104,12 @@ export interface SubscriptionQuery extends FetchOptions, Payer {
   readonly maxPrice: bigint;
   /** A plan without a price can be given away only by its provider, or with a grant of the provider. */
   readonly plan: Address;
+}
+
+/** How a subscription is closed. */
+export interface CloseSubscriptionOptions extends FetchOptions {
+  /** Close it although its time is not over. The rest of what was paid is lost. Nothing is read then. */
+  readonly evenIfRunning?: boolean;
 }
 
 /** Who pays, and who signs for it. */
@@ -202,7 +221,7 @@ export async function checkChannel(client: Client, query: ChannelQuery): Promise
 export async function checkSubscription(client: Client, query: SubscriptionQuery): Promise<Checked<SubscriptionPlan>> {
   const { maxPrice, signer } = query;
   const { owner = signer.address, rentPayer = signer } = query;
-  const plan = await client.plans.fetch(query.plan, query);
+  const plan = await client.plans.fetch(query.plan, fetchOptions(query));
   const { price, provider } = plan.value;
   if (plan.value.status !== dvpn.LISTING_STATUS_LISTED) throw new CheckError('planNotListed', 'the plan is not listed');
   if (price > maxPrice) throw tooHigh(price, maxPrice);
@@ -222,9 +241,8 @@ export async function checkSubscription(client: Client, query: SubscriptionQuery
   if (status !== dvpn.LISTING_STATUS_LISTED) {
     throw new CheckError('providerNotListed', 'the provider is not listed');
   }
-  if (existing.data !== undefined) {
-    throw new CheckError('subscriptionExists', 'there is a subscription to this plan already; close it first');
-  }
+  // Anybody can send SOL to the address. That makes no subscription, and the program opens one there all the same.
+  if (existing.owner === programId) throw alreadyThere(client.subscriptions.decode(existing), now);
 
   // The owner pays for a plan with a price; the provider gives away one without.
   const isFree = price === 0n;
@@ -240,10 +258,34 @@ export async function checkSubscription(client: Client, query: SubscriptionQuery
   return new Checked({ grant: grant?.address, owner, plan, rentPayer, signer });
 }
 
+/** Refuses a subscription whose time is not over. Only the clock of the chain counts, not the one of this computer. */
+export async function checkSubscriptionEnded(client: Client, address: Address, options: FetchOptions): Promise<void> {
+  const [clock, info] = await readAll(client, [CLOCK, address], options);
+  const subscription = client.subscriptions.decode(info);
+  if (hasEnded(subscription, chainTime(clock))) return;
+  throw new CheckError(
+    'subscriptionRunning',
+    `the subscription runs until ${endOf(subscription)}, and closing it gives nothing of the price back`,
+    { subscription },
+  );
+}
+
+function alreadyThere(subscription: Keyed<dvpn.Subscription>, now: bigint): CheckError {
+  const end = endOf(subscription);
+  const message = hasEnded(subscription, now)
+    ? `the subscription to this plan ended at ${end}; close it, then a new one can be opened`
+    : `a subscription to this plan runs until ${end}; use it: closing it gives nothing of the price back`;
+  return new CheckError('subscriptionExists', message, { subscription });
+}
+
+function chainTime({ data }: AccountInfo): bigint {
+  if (data === undefined) throw new Error('the server has no clock account');
+  return getI64Decoder().decode(data, CLOCK_TIME_OFFSET);
+}
+
 /** Gives the time of the chain, after a look at how far the local clock is off. */
 function checkClock(info: AccountInfo): bigint {
-  if (info.data === undefined) throw new Error('the server has no clock account');
-  const now = getI64Decoder().decode(info.data, CLOCK_TIME_OFFSET);
+  const now = chainTime(info);
   const skew = Math.abs(Math.floor(Date.now() / MS_PER_SECOND) - Number(now));
   if (skew > MAX_CLOCK_SKEW_SECONDS) {
     throw new CheckError('clockWrong', `the local clock is ${String(skew)} s off the chain`);
@@ -309,8 +351,17 @@ function checkVoucherKey(key: Address): void {
   }
 }
 
+function endOf({ value }: Keyed<dvpn.Subscription>): string {
+  return new Date(Number(value.expiresAt) * MS_PER_SECOND).toISOString();
+}
+
 function fetchOptions({ minContextSlot, signal }: FetchOptions): FetchOptions {
   return { minContextSlot, signal };
+}
+
+/** The program lets anybody close it from the second in which it ends. */
+function hasEnded({ value }: Keyed<dvpn.Subscription>, now: bigint): boolean {
+  return now >= value.expiresAt;
 }
 
 /** Reads accounts in one call, so that all are of the same moment. */
@@ -320,7 +371,9 @@ async function readAll<const TAddresses extends readonly Address[]>(
   options: FetchOptions,
 ): Promise<{ readonly [TKey in keyof TAddresses]: AccountInfo }> {
   // There is exactly one for each address, or the read fails.
-  return (await client.accountInfos(addresses, options)) as { readonly [TKey in keyof TAddresses]: AccountInfo };
+  return (await client.accountInfos(addresses, fetchOptions(options))) as {
+    readonly [TKey in keyof TAddresses]: AccountInfo;
+  };
 }
 
 /** What a wallet holds of the token; `undefined` when it has no usable account. */

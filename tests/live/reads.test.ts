@@ -1,9 +1,12 @@
 // Devnet, reads only: it needs no wallet and pays nothing. It runs only when SENTINEL_LIVE_READS is set.
-import { generateKeyPairSigner, getBase16Decoder } from '@solana/kit';
+import { generateKeyPairSigner, getBase16Decoder, type TransactionPartialSigner } from '@solana/kit';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import * as dvpn from '../../src/generated/dvpn/index.js';
 import type { CallCount } from '../../src/door/door.js';
+import { findCause } from '../../src/core/wrap-error.js';
+import { UnsentError } from '../../src/tx/errors.js';
+import { WrongNetworkError } from '../../src/tx/network.js';
 import {
   Client,
   defaultRpcConfig,
@@ -12,10 +15,12 @@ import {
   nodeUri,
   parseCountry,
   parseId,
+  Sender,
   withLane,
   type RpcClient,
 } from '../../src/index.js';
 import { PROGRAM } from '../support/live.js';
+import { transfer } from '../support/sender.js';
 
 const MOST_IN_A_BATCH = 5;
 const ACCOUNT_BYTES = 165n;
@@ -78,6 +83,24 @@ describe.skipIf(process.env['SENTINEL_LIVE_READS'] === undefined)('T5/live-reads
     expect(await client.findGrant(query)).toBeUndefined();
     expect(await client.hasGrant(query)).toBe(false);
     expect(await client.grantAddress(query)).toBeUndefined();
+  });
+
+  it('signs nothing for a server of another network, and findCause says why', async () => {
+    const { address } = await generateKeyPairSigner();
+    let signatures = 0;
+    const signer: TransactionPartialSigner = {
+      address,
+      signTransactions: () => {
+        signatures += 1;
+        return Promise.reject(new Error('nothing may be signed here'));
+      },
+    };
+    const sender = new Sender({ client: rpcClient, network: { ...client.network, name: 'mainnet' } });
+    const error = await sender.send(signer, [transfer(address, address)]).catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(UnsentError);
+    expect(findCause(error, WrongNetworkError)?.message).toContain('expected mainnet');
+    expect(signatures).toBe(0);
+    expect(rpcClient.door.calls().map(({ method }) => method)).not.toContain('sendTransaction');
   });
 
   it('counts what reached the server, also from another lane', async () => {

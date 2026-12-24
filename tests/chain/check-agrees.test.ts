@@ -7,8 +7,8 @@ import * as dvpn from '../../src/generated/dvpn/index.js';
 import { Checked } from '../../src/sdk/check.js';
 import type { ChannelPlan, ChannelQuery, CheckReason, SubscriptionQuery } from '../../src/sdk/check.js';
 import { describeChain, SETTINGS, type Landed, type Wallet } from '../support/chain.js';
-import { idOf, Market, NOT_THE_OWNER, RATE_PER_HOUR, TOO_FEW_TOKENS } from '../support/market.js';
-import { closeTokenAccount } from '../support/token.js';
+import { AT, idOf, Market, NOT_THE_OWNER, RATE_PER_HOUR, TOO_FEW_TOKENS } from '../support/market.js';
+import { closeTokenAccount, sendSol } from '../support/token.js';
 
 const ACCOUNT_IN_USE = { code: 0, program: 'system' };
 const PRICE = 10_000n;
@@ -285,6 +285,38 @@ describeChain('T3/check-agrees/subscription', () => {
     await subscriptionStops('subscriptionExists', ACCOUNT_IN_USE, plan);
     wait(3_600);
     await subscriptionStops('subscriptionExists', ACCOUNT_IN_USE, plan);
+  });
+
+  it('takes an address that only holds SOL for free: anybody can send some there', async () => {
+    const plan = await market.openPlan(PRICE);
+    const [address] = await dvpn.findSubscriptionPda({ owner: market.user.address, plan }, AT);
+    await market.send(sendSol(friend.signer, address, market.chain.rentOf(0n)), friend);
+    await subscriptionLands(plan);
+    await subscriptionStops('subscriptionExists', ACCOUNT_IN_USE, plan);
+  });
+
+  it('subscriptionRunning: closing waits for the second in which it ends, and evenIfRunning does not', async () => {
+    const { client, sdk } = market.chain;
+    const plan = await market.openPlan(PRICE);
+    const [subscription] = await dvpn.findSubscriptionPda({ owner: market.user.address, plan }, AT);
+    const { address: rentRecipient, signer } = market.user;
+    const input = { rentRecipient, signer, subscription };
+    const held = market.chain.balanceOf(market.user.token);
+
+    await subscriptionLands(plan);
+    wait(3_599);
+    await expect(sdk.user.closeSubscription(input)).rejects.toMatchObject({ reason: 'subscriptionRunning' });
+    // The program lets the owner do it, and the price is gone.
+    await market.send(await sdk.user.closeSubscription({ ...input, evenIfRunning: true }), market.user);
+    expect(market.chain.balanceOf(market.user.token)).toBe(held - PRICE);
+    await expect(sdk.user.closeSubscription(input)).rejects.toThrow('account not found');
+
+    await subscriptionLands(plan);
+    expect((await client.subscriptions.fetch(subscription)).value.expiresAt).toBe(market.chain.now + 3_600n);
+    wait(3_600);
+    const { events } = await market.send(await sdk.user.closeSubscription(input), market.user);
+    expect(events).toMatchObject([{ data: { early: false }, name: 'SubscriptionClosed' }]);
+    await subscriptionLands(plan);
   });
 
   it('balanceTooLow: one less than the price; a credit does not count', async () => {
