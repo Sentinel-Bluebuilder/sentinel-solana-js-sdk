@@ -2,7 +2,7 @@ import type { Instruction } from '@solana/kit';
 
 import * as dvpn from '../generated/dvpn/index.js';
 import type { Client } from '../program/client.js';
-import { batchBuilder, builder, type Build, type BuildBatch } from './build.js';
+import { batchBuilder, builder, changer, type Build, type BuildBatch, type BuildChange } from './build.js';
 import { checkChannel, checkSubscription } from './check.js';
 import type { ChannelPlan, ChannelQuery, Checked, SubscriptionPlan, SubscriptionQuery } from './check.js';
 
@@ -20,7 +20,7 @@ export interface User {
   readonly openGrant: Build<typeof dvpn.getOpenGrantInstructionAsync>;
   readonly openSubscription: (checked: Checked<SubscriptionPlan>) => Promise<Instruction>;
   readonly startCloseChannel: Build<typeof dvpn.getStartCloseChannelInstructionAsync>;
-  readonly updateGrant: Build<typeof dvpn.getUpdateGrantInstruction>;
+  readonly updateGrant: BuildChange<typeof dvpn.getUpdateGrantInstruction>;
   readonly withdrawBalance: Build<typeof dvpn.getWithdrawUserBalanceInstructionAsync>;
 }
 
@@ -38,7 +38,11 @@ export function newUser(client: Client): User {
     openGrant: builder(client, dvpn.getOpenGrantInstructionAsync, 'grantRentRecipient'),
     openSubscription: ({ plan }) => openSubscription(client, plan),
     startCloseChannel: builder(client, dvpn.getStartCloseChannelInstructionAsync),
-    updateGrant: builder(client, dvpn.getUpdateGrantInstruction),
+    updateGrant: changer(client, dvpn.getUpdateGrantInstruction, {
+      allowance: null,
+      expiresAt: null,
+      permissions: null,
+    }),
     withdrawBalance: builder(client, dvpn.getWithdrawUserBalanceInstructionAsync),
   };
 }

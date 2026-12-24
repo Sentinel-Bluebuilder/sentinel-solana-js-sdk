@@ -37,7 +37,8 @@ const checked = await user.checkChannel({ escrow, node, signer, terms }); // all
 const receipt = await sender.send(signer, [await user.openChannel(checked)]);
 ```
 
-[`examples/open-session.ts`](examples/open-session.ts) is the whole way from finding a node to a session, and
+[`examples/open-session.ts`](examples/open-session.ts) is the whole way from finding a node to a session,
+[`examples/sell-a-plan.ts`](examples/sell-a-plan.ts) opens a provider and sells a plan, and
 [`docs/api.md`](docs/api.md) has every function and type.
 
 ## When a payment fails

@@ -25,7 +25,7 @@ interface Admin {
   readonly acceptAuthority: Build<typeof dvpn.getAcceptAuthorityInstructionAsync>;
   readonly initializeConfig: Build<typeof dvpn.getInitializeConfigInstructionAsync>;
   readonly proposeAuthority: Build<typeof dvpn.getProposeAuthorityInstructionAsync>;
-  readonly setParams: Build<typeof dvpn.getSetParamsInstructionAsync>;
+  readonly setParams: BuildChange<typeof dvpn.getSetParamsInstructionAsync>;
   readonly setPausedMask: Build<typeof dvpn.getSetPausedMaskInstructionAsync>;
   readonly setTreasury: Build<typeof dvpn.getSetTreasuryInstructionAsync>;
   readonly sweepConfigFees: Build<typeof dvpn.getSweepConfigFeesInstructionAsync>;
@@ -468,9 +468,9 @@ interface Operator {
   readonly startCloseLease: Build<typeof dvpn.getStartCloseLeaseInstructionAsync>;
   readonly sweepNodeFees: BuildBatch<typeof dvpn.getSweepNodeFeesInstructionAsync>;
   readonly sweepProviderFees: BuildBatch<typeof dvpn.getSweepProviderFeesInstructionAsync>;
-  readonly updateNode: Build<typeof dvpn.getUpdateNodeInstruction>;
-  readonly updatePlan: Build<typeof dvpn.getUpdatePlanInstruction>;
-  readonly updateProvider: Build<typeof dvpn.getUpdateProviderInstruction>;
+  readonly updateNode: BuildChange<typeof dvpn.getUpdateNodeInstruction>;
+  readonly updatePlan: BuildChange<typeof dvpn.getUpdatePlanInstruction>;
+  readonly updateProvider: BuildChange<typeof dvpn.getUpdateProviderInstruction>;
   readonly withdrawNodeBond: Build<typeof dvpn.getWithdrawNodeBondInstructionAsync>;
   readonly withdrawNodeRevenue: Build<typeof dvpn.getWithdrawNodeRevenueInstructionAsync>;
   readonly withdrawProviderBalance: Build<typeof dvpn.getWithdrawProviderBalanceInstructionAsync>;
@@ -592,7 +592,7 @@ class PreviewUnavailableError extends Error {
 
 ### ProgramError
 
-One of the Sentinel programs refused. Compare `code` with the constants `DVPN_ERROR__…` or `DISTRIBUTOR_ERROR__…`.
+One of the Sentinel programs refused. Compare `code` with the constants `DVPN_ERROR__…` or `DISTRIBUTOR_ERROR__…`. As in Go, an error that the logs of the distributor name is a `TxError` instead, with the same `code`.
 
 ```typescript
 class ProgramError extends Error {
@@ -1008,7 +1008,7 @@ interface User {
   readonly openGrant: Build<typeof dvpn.getOpenGrantInstructionAsync>;
   readonly openSubscription: (checked: Checked<SubscriptionPlan>) => Promise<Instruction>;
   readonly startCloseChannel: Build<typeof dvpn.getStartCloseChannelInstructionAsync>;
-  readonly updateGrant: Build<typeof dvpn.getUpdateGrantInstruction>;
+  readonly updateGrant: BuildChange<typeof dvpn.getUpdateGrantInstruction>;
   readonly withdrawBalance: Build<typeof dvpn.getWithdrawUserBalanceInstructionAsync>;
 }
 ```

@@ -35,6 +35,12 @@ const wrong: Record<string, Never> = {
     // @ts-expect-error -- an operator does not govern
     void sdk.operator.setParams;
   },
+  'T14/unknown-change': (sdk, node, signer) => {
+    // @ts-expect-error -- a wrong name must not pass as "nothing changes"
+    void sdk.operator.updateNode({ node, price: 1n, signer });
+    // @ts-expect-error -- and what the instruction needs cannot be left out
+    void sdk.operator.updateNode({ signer, uri: null });
+  },
   'T14/wrong-unit': (_sdk, _node, _signer, _plan, prices) => {
     // @ts-expect-error -- a price does not say what it is for
     void termsOf(prices.channelPricePerHour, prices);
@@ -47,6 +53,6 @@ const wrong: Record<string, Never> = {
 
 describe('T14/compiler', () => {
   it('has a case for each rule', () => {
-    expect(Object.keys(wrong)).toHaveLength(4);
+    expect(Object.keys(wrong)).toHaveLength(5);
   });
 });

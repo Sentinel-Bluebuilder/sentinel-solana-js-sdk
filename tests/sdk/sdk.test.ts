@@ -4,8 +4,11 @@ import {
   getAddressDecoder,
   getAddressEncoder,
   getBase16Encoder,
+  isOption,
+  isSome,
   type AccountMeta,
   type Address,
+  type Decoder,
   type Instruction,
 } from '@solana/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -556,5 +559,27 @@ describe('T1/sdk-fills-in', () => {
     await expect(sdk.user.fundChannels({ ...input, subjects: [...subjects].reverse() })).rejects.toThrow(
       BatchNotSortedError,
     );
+  });
+
+  it('leaves alone what a change does not name', async () => {
+    const { admin, operator, user } = sdk;
+    const [node, plan, grant, one] = [NODE, PLAN, ANY, { signer: OWNER }];
+    const of = async <T>(made: Promise<Instruction>, decoder: Decoder<T>): Promise<T> =>
+      decoder.decode((await made).data ?? zeros(0));
+
+    const changed = await Promise.all([
+      of(operator.updateNode({ ...one, node, country: zeros(2) }), dvpn.getUpdateNodeInstructionDataDecoder()),
+      of(
+        operator.updatePlan({ ...one, plan, price: 5n, provider: PROVIDER }),
+        dvpn.getUpdatePlanInstructionDataDecoder(),
+      ),
+      of(operator.updateProvider({ ...one, provider: PROVIDER }), dvpn.getUpdateProviderInstructionDataDecoder()),
+      of(user.updateGrant({ ...one, allowance: 0n, grant }), dvpn.getUpdateGrantInstructionDataDecoder()),
+      of(admin.setParams({ authority: OWNER, feeBps: 0 }), dvpn.getSetParamsInstructionDataDecoder()),
+    ]);
+    const given = changed.map((data) =>
+      Object.entries(data).flatMap(([name, value]) => (isOption(value) && isSome(value) ? [name] : [])),
+    );
+    expect(given).toEqual([['country'], ['price'], [], ['allowance'], ['feeBps']]);
   });
 });

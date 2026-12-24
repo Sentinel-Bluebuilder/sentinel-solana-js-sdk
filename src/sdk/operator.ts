@@ -1,6 +1,6 @@
 import * as dvpn from '../generated/dvpn/index.js';
 import type { Client } from '../program/client.js';
-import { batchBuilder, builder, type Build, type BuildBatch } from './build.js';
+import { batchBuilder, builder, changer, type Build, type BuildBatch, type BuildChange } from './build.js';
 
 /** What somebody who runs nodes or sells plans does. Every function only makes an instruction; a `Sender` sends it. */
 export interface Operator {
@@ -26,9 +26,9 @@ export interface Operator {
   readonly startCloseLease: Build<typeof dvpn.getStartCloseLeaseInstructionAsync>;
   readonly sweepNodeFees: BuildBatch<typeof dvpn.getSweepNodeFeesInstructionAsync>;
   readonly sweepProviderFees: BuildBatch<typeof dvpn.getSweepProviderFeesInstructionAsync>;
-  readonly updateNode: Build<typeof dvpn.getUpdateNodeInstruction>;
-  readonly updatePlan: Build<typeof dvpn.getUpdatePlanInstruction>;
-  readonly updateProvider: Build<typeof dvpn.getUpdateProviderInstruction>;
+  readonly updateNode: BuildChange<typeof dvpn.getUpdateNodeInstruction>;
+  readonly updatePlan: BuildChange<typeof dvpn.getUpdatePlanInstruction>;
+  readonly updateProvider: BuildChange<typeof dvpn.getUpdateProviderInstruction>;
   readonly withdrawNodeBond: Build<typeof dvpn.getWithdrawNodeBondInstructionAsync>;
   readonly withdrawNodeRevenue: Build<typeof dvpn.getWithdrawNodeRevenueInstructionAsync>;
   readonly withdrawProviderBalance: Build<typeof dvpn.getWithdrawProviderBalanceInstructionAsync>;
@@ -61,9 +61,19 @@ export function newOperator(client: Client): Operator {
     startCloseLease: builder(client, dvpn.getStartCloseLeaseInstructionAsync),
     sweepNodeFees: batchBuilder(client, 'sweep', dvpn.getSweepNodeFeesInstructionAsync),
     sweepProviderFees: batchBuilder(client, 'sweep', dvpn.getSweepProviderFeesInstructionAsync),
-    updateNode: builder(client, dvpn.getUpdateNodeInstruction),
-    updatePlan: builder(client, dvpn.getUpdatePlanInstruction),
-    updateProvider: builder(client, dvpn.getUpdateProviderInstruction),
+    updateNode: changer(client, dvpn.getUpdateNodeInstruction, {
+      country: null,
+      prices: null,
+      protocols: null,
+      uri: null,
+    }),
+    updatePlan: changer(client, dvpn.getUpdatePlanInstruction, {
+      dataCapGb: null,
+      durationSeconds: null,
+      maxConnections: null,
+      price: null,
+    }),
+    updateProvider: changer(client, dvpn.getUpdateProviderInstruction, { uri: null }),
     withdrawNodeBond: builder(client, dvpn.getWithdrawNodeBondInstructionAsync),
     withdrawNodeRevenue: builder(client, dvpn.getWithdrawNodeRevenueInstructionAsync),
     withdrawProviderBalance: builder(client, dvpn.getWithdrawProviderBalanceInstructionAsync),

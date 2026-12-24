@@ -52,8 +52,7 @@ export function parseEvents<TValue>(
     } else if (ENDED.test(line)) {
       running.pop();
     } else if (line.startsWith(DATA_PREFIX) && running.at(-1) === programId) {
-      const encoded = line.slice(DATA_PREFIX.length);
-      const event = BASE64.test(encoded) ? parse(getBase64Encoder().encode(encoded)) : undefined;
+      const event = parseEvent(line.slice(DATA_PREFIX.length), parse);
       if (event !== undefined) events.push(event);
     }
   }
@@ -75,5 +74,15 @@ export async function* streamEvents<TValue>(
     for (const event of parseEvents(value.logs, programId, parse)) {
       yield { signature: value.signature, slot: context.slot, value: event };
     }
+  }
+}
+
+function parseEvent<TValue>(encoded: string, parse: EventParser<TValue>): TValue | undefined {
+  if (!BASE64.test(encoded)) return undefined;
+  try {
+    return parse(getBase64Encoder().encode(encoded));
+  } catch {
+    // As in Go: one that cannot be read is left out, and the others of the transaction are still given.
+    return undefined;
   }
 }

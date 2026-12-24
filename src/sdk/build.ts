@@ -37,6 +37,15 @@ export type Build<TBuilder> = (input: BuildInput<InputOf<TBuilder>>) => Promise<
 /** Makes one instruction for many accounts, which must be sorted: see `sortedUniqueSubjects` and `splitBatches`. */
 export type BuildBatch<TBuilder> = (input: BuildInput<InputOf<TBuilder>> & Subjects) => Promise<Instruction>;
 
+/** The fields that an instruction can leave as they are. */
+type Changeable<TInput> = { [TKey in keyof TInput]-?: null extends TInput[TKey] ? TKey : never }[keyof TInput];
+
+/** Makes an instruction that changes something. A field that is not given stays as it is. */
+export type BuildChange<TBuilder> = (
+  input: Omit<BuildInput<InputOf<TBuilder>>, Changeable<InputOf<TBuilder>>> &
+    Partial<Pick<InputOf<TBuilder>, Changeable<InputOf<TBuilder>>>>,
+) => Promise<Instruction>;
+
 interface Payers {
   readonly authority?: HasAddress;
   readonly granter?: HasAddress;
@@ -79,4 +88,14 @@ export function builder<TBuilder extends Builder>(
     };
     return build(filled as never, { programAddress: programId });
   };
+}
+
+/** Like `builder`, for an instruction that changes something. `unchanged` names every field that may be left out. */
+export function changer<TBuilder extends Builder>(
+  client: Client,
+  build: TBuilder,
+  unchanged: Readonly<Record<Changeable<InputOf<TBuilder>>, null>>,
+): BuildChange<TBuilder> {
+  const buildAll = builder(client, build);
+  return (input) => buildAll({ ...unchanged, ...input } as never);
 }

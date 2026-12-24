@@ -75,6 +75,16 @@ function eventParser(name, events) {
   ].join('\n');
 }
 
+// Some instructions do not say which token program they take, and the generator then guesses the old one. A program has
+// one token, and another of its instructions names the token program.
+function nameTokenProgram(idl) {
+  const accounts = idl.instructions.flatMap((instruction) => instruction.accounts);
+  const tokenPrograms = accounts.filter(({ name }) => name === 'token_program');
+  const named = new Set(tokenPrograms.flatMap(({ address }) => address ?? []));
+  if (named.size !== 1) throw new Error(`the interface names ${named.size} token programs`);
+  for (const account of tokenPrograms) account.address ??= [...named][0];
+}
+
 function files(folder) {
   if (!existsSync(folder)) return [];
   return readdirSync(folder, { recursive: true, withFileTypes: true })
@@ -85,6 +95,7 @@ function files(folder) {
 
 async function render(name, folder) {
   const idl = JSON.parse(readFileSync(join(ROOT, 'idl', `${name}.json`), 'utf8'));
+  nameTokenProgram(idl);
   const root = rootNodeFromAnchor(idl);
   for (const [kind, expected] of [['instructions', idl.instructions], ['accounts', idl.accounts], ['errors', idl.errors]]) {
     if (root.program[kind].length !== expected.length) {

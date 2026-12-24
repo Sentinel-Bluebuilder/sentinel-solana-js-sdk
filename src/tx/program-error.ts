@@ -7,7 +7,10 @@ import { getDvpnErrorMessage } from '../generated/dvpn/index.js';
 const distributorMessage = getDistributorErrorMessage as Lookup;
 const dvpnMessage = getDvpnErrorMessage as Lookup;
 
-/** One of the Sentinel programs refused. Compare `code` with the constants `DVPN_ERROR__…` or `DISTRIBUTOR_ERROR__…`. */
+/**
+ * One of the Sentinel programs refused. Compare `code` with the constants `DVPN_ERROR__…` or `DISTRIBUTOR_ERROR__…`.
+ * As in Go, an error that the logs of the distributor name is a `TxError` instead, with the same `code`.
+ */
 export class ProgramError extends Error {
   override readonly name = 'ProgramError';
   readonly code: number;
