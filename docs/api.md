@@ -806,8 +806,10 @@ interface SendOptions {
    * replaced, as `settle` would send a refused one. For the same reason drop the record after an `UnsentError` or a
    * `RetryFailedError`, before you send again. Where several tabs or processes share the records, hold one lock per
    * payment until the send has ended. Two senders pay once only when the store refuses the second record.
-   * The `signal` ends the wait for this function, not the function: a record that is written after the send has ended
-   * has to be dropped too.
+   * We wait until this function ends, also after a stop, so that no record is written after the end of the send. When it
+   * looks at the `signal` itself, it may end only after its write has ended or was taken back. With a paymaster the
+   * transaction is already signed in full when this function is called: a send that has not ended is then unclear, not
+   * unsent.
    */
   readonly beforeSend?: (sent: InFlight) => Promise<void> | void;
   /** In place of the simulated use with its margin. */

@@ -9,7 +9,7 @@ import type {
 } from '@solana/kit';
 
 import { guardLog, type Log } from '../core/guard-log.js';
-import { abortable, sleep, untilAborted } from '../core/wait.js';
+import { abortable, sleep } from '../core/wait.js';
 import { findCause, messageOf, wrapError } from '../core/wrap-error.js';
 import type { DoorTransport } from '../door/door.js';
 import { RpcRefusedError } from '../door/rpc-error.js';
@@ -112,8 +112,10 @@ export interface SendOptions {
    * replaced, as `settle` would send a refused one. For the same reason drop the record after an `UnsentError` or a
    * `RetryFailedError`, before you send again. Where several tabs or processes share the records, hold one lock per
    * payment until the send has ended. Two senders pay once only when the store refuses the second record.
-   * The `signal` ends the wait for this function, not the function: a record that is written after the send has ended
-   * has to be dropped too.
+   * We wait until this function ends, also after a stop, so that no record is written after the end of the send. When it
+   * looks at the `signal` itself, it may end only after its write has ended or was taken back. With a paymaster the
+   * transaction is already signed in full when this function is called: a send that has not ended is then unclear, not
+   * unsent.
    */
   readonly beforeSend?: (sent: InFlight) => Promise<void> | void;
   /** In place of the simulated use with its margin. */
@@ -367,13 +369,10 @@ function mayRetry({ error, sent }: Failure): boolean {
   return findCause(error, BlockhashExpiredError) !== undefined || findCause(error, TransientRpcError) !== undefined;
 }
 
-async function record(
-  beforeSend: SendOptions['beforeSend'],
-  sent: InFlight,
-  signal: AbortSignal | undefined,
-): Promise<void> {
+async function record(beforeSend: SendOptions['beforeSend'], sent: InFlight): Promise<void> {
   try {
-    await untilAborted(signal, () => beforeSend?.(sent));
+    // No race with the signal: a write that outlives the send would bring back a record that the caller has dropped.
+    await beforeSend?.(sent);
   } catch (error) {
     throw wrapError('recording the transaction before the send', error);
   }
@@ -394,7 +393,8 @@ async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promis
   const { raw, signature } = prepared;
   const inFlight = inFlightOf(prepared);
   try {
-    await record(beforeSend, inFlight, signal);
+    signal?.throwIfAborted();
+    await record(beforeSend, inFlight);
     signal?.throwIfAborted();
   } catch (error) {
     // A paymaster has the whole transaction by now and could send it.

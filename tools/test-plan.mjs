@@ -220,6 +220,7 @@ const FIXED = {
     ['failed-with-unreadable-logs', 'a payment that failed on the chain is told as failed, whatever its logs hold'],
     ['longest-wait-between-tries', 'a wait that a timer cannot keep is cut, and not left out'],
     ['stop-is-no-proof', 'a stop by the app is never proof that nothing was sent, whatever error it gives'],
+    ['no-record-after-the-end', 'a send ends only after the record is written, also after a stop'],
     ['error-of-another-payment', 'an error from outside is only a cause, and never the end of this payment'],
     ['app-that-never-ends', 'a signer, a paymaster or a record that never ends is left with the signal'],
     ['two-equal-payments-of-two-senders', 'two senders with one key and equal payments make two signatures'],

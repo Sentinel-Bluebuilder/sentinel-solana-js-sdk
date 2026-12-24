@@ -237,6 +237,24 @@ describe('T4/error-of-another-payment', () => {
   });
 });
 
+describe('T4/no-record-after-the-end', () => {
+  it.each([false, true])('a stop while the record is written, with a paymaster: %s', async (withPaymaster) => {
+    const { fake, pay, stop } = await start(withPaymaster);
+    let record: InFlight | undefined;
+    const beforeSend = async (sent: InFlight): Promise<void> => {
+      stop.abort(other);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      record = sent;
+    };
+    const error = await pay({}, { beforeSend });
+    // The caller drops the record of a payment that was not sent, so nothing may write it after that.
+    expect(record).toBeDefined();
+    expect(error).toBeInstanceOf(withPaymaster ? IndeterminateError : UnsentError);
+    expect(recordOf(error)).toEqual(withPaymaster ? record : undefined);
+    expect(fake.sent).toEqual([]);
+  });
+});
+
 describe('T4/app-that-never-ends', () => {
   const enough = new Error('enough');
 
@@ -275,20 +293,6 @@ describe('T4/app-that-never-ends', () => {
     const error = await pay({ paymaster: paymasterWith(await generateKeyPairSigner(), { sign: hang(stop) }) });
     expect(error).toBeInstanceOf(IndeterminateError);
     expect(recordOf(error)).toBeUndefined();
-    expect(fake.sent).toEqual([]);
-  });
-
-  it.each([false, true])('the record, with a paymaster: %s', async (withPaymaster) => {
-    const { fake, pay, stop } = await start(withPaymaster);
-    const never = hang(stop);
-    let record: InFlight | undefined;
-    const beforeSend = (sent: InFlight): Promise<never> => {
-      record = sent;
-      return never();
-    };
-    const error = await pay({}, { beforeSend });
-    expect(error).toBeInstanceOf(withPaymaster ? IndeterminateError : UnsentError);
-    if (withPaymaster) expect(recordOf(error)).toEqual(record);
     expect(fake.sent).toEqual([]);
   });
 

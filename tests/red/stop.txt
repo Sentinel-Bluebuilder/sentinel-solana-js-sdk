@@ -10,7 +10,7 @@ a paymaster that never gives its address is waited for|src/tx/paymaster.ts|s/unt
 a paymaster that never names its fee is waited for|src/tx/paymaster.ts|s/untilAborted\(signal, \(\) => (paymaster\?\.feeTransfer\(signer, signal\))\)/$1/|tests/tx/stop.test.ts
 a paymaster that never gives a quote is waited for|src/tx/prepare.ts|s/untilAborted\(signal, \(\) => (feeTransfer\.quote\(compileTransaction\(message\), signal\))\)/$1/|tests/tx/stop.test.ts
 a paymaster that never signs is waited for|src/tx/prepare.ts|s/untilAborted\(signal, \(\) => (paymaster\.sign\(transaction, signal\))\)/$1/|tests/tx/stop.test.ts
-a record that is never written is waited for|src/tx/tx.ts|s/untilAborted\(signal, \(\) => (beforeSend\?\.\(sent\))\)/$1/|tests/tx/stop.test.ts
+a record is still being written when the send ends|src/tx/tx.ts|s/await beforeSend\?\.\(sent\);/await Promise.race([new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason))), beforeSend?.(sent)]);/; s/(function record\([^)]+sent: InFlight)\)/$1, signal?: AbortSignal)/; s/record\(beforeSend, inFlight\)/record(beforeSend, inFlight, signal)/|tests/tx/stop.test.ts
 an unclear outcome at the paymaster has no record|src/tx/tx.ts|s/new IndeterminateError\(inFlight, label, error\)/new IndeterminateError(undefined, label, error)/|tests/tx/stop.test.ts
 an unclear outcome after the send has no record|src/tx/confirm.ts|s/new IndeterminateError\(inFlightOf\(signed\), label\)/new IndeterminateError(undefined, label)/|tests/tx/stop.test.ts tests/tx/confirm.test.ts
 the record of an unclear outcome cannot be read|src/tx/errors.ts|s/return this\.#inFlight;/return undefined;/|tests/tx/errors.test.ts

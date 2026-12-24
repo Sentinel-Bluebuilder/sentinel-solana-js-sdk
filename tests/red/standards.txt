@@ -16,7 +16,7 @@ version 0 has no limits|src/tx/prepare.ts|s/limited\(createTransactionMessage\(\
 the size is not looked at|src/tx/prepare.ts|s/if \(bytes > limit\)/if (false)/|tests/tx/tx.test.ts
 the number of accounts is not looked at|src/tx/prepare.ts|s/accounts\.size > MAX_ACCOUNTS_V1/false/|tests/tx/tx.test.ts
 only the configured size counts|src/tx/prepare.ts|s/Math\.min\(config\.maxTransactionBytes, getTransactionMessageSizeLimit\(message\)\)/config.maxTransactionBytes/|tests/tx/tx.test.ts
-nothing is recorded|src/tx/tx.ts|s/await record\(beforeSend, inFlight, signal\);/void record;/|tests/tx/inflight.test.ts
+nothing is recorded|src/tx/tx.ts|s/await record\(beforeSend, inFlight\);/void record;/|tests/tx/inflight.test.ts
 a failed record is passed over|src/tx/tx.ts|s/throw wrapError\('recording the transaction before the send', error\);/void error;/|tests/tx/inflight.test.ts
 the bytes go out once only|src/tx/confirm.ts|s/void rebroadcast\(wait\);/void rebroadcast;/|tests/tx/faults.test.ts
 a lost answer counts as a refusal|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) /if (true /|tests/tx/faults.test.ts
