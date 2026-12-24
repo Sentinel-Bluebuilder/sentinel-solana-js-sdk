@@ -1,0 +1,38 @@
+{
+  "name": "sentinel-solana-js-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "JS/TS SDK for Sentinel on Solana. Built on Sentinel.",
+  "homepage": "https://sentinel.co",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "sideEffects": false,
+  "files": ["dist"],
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "fmt": "prettier --write src tests examples",
+    "fmt-check": "prettier --check src tests examples",
+    "lint": "eslint . --max-warnings 0",
+    "lint-selftest": "node tools/lint-selftest.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@solana/kit": "8.7.0",
+    "@solana/program-client-core": "8.7.0"
+  },
+  "devDependencies": {
+    "@codama/nodes-from-anchor": "1.5.7",
+    "@codama/renderers-js": "2.9.1",
+    "@eslint/js": "10.0.1",
+    "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "codama": "1.11.1",
+    "eslint": "10.17.0",
+    "fast-check": "5.0.1",
+    "prettier": "3.10.3",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}
