@@ -373,6 +373,11 @@ function blocksOf(file, checker) {
   };
   /** What the file does before each test belongs to all of them. */
   const hooks = file.statements.filter((one) => /^before(?:All|Each)\(/.test(one.getText()));
+  /** The constants of the file that hold vectors of Go, or are made of such a one. */
+  const holders = new Set(['readVectors']);
+  const usesOne = (node) => [...holders].some((name) => new RegExp(`\\b${name}\\b`).test(node.getText()));
+  for (const { declarationList } of file.statements.filter(ts.isVariableStatement))
+    for (const one of declarationList.declarations) if (usesOne(one)) holders.add(one.name.getText());
   const look = (node, above) => {
     let next = above;
     if (ts.isCallExpression(node)) {
@@ -388,7 +393,7 @@ function blocksOf(file, checker) {
             blocks.push({
               calls: callsIn([node, ...handedOver(node), ...hooks], checker),
               direct: callsIn([node], checker, fileOf(file)),
-              hasVectors: /\breadVectors\b/.test(node.getText()),
+              hasVectors: usesOne(node),
               file: fileOf(file),
               title,
             });

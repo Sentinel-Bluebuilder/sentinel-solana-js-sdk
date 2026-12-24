@@ -4,3 +4,7 @@ watch gives an account of another program|src/core/watch.ts|s/if \(value\.owner 
 rentPayer is always the signer|src/tx/tx.ts|s/if \(paymaster !== undefined\) this\.#rentPayer = payer;\s+return payer;/return signer;/|tests/tx/paymaster.test.ts
 settle asks without looking at the network|src/tx/tx.ts|s/(would look like an expired payment\.\n\s+)await this\.#checkNetwork\(context\);/$1/|tests/tx/inflight.test.ts
 settle takes a height that is reached for one that is past|src/tx/confirm.ts|s/height\.blockHeight > lastValidBlockHeight &&/height.blockHeight >= lastValidBlockHeight &&/|tests/tx/confirm.test.ts tests/tx/inflight.test.ts
+newAdmin gives nothing|src/sdk/admin.ts|s/(export function newAdmin\([^\n]*\n)/$1  if (client) return {} as never;\n/|tests/package/exports.test.ts
+newOperator gives nothing|src/sdk/operator.ts|s/(export function newOperator\([^\n]*\n)/$1  if (client) return {} as never;\n/|tests/package/exports.test.ts
+newUser gives nothing|src/sdk/user.ts|s/(export function newUser\([^\n]*\n)/$1  if (client) return {} as never;\n/|tests/package/exports.test.ts
+getOpenSubscriptionInstructionAsync has another discriminator|src/generated/dvpn/instructions/openSubscription.ts|s/new Uint8Array\(\[66/new Uint8Array([67/|tests/chain/subscriptions.test.ts
