@@ -16,7 +16,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | daemon | Tested | 33 | 27 | 0 | 6 | 0 |
 | distributor | Verified | 23 | 23 | 0 | 0 | 0 |
 | dvpn | Verified | 108 | 108 | 0 | 0 | 0 |
-| dvpn/filters | Tested | 138 | 12 | 0 | 126 | 0 |
+| dvpn/filters | Verified | 138 | 138 | 0 | 0 | 0 |
 | helpers | Verified | 12 | 12 | 0 | 0 | 0 |
 | keys | Tested | 3 | 1 | 0 | 2 | 0 |
 | node-transport | Verified | 1 | 1 | 0 | 0 | 0 |
@@ -31,7 +31,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | session | Verified (Go vectors) | 9 | 3 | 6 | 0 | 0 |
 | tx | Verified | 5 | 5 | 0 | 0 | 0 |
 | voucher | Verified (Go vectors) | 4 | 3 | 1 | 0 | 0 |
-| **all** | | 463 | 300 | 13 | 150 | 0 |
+| **all** | | 463 | 426 | 13 | 24 | 0 |
 
 ## Used in README.md and the examples, and not Verified
 
@@ -259,144 +259,144 @@ Nothing.
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `channelBumpFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelCloseStartedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelEscrowFilter` | Verified | T12/find-lost-channel<br>T2/%s/filters<br>T1/filter-of-wrong-length<br>and 2 more | the owner of a channel is looked for at the node<br>and 2 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
-| `channelIdFilter` | Tested | T2/%s/filters<br>T1/filter-of-wrong-length<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelModeFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelNodeFilter` | Verified | T12/find-lost-channel<br>T2/%s/filters<br>T5/live-reads<br>and 1 more | the owner of a channel is looked for at the node<br>and 2 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 1 more | – |
-| `channelNodeOpenedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelOpenedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelOpenerFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelOwnerFilter` | Verified | T12/find-lost-channel<br>T2/%s/filters<br>T7/live-daemon<br>and 6 more | the owner of a channel is looked for at the node<br>and 2 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 9 more | – |
-| `channelRatePerHourFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelRedeemedFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelRentRecipientFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelReservedFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelStatusFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelStreamBaseFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelStreamStartedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `channelVoucherSignerFilter` | Tested | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | – | a real run |
-| `configAuthorityFilter` | Tested | T2/%s/filters<br>T5/live-filters | configAuthorityFilter looks one byte further | – | a real run |
-| `configBumpFilter` | Tested | T2/%s/filters<br>T5/live-filters | configBumpFilter looks one byte further | – | a real run |
-| `configChannelCloseGraceSecondsFilter` | Tested | T2/%s/filters<br>T5/live-filters | configChannelCloseGraceSecondsFilter looks one byte further | – | a real run |
-| `configDecimalsFilter` | Tested | T2/%s/filters<br>T5/live-filters | configDecimalsFilter looks one byte further | – | a real run |
-| `configFeeBpsFilter` | Tested | T2/%s/filters<br>T5/live-filters | configFeeBpsFilter looks one byte further | – | a real run |
-| `configFeesAccruedFilter` | Tested | T2/%s/filters<br>T5/live-filters | configFeesAccruedFilter looks one byte further | – | a real run |
-| `configLeaseCloseGraceSecondsFilter` | Tested | T2/%s/filters<br>T5/live-filters | configLeaseCloseGraceSecondsFilter looks one byte further | – | a real run |
-| `configMinNodeBondFilter` | Tested | T2/%s/filters<br>T5/live-filters | configMinNodeBondFilter looks one byte further | – | a real run |
-| `configMinProviderBondFilter` | Tested | T2/%s/filters<br>T5/live-filters | configMinProviderBondFilter looks one byte further | – | a real run |
-| `configMintFilter` | Tested | T2/%s/filters<br>T5/live-filters | configMintFilter looks one byte further | – | a real run |
-| `configNodeListingTtlSecondsFilter` | Tested | T2/%s/filters<br>T5/live-filters | configNodeListingTtlSecondsFilter looks one byte further | – | a real run |
-| `configPausedMaskFilter` | Tested | T2/%s/filters<br>T5/live-filters | configPausedMaskFilter looks one byte further | – | a real run |
-| `configPendingAuthorityFilter` | Tested | T2/%s/filters<br>T5/live-filters | configPendingAuthorityFilter looks one byte further | – | a real run |
-| `configReservedFilter` | Tested | T2/%s/filters<br>T5/live-filters | configReservedFilter looks one byte further | – | a real run |
-| `configTreasuryFilter` | Tested | T2/%s/filters<br>T5/live-filters | configTreasuryFilter looks one byte further | – | a real run |
-| `configUnbondingSecondsFilter` | Tested | T2/%s/filters<br>T5/live-filters | configUnbondingSecondsFilter looks one byte further | – | a real run |
-| `configVaultFilter` | Tested | T2/%s/filters<br>T5/live-filters | configVaultFilter looks one byte further | – | a real run |
-| `grantAllowanceFilter` | Tested | T2/%s/filters<br>T5/live-filters | grantAllowanceFilter looks one byte further | – | a real run |
-| `grantBumpFilter` | Tested | T2/%s/filters<br>T5/live-filters | grantBumpFilter looks one byte further | – | a real run |
-| `grantCreatedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | grantCreatedAtFilter looks one byte further | – | a real run |
-| `grantExpiresAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | grantExpiresAtFilter looks one byte further | – | a real run |
-| `grantGranteeFilter` | Tested | T2/%s/filters<br>T5/live-filters | grantGranteeFilter looks one byte further | – | a real run |
-| `grantGranterFilter` | Verified | T2/%s/filters<br>T5/grant-life-cycle<br>T5/live-filters | grantGranterFilter looks one byte further | T5/grant-life-cycle (2026-12-24, devnet) | – |
-| `grantPermissionsFilter` | Tested | T2/%s/filters<br>T5/live-filters | grantPermissionsFilter looks one byte further | – | a real run |
-| `grantRentRecipientFilter` | Tested | T2/%s/filters<br>T5/live-filters | grantRentRecipientFilter looks one byte further | – | a real run |
-| `grantReservedFilter` | Tested | T2/%s/filters<br>T5/live-filters | grantReservedFilter looks one byte further | – | a real run |
-| `grantTargetFilter` | Tested | T2/%s/filters<br>T5/live-filters | grantTargetFilter looks one byte further | – | a real run |
-| `leaseBumpFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseBumpFilter looks one byte further | – | a real run |
-| `leaseCloseStartedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseCloseStartedAtFilter looks one byte further | – | a real run |
-| `leaseEscrowFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseEscrowFilter looks one byte further | – | a real run |
-| `leaseIdFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseIdFilter looks one byte further | – | a real run |
-| `leaseModeFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseModeFilter looks one byte further | – | a real run |
-| `leaseNodeFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseNodeFilter looks one byte further | – | a real run |
-| `leaseNodeOpenedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseNodeOpenedAtFilter looks one byte further | – | a real run |
-| `leaseOpenedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseOpenedAtFilter looks one byte further | – | a real run |
-| `leaseOpenerFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseOpenerFilter looks one byte further | – | a real run |
-| `leaseOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | leaseOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
-| `leaseProviderFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseProviderFilter looks one byte further | – | a real run |
-| `leaseRatePerHourFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseRatePerHourFilter looks one byte further | – | a real run |
-| `leaseRedeemedFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseRedeemedFilter looks one byte further | – | a real run |
-| `leaseRentRecipientFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseRentRecipientFilter looks one byte further | – | a real run |
-| `leaseReservedFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseReservedFilter looks one byte further | – | a real run |
-| `leaseStatusFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseStatusFilter looks one byte further | – | a real run |
-| `leaseStreamBaseFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseStreamBaseFilter looks one byte further | – | a real run |
-| `leaseStreamStartedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseStreamStartedAtFilter looks one byte further | – | a real run |
-| `leaseVoucherSignerFilter` | Tested | T2/%s/filters<br>T5/live-filters | leaseVoucherSignerFilter looks one byte further | – | a real run |
-| `nodeBondFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeBumpFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeChannelPricePerGbFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeChannelPricePerHourFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeCountryFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeFeesAccruedFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeIdFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeLeasePricePerHourFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeListedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeOpenedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | a time is written as an unsigned number of half the size<br>and 1 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
-| `nodeProtocolsFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeRentRecipientFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeReservedFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeRevenueFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeStatusFilter` | Tested | T2/%s/filters<br>T1/filter-of-wrong-length<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeUnbondingBondFilter` | Tested | T2/%s/filters<br>T5/live-filters | nodeUnbondingBondFilter looks one byte further | – | a real run |
-| `nodeUnbondingBumpFilter` | Tested | T2/%s/filters<br>T5/live-filters | nodeUnbondingBumpFilter looks one byte further | – | a real run |
-| `nodeUnbondingClosedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | nodeUnbondingClosedAtFilter looks one byte further | – | a real run |
-| `nodeUnbondingNodeIdFilter` | Tested | T2/%s/filters<br>T5/live-filters | nodeUnbondingNodeIdFilter looks one byte further | – | a real run |
-| `nodeUnbondingOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | nodeUnbondingOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
-| `nodeUnbondingRentRecipientFilter` | Tested | T2/%s/filters<br>T5/live-filters | nodeUnbondingRentRecipientFilter looks one byte further | – | a real run |
-| `nodeUnbondingReservedFilter` | Tested | T2/%s/filters<br>T5/live-filters | nodeUnbondingReservedFilter looks one byte further | – | a real run |
-| `nodeUriFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `nodeUriLenFilter` | Tested | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | – | a real run |
-| `planBumpFilter` | Tested | T2/%s/filters<br>T5/live-filters | planBumpFilter looks one byte further | – | a real run |
-| `planDataCapGbFilter` | Tested | T2/%s/filters<br>T5/live-filters | planDataCapGbFilter looks one byte further | – | a real run |
-| `planDurationSecondsFilter` | Tested | T2/%s/filters<br>T5/live-filters | planDurationSecondsFilter looks one byte further | – | a real run |
-| `planIdFilter` | Tested | T2/%s/filters<br>T5/live-filters | planIdFilter looks one byte further | – | a real run |
-| `planMaxConnectionsFilter` | Tested | T2/%s/filters<br>T5/live-filters | planMaxConnectionsFilter looks one byte further | – | a real run |
-| `planPriceFilter` | Tested | T2/%s/filters<br>T5/live-filters | planPriceFilter looks one byte further | – | a real run |
-| `planProviderFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | planProviderFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 7 more | – |
-| `planRentRecipientFilter` | Tested | T2/%s/filters<br>T5/live-filters | planRentRecipientFilter looks one byte further | – | a real run |
-| `planReservedFilter` | Tested | T2/%s/filters<br>T5/live-filters | planReservedFilter looks one byte further | – | a real run |
-| `planStatusFilter` | Tested | T2/%s/filters<br>T5/live-filters | planStatusFilter looks one byte further | – | a real run |
-| `providerBalanceFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerBalanceFilter looks one byte further | – | a real run |
-| `providerBondFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerBondFilter looks one byte further | – | a real run |
-| `providerBumpFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerBumpFilter looks one byte further | – | a real run |
-| `providerFeesAccruedFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerFeesAccruedFilter looks one byte further | – | a real run |
-| `providerIdFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerIdFilter looks one byte further | – | a real run |
-| `providerOpenLeasesFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerOpenLeasesFilter looks one byte further | – | a real run |
-| `providerOpenPlansFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerOpenPlansFilter looks one byte further | – | a real run |
-| `providerOpenedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerOpenedAtFilter looks one byte further | – | a real run |
-| `providerOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | providerOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 7 more | – |
-| `providerRentRecipientFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerRentRecipientFilter looks one byte further | – | a real run |
-| `providerReservedFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerReservedFilter looks one byte further | – | a real run |
-| `providerRevenueFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerRevenueFilter looks one byte further | – | a real run |
-| `providerStatusFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerStatusFilter looks one byte further | – | a real run |
-| `providerUnbondingBondFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerUnbondingBondFilter looks one byte further | – | a real run |
-| `providerUnbondingBumpFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerUnbondingBumpFilter looks one byte further | – | a real run |
-| `providerUnbondingClosedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerUnbondingClosedAtFilter looks one byte further | – | a real run |
-| `providerUnbondingOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | providerUnbondingOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
-| `providerUnbondingProviderIdFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerUnbondingProviderIdFilter looks one byte further | – | a real run |
-| `providerUnbondingRentRecipientFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerUnbondingRentRecipientFilter looks one byte further | – | a real run |
-| `providerUnbondingReservedFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerUnbondingReservedFilter looks one byte further | – | a real run |
-| `providerUriFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerUriFilter looks one byte further | – | a real run |
-| `providerUriLenFilter` | Tested | T2/%s/filters<br>T5/live-filters | providerUriLenFilter looks one byte further | – | a real run |
-| `subscriptionBumpFilter` | Tested | T2/%s/filters<br>T5/live-filters | subscriptionBumpFilter looks one byte further | – | a real run |
-| `subscriptionDataCapGbFilter` | Tested | T2/%s/filters<br>T5/live-filters | subscriptionDataCapGbFilter looks one byte further | – | a real run |
-| `subscriptionExpiresAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | subscriptionExpiresAtFilter looks one byte further | – | a real run |
-| `subscriptionMaxConnectionsFilter` | Tested | T2/%s/filters<br>T5/live-filters | subscriptionMaxConnectionsFilter looks one byte further | – | a real run |
-| `subscriptionOpenedAtFilter` | Tested | T2/%s/filters<br>T5/live-filters | subscriptionOpenedAtFilter looks one byte further | – | a real run |
-| `subscriptionOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | subscriptionOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
-| `subscriptionPlanFilter` | Tested | T2/%s/filters<br>T5/live-filters | subscriptionPlanFilter looks one byte further | – | a real run |
-| `subscriptionPriceFilter` | Tested | T2/%s/filters<br>T5/live-filters | subscriptionPriceFilter looks one byte further | – | a real run |
-| `subscriptionProviderFilter` | Verified | T2/%s/filters<br>T5/live-filters | subscriptionProviderFilter looks one byte further | T12/example sell-a-plan (2026-12-24, devnet) | – |
-| `subscriptionRentRecipientFilter` | Tested | T2/%s/filters<br>T5/live-filters | subscriptionRentRecipientFilter looks one byte further | – | a real run |
-| `subscriptionReservedFilter` | Tested | T2/%s/filters<br>T5/live-filters | subscriptionReservedFilter looks one byte further | – | a real run |
-| `userBalanceFilter` | Tested | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | – | a real run |
-| `userBumpFilter` | Tested | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | – | a real run |
-| `userOpenChannelsFilter` | Tested | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | – | a real run |
-| `userOwnerFilter` | Tested | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | – | a real run |
-| `userRentRecipientFilter` | Tested | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | – | a real run |
-| `userReservedFilter` | Tested | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | – | a real run |
+| `channelBumpFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelCloseStartedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelEscrowFilter` | Verified | T12/find-lost-channel<br>T2/%s/filters<br>T1/filter-of-wrong-length<br>and 2 more | the owner of a channel is looked for at the node<br>and 2 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 2 more | – |
+| `channelIdFilter` | Verified | T2/%s/filters<br>T1/filter-of-wrong-length<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelModeFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelNodeFilter` | Verified | T12/find-lost-channel<br>T2/%s/filters<br>T5/live-reads<br>and 1 more | the owner of a channel is looked for at the node<br>and 2 more | T5/live-reads (2026-12-24, devnet)<br>T5/live-reads (2026-12-24, devnet)<br>and 2 more | – |
+| `channelNodeOpenedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelOpenedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelOpenerFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelOwnerFilter` | Verified | T12/find-lost-channel<br>T2/%s/filters<br>T7/live-daemon<br>and 6 more | the owner of a channel is looked for at the node<br>and 2 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 10 more | – |
+| `channelRatePerHourFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelRedeemedFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelRentRecipientFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelReservedFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelStatusFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelStreamBaseFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelStreamStartedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `channelVoucherSignerFilter` | Verified | T2/%s/filters<br>T5/live-filters | the owner of a channel is looked for at the node<br>and 2 more | T5/live-filters (2026-12-25, devnet) | – |
+| `configAuthorityFilter` | Verified | T2/%s/filters<br>T5/live-filters | configAuthorityFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configBumpFilter` | Verified | T2/%s/filters<br>T5/live-filters | configBumpFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configChannelCloseGraceSecondsFilter` | Verified | T2/%s/filters<br>T5/live-filters | configChannelCloseGraceSecondsFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configDecimalsFilter` | Verified | T2/%s/filters<br>T5/live-filters | configDecimalsFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configFeeBpsFilter` | Verified | T2/%s/filters<br>T5/live-filters | configFeeBpsFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configFeesAccruedFilter` | Verified | T2/%s/filters<br>T5/live-filters | configFeesAccruedFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configLeaseCloseGraceSecondsFilter` | Verified | T2/%s/filters<br>T5/live-filters | configLeaseCloseGraceSecondsFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configMinNodeBondFilter` | Verified | T2/%s/filters<br>T5/live-filters | configMinNodeBondFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configMinProviderBondFilter` | Verified | T2/%s/filters<br>T5/live-filters | configMinProviderBondFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configMintFilter` | Verified | T2/%s/filters<br>T5/live-filters | configMintFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configNodeListingTtlSecondsFilter` | Verified | T2/%s/filters<br>T5/live-filters | configNodeListingTtlSecondsFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configPausedMaskFilter` | Verified | T2/%s/filters<br>T5/live-filters | configPausedMaskFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configPendingAuthorityFilter` | Verified | T2/%s/filters<br>T5/live-filters | configPendingAuthorityFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configReservedFilter` | Verified | T2/%s/filters<br>T5/live-filters | configReservedFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configTreasuryFilter` | Verified | T2/%s/filters<br>T5/live-filters | configTreasuryFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configUnbondingSecondsFilter` | Verified | T2/%s/filters<br>T5/live-filters | configUnbondingSecondsFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `configVaultFilter` | Verified | T2/%s/filters<br>T5/live-filters | configVaultFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `grantAllowanceFilter` | Verified | T2/%s/filters<br>T5/live-filters | grantAllowanceFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `grantBumpFilter` | Verified | T2/%s/filters<br>T5/live-filters | grantBumpFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `grantCreatedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | grantCreatedAtFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `grantExpiresAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | grantExpiresAtFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `grantGranteeFilter` | Verified | T2/%s/filters<br>T5/live-filters | grantGranteeFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `grantGranterFilter` | Verified | T2/%s/filters<br>T5/grant-life-cycle<br>T5/live-filters | grantGranterFilter looks one byte further | T5/grant-life-cycle (2026-12-24, devnet)<br>T5/live-filters (2026-12-25, devnet) | – |
+| `grantPermissionsFilter` | Verified | T2/%s/filters<br>T5/live-filters | grantPermissionsFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `grantRentRecipientFilter` | Verified | T2/%s/filters<br>T5/live-filters | grantRentRecipientFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `grantReservedFilter` | Verified | T2/%s/filters<br>T5/live-filters | grantReservedFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `grantTargetFilter` | Verified | T2/%s/filters<br>T5/live-filters | grantTargetFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseBumpFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseBumpFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseCloseStartedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseCloseStartedAtFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseEscrowFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseEscrowFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseIdFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseIdFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseModeFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseModeFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseNodeFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseNodeFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseNodeOpenedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseNodeOpenedAtFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseOpenedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseOpenedAtFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseOpenerFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseOpenerFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | leaseOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 7 more | – |
+| `leaseProviderFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseProviderFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseRatePerHourFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseRatePerHourFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseRedeemedFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseRedeemedFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseRentRecipientFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseRentRecipientFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseReservedFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseReservedFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseStatusFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseStatusFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseStreamBaseFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseStreamBaseFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseStreamStartedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseStreamStartedAtFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `leaseVoucherSignerFilter` | Verified | T2/%s/filters<br>T5/live-filters | leaseVoucherSignerFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeBondFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeBumpFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeChannelPricePerGbFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeChannelPricePerHourFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeCountryFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeFeesAccruedFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeIdFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeLeasePricePerHourFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeListedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeOpenedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | a time is written as an unsigned number of half the size<br>and 1 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 7 more | – |
+| `nodeProtocolsFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeRentRecipientFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeReservedFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeRevenueFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeStatusFilter` | Verified | T2/%s/filters<br>T1/filter-of-wrong-length<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeUnbondingBondFilter` | Verified | T2/%s/filters<br>T5/live-filters | nodeUnbondingBondFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeUnbondingBumpFilter` | Verified | T2/%s/filters<br>T5/live-filters | nodeUnbondingBumpFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeUnbondingClosedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | nodeUnbondingClosedAtFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeUnbondingNodeIdFilter` | Verified | T2/%s/filters<br>T5/live-filters | nodeUnbondingNodeIdFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeUnbondingOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | nodeUnbondingOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 7 more | – |
+| `nodeUnbondingRentRecipientFilter` | Verified | T2/%s/filters<br>T5/live-filters | nodeUnbondingRentRecipientFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeUnbondingReservedFilter` | Verified | T2/%s/filters<br>T5/live-filters | nodeUnbondingReservedFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeUriFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `nodeUriLenFilter` | Verified | T2/%s/filters<br>T5/live-filters | a time is written as an unsigned number of half the size<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `planBumpFilter` | Verified | T2/%s/filters<br>T5/live-filters | planBumpFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `planDataCapGbFilter` | Verified | T2/%s/filters<br>T5/live-filters | planDataCapGbFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `planDurationSecondsFilter` | Verified | T2/%s/filters<br>T5/live-filters | planDurationSecondsFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `planIdFilter` | Verified | T2/%s/filters<br>T5/live-filters | planIdFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `planMaxConnectionsFilter` | Verified | T2/%s/filters<br>T5/live-filters | planMaxConnectionsFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `planPriceFilter` | Verified | T2/%s/filters<br>T5/live-filters | planPriceFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `planProviderFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | planProviderFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 8 more | – |
+| `planRentRecipientFilter` | Verified | T2/%s/filters<br>T5/live-filters | planRentRecipientFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `planReservedFilter` | Verified | T2/%s/filters<br>T5/live-filters | planReservedFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `planStatusFilter` | Verified | T2/%s/filters<br>T5/live-filters | planStatusFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerBalanceFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerBalanceFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerBondFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerBondFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerBumpFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerBumpFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerFeesAccruedFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerFeesAccruedFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerIdFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerIdFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerOpenLeasesFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerOpenLeasesFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerOpenPlansFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerOpenPlansFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerOpenedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerOpenedAtFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | providerOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 8 more | – |
+| `providerRentRecipientFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerRentRecipientFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerReservedFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerReservedFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerRevenueFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerRevenueFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerStatusFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerStatusFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerUnbondingBondFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerUnbondingBondFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerUnbondingBumpFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerUnbondingBumpFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerUnbondingClosedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerUnbondingClosedAtFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerUnbondingOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | providerUnbondingOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 7 more | – |
+| `providerUnbondingProviderIdFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerUnbondingProviderIdFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerUnbondingRentRecipientFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerUnbondingRentRecipientFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerUnbondingReservedFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerUnbondingReservedFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerUriFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerUriFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `providerUriLenFilter` | Verified | T2/%s/filters<br>T5/live-filters | providerUriLenFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `subscriptionBumpFilter` | Verified | T2/%s/filters<br>T5/live-filters | subscriptionBumpFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `subscriptionDataCapGbFilter` | Verified | T2/%s/filters<br>T5/live-filters | subscriptionDataCapGbFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `subscriptionExpiresAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | subscriptionExpiresAtFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `subscriptionMaxConnectionsFilter` | Verified | T2/%s/filters<br>T5/live-filters | subscriptionMaxConnectionsFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `subscriptionOpenedAtFilter` | Verified | T2/%s/filters<br>T5/live-filters | subscriptionOpenedAtFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `subscriptionOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 4 more | subscriptionOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 7 more | – |
+| `subscriptionPlanFilter` | Verified | T2/%s/filters<br>T5/live-filters | subscriptionPlanFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `subscriptionPriceFilter` | Verified | T2/%s/filters<br>T5/live-filters | subscriptionPriceFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `subscriptionProviderFilter` | Verified | T2/%s/filters<br>T5/live-filters | subscriptionProviderFilter looks one byte further | T12/example sell-a-plan (2026-12-24, devnet)<br>T5/live-filters (2026-12-25, devnet) | – |
+| `subscriptionRentRecipientFilter` | Verified | T2/%s/filters<br>T5/live-filters | subscriptionRentRecipientFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `subscriptionReservedFilter` | Verified | T2/%s/filters<br>T5/live-filters | subscriptionReservedFilter looks one byte further | T5/live-filters (2026-12-25, devnet) | – |
+| `userBalanceFilter` | Verified | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `userBumpFilter` | Verified | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `userOpenChannelsFilter` | Verified | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `userOwnerFilter` | Verified | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `userRentRecipientFilter` | Verified | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
+| `userReservedFilter` | Verified | T2/%s/filters<br>T5/live-filters | a filter is lost<br>and 1 more | T5/live-filters (2026-12-25, devnet) | – |
 
 ## helpers
 
@@ -419,9 +419,9 @@ Nothing.
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `create` | Tested | a disk that is full<br>T1/go/diskfile/diskfile/TestSyncDir<br>T1/go/key/key/TestCreate_RefusesExisting<br>and 4 more | the folder of a saved key is not synced<br>and 21 more | – | a real run |
-| `load` | Verified | T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>a disk that is full<br>T1/go/diskfile/diskfile/TestSyncDir<br>and 13 more | the folder of a saved key is not synced<br>and 31 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 8 more | – |
-| `save` | Tested | T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>a disk that is full<br>T1/go/diskfile/diskfile/TestSyncDir<br>and 3 more | the folder of a saved key is not synced<br>and 23 more | – | a real run |
+| `create` | Tested | a disk that is full<br>what a key leaves behind<br>T1/go/diskfile/diskfile/TestSyncDir<br>and 5 more | the folder of a saved key is not synced<br>and 21 more | – | a real run |
+| `load` | Verified | T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>a disk that is full<br>what a key leaves behind<br>and 14 more | the folder of a saved key is not synced<br>and 31 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 8 more | – |
+| `save` | Tested | T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>a disk that is full<br>what a key leaves behind<br>and 5 more | the folder of a saved key is not synced<br>and 25 more | – | a real run |
 
 ## node-transport
 

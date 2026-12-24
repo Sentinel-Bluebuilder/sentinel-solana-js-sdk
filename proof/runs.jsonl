@@ -46,3 +46,4 @@
 {"date":"2026-12-25","case":"T9/breaks","run":"public run 51639489935","result":"1175 of 1175 breaks noticed"}
 {"date":"2026-12-25","case":"T3/dvpn, T3/distributor, T3/check-agrees, T3/own-parsers, T3/one-part-alone, T3/find-lost-channel","run":"public run 51644663791, tests/chain","result":"328 of 328 on the real program"}
 {"date":"2026-12-25","case":"T8/test","run":"public run 51644663791","result":"green on Linux, Windows and macOS, twice each: 3446 of 3469 passed on Linux, the others skipped"}
+{"date":"2026-12-25","case":"T5/live-filters","network":"devnet","run":"public run 51646718106","result":"12 of 12: 138 filters in 149 searches"}
