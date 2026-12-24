@@ -43,7 +43,7 @@ export default tseslint.config(
     files: ['src/**/*.ts'],
     rules: {
       '@typescript-eslint/no-magic-numbers': ['error', {
-        ignore: [0, 1, '0n', '1n'],
+        ignore: [-1, 0, 1, '0n', '1n'],
         ignoreEnums: true,
         ignoreNumericLiteralTypes: true,
         ignoreReadonlyClassProperties: true,
@@ -59,6 +59,8 @@ export default tseslint.config(
       'sentinel/go-order': 'error',
     },
   },
+  // Table tests hand over one value per column.
+  { files: ['tests/**/*.ts'], rules: { 'max-params': 'off' } },
   // The Go original has 789 lines; splitting it would lose the one-to-one mapping.
   { files: ['src/tx/tx.ts'], rules: { 'max-lines': ['error', 900] } },
   {
