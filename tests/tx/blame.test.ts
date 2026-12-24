@@ -102,6 +102,8 @@ describe('T4/who-is-to-blame', () => {
     expect(shouldFallBack(paymaster(), failed)).toBe(true);
     expect(shouldFallBack(paymaster(), failed, new AbortController().signal)).toBe(true);
     expect(shouldFallBack(paymaster(), new Error('of the program'))).toBe(false);
+    // Behind another error it is that of someone else, such as the wallet.
+    expect(shouldFallBack(paymaster(), new Error('signing', { cause: failed }))).toBe(false);
     expect(shouldFallBack(paymaster({ fallsBack: false }), failed)).toBe(false);
     expect(shouldFallBack(paymaster(), failed, AbortSignal.abort())).toBe(false);
     expect(shouldFallBack(undefined, failed)).toBe(false);

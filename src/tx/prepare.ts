@@ -25,6 +25,7 @@ import type {
   Address,
   Blockhash,
   Instruction,
+  SignatureBytes,
   Transaction,
   TransactionMessage,
   TransactionMessageWithBlockhashLifetime,
@@ -36,9 +37,15 @@ import { decodeTxError } from '../core/tx-error.js';
 import { abortable, sleep, untilAborted } from '../core/wait.js';
 import { messageOf, wrapError } from '../core/wrap-error.js';
 import type { NetworkName } from '../version/version.js';
-import { present } from './confirm.js';
+import { isNumberOfChain, present } from './confirm.js';
 import type { SendContext, SignedTransaction } from './confirm.js';
-import { BlockhashExpiredError, TooManyAccountsError, TransactionTooLargeError, TransientRpcError } from './errors.js';
+import {
+  BlockhashExpiredError,
+  EmptyAnswerError,
+  TooManyAccountsError,
+  TransactionTooLargeError,
+  TransientRpcError,
+} from './errors.js';
 import {
   blamesPaymaster,
   FeeTransferMismatchError,
@@ -78,6 +85,22 @@ export class HandedOverError extends Error {
 
   constructor(cause: unknown) {
     super(`the paymaster has the transaction: ${messageOf(cause)}`, { cause });
+  }
+}
+
+/**
+ * A read before the send failed. Only `prepare` makes it, and it comes out of `prepare` as it is, so what it says about
+ * another try is about this send: an error of the app, whatever its class, is never at this place.
+ */
+export class ReadFailedError extends Error {
+  override readonly name = 'ReadFailedError';
+  /** Another try with a new blockhash, or a little later, may work. */
+  readonly again: boolean;
+
+  constructor(doing: string, error: unknown) {
+    const cause = classifyPreparation(error);
+    super(`${doing}: ${messageOf(cause)}`, { cause });
+    this.again = cause !== error;
   }
 }
 
@@ -280,6 +303,8 @@ async function buildFresh(
       return present(present(answer).value);
     });
     const { lastValidBlockHeight } = lifetime;
+    // Without the height nobody could prove later that the payment has expired, or it would look so at once.
+    if (!isNumberOfChain(lastValidBlockHeight)) throw new EmptyAnswerError();
     forgetExpired(network, lastValidBlockHeight);
     const built = await buildWithFeeTransfer(draft, { ...limits, lifetime }, feeTransfer).catch((error: unknown) => {
       throw markOversizeFailed(paymaster, error);
@@ -344,12 +369,24 @@ function lastValidHeight({ messageBytes }: Transaction, { lifetimeConstraint }: 
   return lifetimeToken === lifetimeConstraint.blockhash ? lifetimeConstraint.lastValidBlockHeight : NEVER_REACHED;
 }
 
+/**
+ * The signatures in the order of the message, one for each account that has to sign, and no other. A wallet or a
+ * paymaster may give them in any order, but on the wire only the place tells whose signature it is, and the first one
+ * names the transaction.
+ */
+function orderSignatures({ messageBytes, signatures }: Transaction): Transaction['signatures'] {
+  const { header, staticAccounts } = getCompiledTransactionMessageDecoder().decode(messageBytes);
+  const addresses = staticAccounts.slice(0, header.numSignerAccounts);
+  const given: Readonly<Record<Address, SignatureBytes | null | undefined>> = signatures;
+  return Object.fromEntries<SignatureBytes | null>(addresses.map((address) => [address, given[address] ?? null]));
+}
+
 /** Runs a read before the send; an error says what was being read and whether it may work later. */
 async function read<T>(doing: string, call: () => Promise<T>): Promise<T> {
   try {
     return await call();
   } catch (error) {
-    throw wrapError(doing, classifyPreparation(error));
+    throw new ReadFailedError(doing, error);
   }
 }
 
@@ -387,7 +424,10 @@ async function sign(message: Message, draft: Draft): Promise<Transaction> {
   const { signal } = context;
   let signed: Transaction;
   try {
-    signed = await untilAborted(signal, () => partiallySignTransactionMessageWithSigners(message, abortable(signal)));
+    const given = await untilAborted(signal, () =>
+      partiallySignTransactionMessageWithSigners(message, abortable(signal)),
+    );
+    signed = { ...given, signatures: orderSignatures(given) };
   } catch (error) {
     throw wrapError('signing', error);
   }
@@ -440,5 +480,5 @@ async function signWithPaymaster(
       (await verifySignature(await getPublicKeyFromAddress(address), signature, signed.messageBytes));
     if (!valid) throw new PaymasterSignatureError(address);
   }
-  return { ...transaction, signatures: signed.signatures };
+  return { ...transaction, signatures: orderSignatures({ ...transaction, signatures: signed.signatures }) };
 }

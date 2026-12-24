@@ -7,7 +7,7 @@ a failed question about the network passes|src/tx/network.ts|s/if \(isMethodNotF
 a send does not ask for the network|src/tx/tx.ts|s/(      checkNames\(options, SEND_NAMES\);\n)      await this\.#checkNetwork\(context\);/$1/|tests/tx/tx.test.ts
 every send asks for the network|src/tx/tx.ts|s/if \(this\.#networkChecked\) return;//|tests/tx/tx.test.ts
 a refusal of the simulation is not looked at|src/tx/prepare.ts|s/if \(txError !== null && txError !== undefined\)/if (false)/|tests/tx/tx.test.ts
-a clear refusal is tried again|src/tx/tx.ts|s/return findCause\(error, BlockhashExpiredError\)[^;]+;/return true;/|tests/tx/faults.test.ts
+a clear refusal is tried again|src/tx/tx.ts|s/const again = isTransient\(error\);/const again = true;/|tests/tx/faults.test.ts
 a clear refusal is followed|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) /if (false /|tests/tx/faults.test.ts
 the compute limit has no margin|src/tx/prepare.ts|s/const withMargin = [^;]+;/const withMargin = consumed;/|tests/tx/tx.test.ts
 version 1 has no limits|src/tx/prepare.ts|s/limited\(createTransactionMessage\(\{ version: 1 \}\)\)/createTransactionMessage({ version: 1 })/|tests/tx/tx.test.ts
@@ -21,7 +21,7 @@ a failed record is passed over|src/tx/tx.ts|s/throw wrapError\('recording the tr
 the bytes go out once only|src/tx/confirm.ts|s/void rebroadcast\(wait\);/void rebroadcast;/|tests/tx/faults.test.ts
 a lost answer counts as a refusal|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) /if (true /|tests/tx/faults.test.ts
 a rate limit inside a 200 counts as a refusal|src/tx/rpc-failure.ts|s/const REFUSED_CODES: readonly number\[\] = \[/const REFUSED_CODES: readonly number[] = [-32429,/|tests/tx/faults.test.ts
-the text of a refusal means expired|src/tx/tx.ts|s/error: wrapError\('sending transaction', cause\)/error: messageOf(error).includes('blockhash') ? new BlockhashExpiredError({ cause }) : cause/|tests/tx/faults.test.ts
+the text of a refusal means expired|src/tx/tx.ts|s/const again = isTransient\(error\);/const again = isTransient(error) \x7c\x7c messageOf(error).toLowerCase().includes('blockhash');/|tests/tx
 nothing ever expires|src/tx/confirm.ts|s/height\.blockHeight > lastValidBlockHeight &&/false &&/|tests/tx/faults.test.ts
 the slot of the status is not compared|src/tx/confirm.ts|s/status\.contextSlot >= height\.absoluteSlot/true/|tests/tx/faults.test.ts
 a transaction that is not confirmed yet counts as unknown|src/tx/confirm.ts|s/status\.state === 'unknown' &&/status.state !== 'landed' &&/|tests/tx/faults.test.ts

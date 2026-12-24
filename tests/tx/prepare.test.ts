@@ -4,11 +4,13 @@ import {
   getBase58Encoder,
   getCompiledTransactionMessageDecoder,
   getCompiledTransactionMessageEncoder,
+  getPublicKeyFromAddress,
   getU64Encoder,
   partiallySignTransaction,
   signBytes,
+  verifySignature,
 } from '@solana/kit';
-import type { Blockhash, KeyPairSigner, Transaction, TransactionSigner } from '@solana/kit';
+import type { Address, Blockhash, KeyPairSigner, Transaction, TransactionSigner } from '@solana/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
@@ -163,7 +165,72 @@ describe('T4/wallet-gives-equal-payments', () => {
     expect(fake.sent).toHaveLength(1);
   });
 });
+
+describe('T4/signatures-in-another-order', () => {
+  const reversed = ({ signatures }: Transaction): Transaction['signatures'] =>
+    Object.fromEntries(Object.entries(signatures).reverse());
+
+  /** On the wire a signature belongs to the account at its place, and the first one names the transaction. */
+  async function expectWellSigned(sent: SentTransaction | undefined, signature: string): Promise<void> {
+    if (sent === undefined) throw new Error('nothing was sent');
+    const { messageBytes, signatures } = sent.transaction;
+    const entries = Object.entries(signatures) as [Address, Parameters<typeof verifySignature>[1]][];
+    expect(entries).toHaveLength(2);
+    for (const [address, one] of entries) {
+      expect(await verifySignature(await getPublicKeyFromAddress(address), one, messageBytes)).toBe(true);
+    }
+    expect(signature).toBe(sent.signature);
+  }
+
+  describe.each([0, 1] as const)('in version %i', (version) => {
+    it('from a wallet', async () => {
+      const { fake, newSender, signer } = await setUp();
+      const other = await generateKeyPairSigner();
+      const wallet = walletOf(signer, (transaction) => ({ signatures: reversed(transaction) }));
+      const payments = [transfer(other.address, signer.address)];
+      const { signature } = await newSender().send(wallet, payments, { signers: [other], version });
+      await expectWellSigned(fake.sent[0], signature);
+    });
+
+    it('from a wallet, with a signature that nobody asked for', async () => {
+      const { fake, newSender, signer } = await setUp();
+      const other = await generateKeyPairSigner();
+      const wallet = walletOf(signer, ({ signatures }) => ({
+        signatures: { [SYSTEM]: new Uint8Array(64).fill(1), ...signatures },
+      }));
+      const payments = [transfer(other.address, signer.address)];
+      const { signature } = await newSender().send(wallet, payments, { signers: [other], version });
+      await expectWellSigned(fake.sent[0], signature);
+    });
+
+    it('from a paymaster, with a signature that nobody asked for', async () => {
+      const { fake, newSender, signer } = await setUp();
+      const key = await generateKeyPairSigner();
+      const paymaster = paymasterWith(key, {
+        sign: async (transaction) => {
+          const signed = await partiallySignTransaction([key.keyPair], transaction);
+          const extra = { [SYSTEM]: new Uint8Array(64).fill(1) };
+          return { ...signed, signatures: { ...extra, ...reversed(signed) } };
+        },
+      });
+      const { signature } = await newSender({}, { paymaster }).send(signer, payOne(signer), { version });
+      await expectWellSigned(fake.sent[0], signature);
+    });
+  });
+});
+
 describe('T4/nothing-without-a-signature', () => {
+  it('sends nothing when the server names no last height for its blockhash (T4/height-half-answered)', async () => {
+    const { fake, newSender, signer } = await setUp();
+    const value = { blockhash: fake.blockhash, lastValidBlockHeight: null };
+    fake.fault = (method) =>
+      method === 'getLatestBlockhash' ? { result: { context: { slot: 7 }, value } } : undefined;
+    const error = await failure(newSender().send(signer, payOne(signer)));
+    expect(error).toBeInstanceOf(UnsentError);
+    expect(error.message).toContain('empty answer');
+    expect(fake.sent).toHaveLength(0);
+  });
+
   it('sends nothing when the wallet does not sign', async () => {
     const { fake, newSender, signer } = await setUp();
     const wallet = { address: signer.address, signTransactions: () => Promise.resolve([{}]) } as never;

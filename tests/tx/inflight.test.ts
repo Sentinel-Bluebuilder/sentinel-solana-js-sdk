@@ -5,6 +5,7 @@ import type { DoorTransport } from '../../src/door/door.js';
 import { IndeterminateError, UnsentError } from '../../src/tx/errors.js';
 import type { InFlight, OutcomeState } from '../../src/tx/inflight.js';
 import { WrongNetworkError } from '../../src/tx/network.js';
+import { InvalidConfigError } from '../../src/validate/validate.js';
 import { blockhashOf } from '../support/fake-rpc.js';
 import type { FakeRpc } from '../support/fake-rpc.js';
 import { failure, newBlockhashEachTry, setUp, SYSTEM, transfer } from '../support/sender.js';
@@ -176,6 +177,49 @@ describe('Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-sen
       expect(fake.sent).toHaveLength(0);
     },
   );
+
+  it.each([
+    ['a height that became null', { lastValidBlockHeight: null }, 'lastValidBlockHeight'],
+    ['a height that is empty', { lastValidBlockHeight: '' }, 'lastValidBlockHeight'],
+    ['a height as a text', { lastValidBlockHeight: '250' }, 'lastValidBlockHeight'],
+    ['a height as a number', { lastValidBlockHeight: 250 }, 'lastValidBlockHeight'],
+    ['no height', { lastValidBlockHeight: undefined }, 'lastValidBlockHeight'],
+    ['the height 0, which BigInt makes of an empty text', { lastValidBlockHeight: 0n }, 'lastValidBlockHeight'],
+    ['no signature', { signature: undefined }, 'signature is not'],
+    ['a signature that is cut off', { signature: '1'.repeat(63) }, 'signature is not'],
+    ['a signature with a letter that is none', { signature: '0'.repeat(64) }, 'signature is not'],
+    ['bytes that became null', { raw: null }, 'raw'],
+    ['no bytes in the text', { raw: '' }, 'raw'],
+    ['a text that is no base64', { raw: '%%%' }, 'raw'],
+    ['bytes that are no transaction', { raw: 'c2lnbmVk' }, 'raw'],
+  ])('%s: the record is refused before anything is asked (T4/record-from-a-store)', async (_, change, field) => {
+    const sent = await recordOne();
+    const { fake, newSender } = await setUp();
+    // Past the height of every record, so what counts as 0 would be expired.
+    fake.blockHeight = LAST_VALID + 1;
+    const error = await failure(newSender().settle({ ...sent, ...change } as never));
+    expect(error).toBeInstanceOf(InvalidConfigError);
+    expect(error.message).toContain(field);
+    expect(fake.methods).toEqual([]);
+  });
+
+  it('refuses the bytes of another record (T4/record-from-a-store)', async () => {
+    const [sent, other] = [await recordOne(), await recordOne()];
+    const { fake, newSender } = await setUp();
+    const error = await failure(newSender().settle({ ...sent, ...(other.raw && { raw: other.raw }) }));
+    expect(error).toMatchObject({ message: 'invalid configuration: raw has another signature' });
+    expect(fake.methods).toEqual([]);
+  });
+
+  it.each([
+    ['no slot', { absoluteSlot: null, blockHeight: LAST_VALID + 1 }],
+    ['a height as a text', { absoluteSlot: 1, blockHeight: '900' }],
+  ])('a server that gives %s proves no expiry (T4/height-half-answered)', async (_, result) => {
+    const sent = await recordOne();
+    const { fake, newSender } = await setUp();
+    fake.fault = (method) => (method === 'getEpochInfo' ? { result } : undefined);
+    expect((await failure(newSender().settle(sent))).message).toContain('empty answer');
+  });
 
   it('proves nothing on another network (T1/go/tx/network/TestSettle_AnotherNetworkProvesNothing)', async () => {
     const sent = await recordOne();

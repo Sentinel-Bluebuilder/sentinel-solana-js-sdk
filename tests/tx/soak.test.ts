@@ -123,7 +123,7 @@ describe('T11/soak-proves-itself', () => {
   ])('a payment that the server says has expired %s', async (_, isPaid, more) => {
     const setup = await setUp();
     setup.fake.blockHeight = 1_000;
-    new SoakJournal(path).add(sent(1, blockhashOf(9) + blockhashOf(9)));
+    new SoakJournal(path).add(sent(1, '1'.repeat(64)));
     await newSoak(setup, isPaid).pay(1, undefined);
     expect(setup.fake.sent).toHaveLength(more);
     expect(new SoakJournal(path).stateOf(1)).toBe('landed');

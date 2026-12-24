@@ -41,6 +41,10 @@ export function isMethodNotFound(error: unknown): boolean {
  * open. Not proof, on purpose:
  * - -32002: the server ran its own check, and "already been processed" in it means that the transaction landed;
  * - -32429 inside a 200 answer: no standard says what the server did with the request before.
+ *
+ * 429 is proof, also as the code of an answer: it is the number of HTTP for a request that was not served because there
+ * were too many. -32429 only looks like it. Providers chose it themselves, so it says that the server is busy, and not
+ * that it left this request alone.
  */
 export function isRefused(error: unknown): boolean {
   const { httpStatus, notConnected, rpcCode } = readRpcFailure(error);

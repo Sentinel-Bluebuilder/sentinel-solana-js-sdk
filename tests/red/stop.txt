@@ -3,9 +3,9 @@ the door is not believed after a stop|src/tx/tx.ts|s/return error instanceof Rpc
 a refusal that the app gave to abort is believed|src/tx/tx.ts|s/ && error !== signal\.reason//|tests/tx/stop.test.ts
 the error of a stop says that the paymaster has nothing|src/tx/prepare.ts|s/signal\?\.aborted !== true && readRpcFailure/readRpcFailure/|tests/tx/stop.test.ts
 the reason of a stop is the end of the send|src/tx/tx.ts|s/  return everSent \? new/  if (error instanceof BlockhashExpiredError) return error;\n  return everSent ? new/|tests/tx/stop.test.ts
-an unclear outcome of another payment is the end of this one|src/tx/tx.ts|s/    if \(!\(error instanceof HandedOverError\)\)/    const found = findCause(error, IndeterminateError);\n    if (found !== undefined) return { error: found, sent: true };\n    if (!(error instanceof HandedOverError))/|tests/tx/stop.test.ts
+an unclear outcome of another payment is the end of this one|src/tx/tx.ts|s/    if \(!\(error instanceof HandedOverError\)\)/    const found = (error as Error).cause;\n    if (found instanceof IndeterminateError) return { error: found, sent: true };\n    if (!(error instanceof HandedOverError))/|tests/tx/stop.test.ts
 an error while the send is followed is passed on|src/tx/confirm.ts|s/throw new IndeterminateError\(inFlightOf\(signed\), label, error\);/throw error;/|tests/tx/stop.test.ts
-a wallet that never ends is waited for|src/tx/prepare.ts|s/untilAborted\(signal, \(\) => (partiallySign\w+\(message, abortable\(signal\)\))\)/$1/|tests/tx/stop.test.ts
+a wallet that never ends is waited for|src/tx/prepare.ts|s/untilAborted\(signal, \(\) =>\s+(partiallySign\w+\(message, abortable\(signal\)\)),?\s*\)/$1/|tests/tx/stop.test.ts
 a paymaster that never gives its address is waited for|src/tx/paymaster.ts|s/untilAborted\(signal, \(\) => (paymaster\.address\(signal\))\)/$1/|tests/tx/stop.test.ts
 a paymaster that never names its fee is waited for|src/tx/paymaster.ts|s/untilAborted\(signal, \(\) => (paymaster\?\.feeTransfer\(signer, signal\))\)/$1/|tests/tx/stop.test.ts
 a paymaster that never gives a quote is waited for|src/tx/prepare.ts|s/untilAborted\(signal, \(\) => (feeTransfer\.quote\(compileTransaction\(message\), signal\))\)/$1/|tests/tx/stop.test.ts
@@ -26,7 +26,7 @@ many messages push out the first|src/tx/used-messages.ts|s/(used\[network\])(\.s
 a message is forgotten while it can land|src/tx/used-messages.ts|s/lastValidBlockHeight < newest - VALID_BLOCKS/lastValidBlockHeight <= newest - VALID_BLOCKS/|tests/tx/used-messages.test.ts
 a message is forgotten 150 blocks too early|src/tx/used-messages.ts|s/newest - VALID_BLOCKS/newest/|tests/tx/used-messages.test.ts
 the height of one network counts for all|src/tx/used-messages.ts|s/used\[network\]/used.devnet/g|tests/tx/used-messages.test.ts
-the height of a local chain is believed|src/tx/used-messages.ts|s/  if \(network === 'localnet'\) return;\n//|tests/tx/used-messages.test.ts
+the height of a local chain is believed|src/tx/used-messages.ts|s/  if \(network === 'localnet'\) \{\n    forgetOldest\(\);\n    return;\n  \}\n//|tests/tx/used-messages.test.ts
 no message is ever forgotten|src/tx/prepare.ts|s/    forgetExpired\(network, lastValidBlockHeight\);\n//|tests/tx/used-messages.test.ts
 a function of the app begins after a stop|src/core/wait.ts|s/  signal\.throwIfAborted\(\);\n//|tests/core/wait.test.ts
 a function of the app is waited for after a stop|src/core/wait.ts|s/Promise\.race\(\[done, aborted\]\)/done/|tests/core/wait.test.ts

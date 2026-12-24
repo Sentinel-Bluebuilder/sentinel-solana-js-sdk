@@ -1,5 +1,9 @@
 import type { NetworkName } from '../version/version.js';
 
+/** Far longer than a blockhash lives, also on a slow computer. */
+const LOCAL_KEPT_MS = 600_000;
+/** Below this number a local chain costs no memory worth a look. */
+const LOCAL_KEPT_COUNT = 1_000;
 /** The blocks between a new blockhash and the last block that takes it. */
 const VALID_BLOCKS = 150n;
 
@@ -19,24 +23,39 @@ export interface UsedMessage {
   readonly network: NetworkName;
 }
 
-type Owner = Pick<UsedMessage, 'id' | 'lastValidBlockHeight'>;
+type Owner = Pick<UsedMessage, 'id' | 'lastValidBlockHeight'> & {
+  /** In the time of `performance.now()`. */
+  readonly claimedAt: number;
+};
 
 /** Remembers which send uses a message. False when it is another one: equal bytes have one signature and pay once. */
 export function claimMessage({ id, lastValidBlockHeight, message, network }: UsedMessage): boolean {
   const owner = used[network].get(message);
   if (owner !== undefined) return owner.id === id;
-  used[network].set(message, { id, lastValidBlockHeight });
+  used[network].set(message, { claimedAt: performance.now(), id, lastValidBlockHeight });
   return true;
 }
 
 /**
  * Forgets the messages that can never land any more. `newest` is the last valid height of a blockhash that the server
- * has just given, so the chain has reached the height 150 blocks before it.
+ * has just given, so the chain has reached the height 150 blocks before it. A local chain can begin again at 0, so its
+ * heights prove nothing: there the oldest messages go when there are many, and none of the last ten minutes.
  */
 export function forgetExpired(network: NetworkName, newest: bigint): void {
-  // A local chain can begin again at 0, so its heights prove nothing.
-  if (network === 'localnet') return;
+  if (network === 'localnet') {
+    forgetOldest();
+    return;
+  }
   for (const [message, { lastValidBlockHeight }] of used[network]) {
     if (lastValidBlockHeight < newest - VALID_BLOCKS) used[network].delete(message);
+  }
+}
+
+function forgetOldest(): void {
+  const now = performance.now();
+  // A map gives its entries in the order in which they came.
+  for (const [message, { claimedAt }] of used.localnet) {
+    if (used.localnet.size <= LOCAL_KEPT_COUNT || now - claimedAt <= LOCAL_KEPT_MS) return;
+    used.localnet.delete(message);
   }
 }

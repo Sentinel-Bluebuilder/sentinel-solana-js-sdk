@@ -104,6 +104,10 @@ A difference without a row is a fault. Each row is also a finding to offer to th
 | D92 | rpcclient and tx each decide what "never connected" means | one function for both, which asks for the system call and not only for a code | the same code can come from a connection that was made | T4/one-proof-of-no-connection |
 | D93 | tx/confirm.go, tx/inflight.go: the height behind an expiry is read at the commitment of the config | it is always read at "finalized"; landed and failed keep the commitment of the config | the answer about a signature comes from the newest block of a server, which builds on what is final | T4/expiry-is-final |
 | D94 | tx.go: the default wait for an outcome is 60 s | 90 s | a blockhash lives about 60 s and finality adds about 13 s, so an expiry can still be proven inside a send | T4/expiry-is-final |
+| D95 | tx/inflight.go: `Settle` takes the record as it is | a record whose height, signature or bytes are not of the right form is refused, also when its bytes belong to another signature | a store can change a value without a word: null and '' count as 0 in JS, and the payment would look expired | T4/record-from-a-store, T4/height-half-answered |
+| D96 | tx.go: a transaction holds its signatures in a list with fixed places | the signatures are put into the order of the message, and others are left out | Kit keeps them in an object whose order a wallet or a paymaster can change | T4/signatures-in-another-order |
+| D97 | tx.go looks for its own errors in the whole chain of causes | another try and another payer depend only on the error that this send made itself | an app can throw our classes, also those of an earlier payment | T4/only-our-own-errors-decide |
+| D98 | the label of a transaction is a string | another type is refused before anything is asked | plain JS can give anything, and an error about it after the send would hide the outcome | T4/label-is-no-text |
 
 ## Stays Tested on purpose
 

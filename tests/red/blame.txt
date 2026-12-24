@@ -9,7 +9,7 @@ somebody else's signature counts as that of the rent payer|src/tx/paymaster.ts|s
 a rent payer who pays the fee does not count|src/tx/paymaster.ts|s/signs \x7c\x7c payer === rentPayer/signs/|tests/tx/blame.test.ts
 every error is one of size|src/tx/paymaster.ts|s/findCause\(error, TransactionTooLargeError\) === undefined \? error : //|tests/tx/blame.test.ts
 the size is nobody's fault|src/tx/paymaster.ts|s/return findCause\(error, TransactionTooLargeError\) === undefined[^;]+;/return error;/|tests/tx/blame.test.ts
-the signer pays for any error|src/tx/paymaster.ts|s/ && findCause\(error, PaymasterFailedError\) !== undefined//|tests/tx/blame.test.ts
+the signer pays for any error|src/tx/paymaster.ts|s/ && error instanceof PaymasterFailedError//|tests/tx/blame.test.ts
 a signer that comes with its account is unknown|src/tx/paymaster.ts|s/ \x7c\x7c 'signer' in account//|tests/tx/blame.test.ts
 the address of the paymaster is not named in the error|src/tx/paymaster.ts|s/wrapError\('fetching address', error\)/error/|tests/tx/blame.test.ts
 the fee transfer is not named in the error|src/tx/paymaster.ts|s/wrapError\('fetching fee transfer', error\)/error/|tests/tx/blame.test.ts

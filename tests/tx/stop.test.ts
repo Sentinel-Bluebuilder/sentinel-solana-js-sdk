@@ -2,7 +2,7 @@
 // this one: before the send it is unsent, and after it unclear, with its own signature.
 import { generateKeyPairSigner, partiallySignTransaction, signature } from '@solana/kit';
 import type { KeyPairSigner, TransactionSigner } from '@solana/kit';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
 import type { DoorTransport } from '../../src/door/door.js';
@@ -168,6 +168,31 @@ describe.each([
     if (withPaymaster) expectUnclear(error, run);
     else expect(error).toBeInstanceOf(UnsentError);
     expect(fake.sent).toEqual([]);
+  });
+});
+
+describe('T4/stop-in-the-pause', () => {
+  it.each(REASONS)('between two tries, %s: unsent, at once', async (_name, reason) => {
+    const { fake, newSender, signer, stop } = await start(false);
+    fake.fault = (method) => (method === 'simulateTransaction' ? { status: 429 } : undefined);
+    // The random part is the last thing before the pause, so the stop comes when the pause has just begun.
+    const random = vi.spyOn(Math, 'random').mockImplementation(() => {
+      queueMicrotask(() => {
+        stop.abort(reason);
+      });
+      return 0;
+    });
+    try {
+      const sender = newSender({ retries: 2, retryDelayMs: 60_000 });
+      const pay = [transfer(signer.address, signer.address)];
+      const error = await failure(sender.send(signer, pay, { label: 'mine', signal: stop.signal }));
+      expect(error).toBeInstanceOf(UnsentError);
+      expect(error).not.toBe(reason);
+      expect(error).toMatchObject({ label: 'mine' });
+      expect(fake.methods).toEqual(['simulateTransaction']);
+    } finally {
+      random.mockRestore();
+    }
   });
 });
 

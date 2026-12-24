@@ -149,11 +149,12 @@ export async function resolvePayer(
   }
 }
 
-/** Tells whether the user may pay instead. After an abort nobody pays. */
+/**
+ * Tells whether the user may pay instead. After an abort nobody pays. Only the error itself counts and not its causes:
+ * we put our own on the outside, and what a wallet or a server throws, whatever its class, stands behind another one.
+ */
 export function shouldFallBack(paymaster: Paymaster | undefined, error: unknown, signal?: AbortSignal): boolean {
-  return (
-    paymaster?.fallsBack === true && signal?.aborted !== true && findCause(error, PaymasterFailedError) !== undefined
-  );
+  return paymaster?.fallsBack === true && signal?.aborted !== true && error instanceof PaymasterFailedError;
 }
 
 /** The same instructions with the user in the place of the paymaster. */

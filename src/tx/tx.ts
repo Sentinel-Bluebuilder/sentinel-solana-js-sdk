@@ -10,7 +10,7 @@ import type {
 
 import { guardLog, type Log } from '../core/guard-log.js';
 import { abortable, sleep } from '../core/wait.js';
-import { findCause, messageOf, wrapError } from '../core/wrap-error.js';
+import { messageOf, wrapError } from '../core/wrap-error.js';
 import type { DoorTransport } from '../door/door.js';
 import { RpcRefusedError } from '../door/rpc-error.js';
 import { DISTRIBUTOR_PROGRAM_ADDRESS } from '../generated/distributor/index.js';
@@ -30,12 +30,12 @@ import {
   UnsentError,
 } from './errors.js';
 import type { SendError } from './errors.js';
-import { settle } from './inflight.js';
+import { checkInFlight, settle } from './inflight.js';
 import type { InFlight, Outcome } from './inflight.js';
 import { checkNetwork } from './network.js';
 import { resolvePayer, shouldFallBack, toSelfPaid } from './paymaster.js';
 import type { Paymaster, TokenFee } from './paymaster.js';
-import { HandedOverError, prepare } from './prepare.js';
+import { HandedOverError, prepare, ReadFailedError } from './prepare.js';
 import type { Job, PreparedTransaction } from './prepare.js';
 import { preview, type CostPreview } from './preview.js';
 import type { PriorityFeeSample } from './priority-fee.js';
@@ -166,7 +166,10 @@ export interface TxConfig {
 }
 
 /** Not sent: the error can come from outside, and be of any class. Sent: the error is ours, about this transaction. */
-type Failure = { readonly error: SendError; readonly sent: true } | { readonly error: unknown; readonly sent: false };
+type Failure =
+  | { readonly error: SendError; readonly sent: true }
+  /** `again` is what this send has found out itself. The causes of the error say nothing: an app can throw any class. */
+  | { readonly again: boolean; readonly error: unknown; readonly sent: false };
 
 type Result = Failure | { readonly receipt: Receipt };
 
@@ -242,6 +245,7 @@ export class Sender {
     options: SendOptions = {},
   ): Promise<Receipt> {
     const { label, signal } = options;
+    checkLabel(label);
     if (instructions.length === 0) throw new UnsentError(new MissingInstructionsError(), label);
 
     const context = this.#context(label, signal);
@@ -260,8 +264,10 @@ export class Sender {
   /**
    * Asks once what became of a transaction that was recorded with `beforeSend`. Only for a record whose send has ended or
    * whose process is gone: this may send the bytes again, and a send that still runs could then sign a second payment.
+   * A record that a store has changed is refused with an `InvalidConfigError`, before anything is asked.
    */
   async settle(sent: InFlight, signal?: AbortSignal): Promise<Outcome> {
+    checkInFlight(sent);
     const context = this.#context(undefined, signal);
     // Another network does not know the signature either, which would look like an expired payment.
     await this.#checkNetwork(context);
@@ -344,6 +350,13 @@ export function validateTxConfig(config: TxConfig): void {
   checkTime('retryDelayMs', config.retryDelayMs, { mayBeZero: true });
 }
 
+/** Refuses a label without a text before anything is signed. In the message of a later error it could throw. */
+function checkLabel(label: unknown): void {
+  if (label !== undefined && typeof label !== 'string') {
+    throw new UnsentError(new InvalidConfigError('label is not a text'));
+  }
+}
+
 /** Gives the last try the class that says what happened to the money. `everSent` is about the tries before it. */
 function finalError({ error, sent }: Failure, everSent: boolean, label: string | undefined): SendError {
   if (!sent) return unsentError(error, everSent, label);
@@ -364,9 +377,8 @@ function isWithin(value: number, least: number, most = Number.MAX_SAFE_INTEGER):
   return Number.isSafeInteger(value) && value >= least && value <= most;
 }
 
-function mayRetry({ error, sent }: Failure): boolean {
-  if (sent) return error instanceof BlockhashExpiredError;
-  return findCause(error, BlockhashExpiredError) !== undefined || findCause(error, TransientRpcError) !== undefined;
+function mayRetry(failure: Failure): boolean {
+  return failure.sent ? failure.error instanceof BlockhashExpiredError : failure.again;
 }
 
 async function record(beforeSend: SendOptions['beforeSend'], sent: InFlight): Promise<void> {
@@ -386,7 +398,9 @@ async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promis
   try {
     prepared = await prepare(job);
   } catch (error) {
-    if (!(error instanceof HandedOverError)) return { error, sent: false };
+    if (!(error instanceof HandedOverError)) {
+      return { again: error instanceof ReadFailedError && error.again, error, sent: false };
+    }
     return { error: new IndeterminateError(undefined, label, error.cause), sent: true };
   }
 
@@ -399,7 +413,7 @@ async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promis
   } catch (error) {
     // A paymaster has the whole transaction by now and could send it.
     if (paymaster !== undefined) return { error: new IndeterminateError(inFlight, label, error), sent: true };
-    return { error, sent: false };
+    return { again: false, error, sent: false };
   }
 
   const options = { encoding: 'base64', preflightCommitment: config.commitment, skipPreflight: true } as const;
@@ -408,8 +422,9 @@ async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promis
   } catch (error) {
     // Refused: nothing was forwarded, so the transaction cannot land, unless a paymaster has it too.
     if (isNeverSent(error, signal) && paymaster === undefined) {
-      const cause = isTransient(error) ? new TransientRpcError(error) : error;
-      return { error: wrapError('sending transaction', cause), sent: false };
+      const again = isTransient(error);
+      const cause = again ? new TransientRpcError(error) : error;
+      return { again, error: wrapError('sending transaction', cause), sent: false };
     }
     // A lost answer is not a no: the transaction may be on its way, so its signature is followed.
     log(`no clear answer to the send; following the signature ${signature}: ${messageOf(error)}`);
@@ -444,14 +459,14 @@ async function sendSelfPaid(job: Job, beforeSend: SendOptions['beforeSend'], pay
   } catch (error) {
     log(`not falling back to the signer: ${messageOf(error)}`);
     const text = `not falling back: ${messageOf(error)}: ${messageOf(paymasterError)}`;
-    return { error: new AggregateError([error, paymasterError], text), sent: false };
+    return { again: false, error: new AggregateError([error, paymasterError], text), sent: false };
   }
 
   log(`paying fees and rent with the signer: ${messageOf(paymasterError)}`);
   const result = await sendOnce({ ...job, instructions, paymaster: undefined }, beforeSend);
   if ('receipt' in result || result.sent) return result;
   const text = `${messageOf(paymasterError)}; then: ${messageOf(result.error)}`;
-  return { error: new AggregateError([result.error, paymasterError], text), sent: false };
+  return { again: result.again, error: new AggregateError([result.error, paymasterError], text), sent: false };
 }
 
 /**
@@ -473,8 +488,8 @@ async function sendWithRetries(job: Job, beforeSend: SendOptions['beforeSend']):
     everSent ||= result.sent;
 
     const delayMs = config.retryDelayMs * BACKOFF_FACTOR ** attempt * (1 + Math.random() * RETRY_JITTER);
+    // After a stop in the pause the next try ends before it asks anything.
     await sleep(Math.min(delayMs, MAX_TIMER_MS), signal);
-    if (signal?.aborted === true) throw unsentError(signal.reason, everSent, label);
   }
 }
 

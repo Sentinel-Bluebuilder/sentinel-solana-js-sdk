@@ -287,6 +287,14 @@ describe('T2/confirm/what-ends-it', () => {
     },
   );
 
+  it.each([
+    ['no slot', { absoluteSlot: null, blockHeight: LAST_VALID + 1 }],
+    ['a height as a text', { absoluteSlot: SLOT, blockHeight: '900' }],
+  ])('a server that gives %s proves no expiry (T4/height-half-answered)', async (_, answer) => {
+    const { context } = serve({ answers: { getEpochInfo: () => answer } });
+    expect((await follow(context)).end).toBeInstanceOf(IndeterminateError);
+  });
+
   it('a transaction that only the history knows is landed, not expired', async () => {
     const { context } = serve({
       answers: {

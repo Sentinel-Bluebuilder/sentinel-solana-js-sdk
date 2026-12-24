@@ -1,5 +1,5 @@
 // Equal bytes have one signature and pay once. Whoever sends in this process, no two payments may share them.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DVPN_PROGRAM_ADDRESS } from '../../src/generated/dvpn/index.js';
 import { claimMessage, forgetExpired } from '../../src/tx/used-messages.js';
@@ -17,6 +17,10 @@ function claim(message: string, change: Partial<UsedMessage> = {}): boolean {
   const network = 'devnet';
   return claimMessage({ id: Symbol('send'), lastValidBlockHeight: LAST_VALID, message, network, ...change });
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('T4/two-equal-payments-of-two-senders', () => {
   it('get two signatures at the same moment', async () => {
@@ -74,7 +78,21 @@ describe('T1/used-messages', () => {
     expect(claim('here')).toBe(false);
   });
 
-  it('are never forgotten on a local chain, which can begin again', () => {
+  it('of a local chain go when there are many, the oldest first, and none of the last minutes', () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const network = 'localnet';
+    claim('old', { network });
+    vi.advanceTimersByTime(20 * 60_000);
+    forgetExpired(network, REACHED);
+    expect(claim('old', { network })).toBe(false);
+
+    for (let i = 0; i < 1_500; i += 1) claim(`many ${i.toString()}`, { network });
+    forgetExpired(network, REACHED);
+    expect(claim('old', { network })).toBe(true);
+    expect(claim('many 0', { network })).toBe(false);
+  });
+
+  it('are not forgotten because of a height on a local chain, which can begin again', () => {
     claim('local', { network: 'localnet' });
     forgetExpired('localnet', 10n * REACHED);
     expect(claim('local', { network: 'localnet' })).toBe(false);

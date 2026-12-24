@@ -11,7 +11,7 @@ no cap|src/tx/priority-fee.ts|s/total < maxFee \? total : maxFee/total/|tests/tx
 a payment does not use the money lane|src/tx/tx.ts|s/withLane\(options\.client\.transport, 'money'\)/withLane(options.client.transport, 'normal')/|tests/tx/door.test.ts
 expired without knowing the slot|src/tx/confirm.ts|s/status\.contextSlot >= height\.absoluteSlot/true/|tests/tx/inflight.test.ts
 abort while the send is recorded is ignored|src/tx/tx.ts|s/(await record\(beforeSend, inFlight\);\n)    signal\?\.throwIfAborted\(\);\n/$1/|tests/tx/tx.test.ts tests/tx/stop.test.ts
-unclear outcome is tried again|src/tx/tx.ts|s/if \(sent\) return error instanceof BlockhashExpiredError;/if (sent) return true;/|tests/tx/faults.test.ts
+unclear outcome is tried again|src/tx/tx.ts|s/failure\.sent \? failure\.error instanceof BlockhashExpiredError : /failure.sent ? true : /|tests/tx/faults.test.ts
 abort in the record is ignored|src/tx/tx.ts|s/(await record[^\n]+\n\s+)signal\?\.throwIfAborted\(\);/$1/|tests/tx/tx.test.ts
 retry after an expired try is unsent|src/tx/tx.ts|s/everSent \x7c\x7c= result\.sent;//|tests/tx/faults.test.ts tests/tx/stop.test.ts
 fallback after giving up|src/tx/paymaster.ts|s/signal\?\.aborted !== true &&//|tests/tx/paymaster.test.ts
