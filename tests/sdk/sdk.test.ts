@@ -1,0 +1,519 @@
+import {
+  address,
+  createNoopSigner,
+  getAddressEncoder,
+  type AccountMeta,
+  type Address,
+  type Instruction,
+} from '@solana/kit';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import * as dvpn from '../../src/generated/dvpn/index.js';
+import { BatchNotSortedError } from '../../src/program/batch.js';
+import { MintMismatchError } from '../../src/program/client.js';
+import type { ChannelQuery, CheckError, CheckReason } from '../../src/sdk/check.js';
+import { newSentinel, type Sentinel } from '../../src/sdk/sdk.js';
+import { addressOf, FakeAccounts } from '../support/fake-accounts.js';
+
+const ANY = addressOf(200);
+const MINT = addressOf(3);
+const NODE = addressOf(7);
+const PLAN = addressOf(8);
+const PROGRAM = addressOf(77);
+const PROVIDER = addressOf(6);
+const VOUCHER_KEY = addressOf(9);
+// eslint-disable-next-line sentinel/no-address -- the same on every network
+const CLOCK = address('SysvarC1ock11111111111111111111111111111111');
+// eslint-disable-next-line sentinel/no-address -- the same on every network
+const TOKEN_2022 = address('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
+const NOW = 1_800_000_000n;
+const AT = { programAddress: PROGRAM };
+
+const OWNER = createNoopSigner(addressOf(1));
+const OTHER = createNoopSigner(addressOf(5));
+
+let fake: FakeAccounts;
+let sdk: Sentinel;
+
+const zeros = (size: number): Uint8Array => new Uint8Array(size);
+
+async function setConfig(change: Partial<dvpn.ConfigArgs> = {}): Promise<Address> {
+  const [config] = await dvpn.findConfigPda(AT);
+  const value = {
+    authority: ANY,
+    bump: 0,
+    channelCloseGraceSeconds: 0,
+    decimals: 6,
+    feeBps: 0,
+    feesAccrued: 0n,
+    leaseCloseGraceSeconds: 0,
+    minNodeBond: 0n,
+    minProviderBond: 0n,
+    mint: MINT,
+    nodeListingTtlSeconds: 100,
+    pausedMask: 0,
+    pendingAuthority: ANY,
+    reserved: zeros(64),
+    treasury: ANY,
+    unbondingSeconds: 0,
+    vault: ANY,
+    ...change,
+  };
+  fake.set(config, PROGRAM, dvpn.getConfigEncoder().encode(value));
+  return config;
+}
+
+function setNode(change: Partial<dvpn.NodeArgs> = {}): void {
+  const value = {
+    bond: 0n,
+    bump: 0,
+    channelPricePerGb: 0n,
+    channelPricePerHour: 40n,
+    country: zeros(2),
+    feesAccrued: 0n,
+    leasePricePerHour: 0n,
+    listedAt: NOW - 99n,
+    nodeId: zeros(32),
+    openedAt: 5n,
+    owner: ANY,
+    protocols: 0,
+    rentRecipient: ANY,
+    reserved: zeros(64),
+    revenue: 0n,
+    status: dvpn.LISTING_STATUS_LISTED,
+    uri: zeros(128),
+    uriLen: 0,
+    ...change,
+  };
+  fake.set(NODE, PROGRAM, dvpn.getNodeEncoder().encode(value));
+}
+
+function setProvider(status = dvpn.LISTING_STATUS_LISTED): void {
+  const value = {
+    balance: 0n,
+    bond: 0n,
+    bump: 0,
+    feesAccrued: 0n,
+    openedAt: 0n,
+    openLeases: 0,
+    openPlans: 0,
+    owner: ANY,
+    providerId: zeros(32),
+    rentRecipient: ANY,
+    reserved: zeros(64),
+    revenue: 0n,
+    status,
+    uri: zeros(128),
+    uriLen: 0,
+  };
+  fake.set(PROVIDER, PROGRAM, dvpn.getProviderEncoder().encode(value));
+}
+
+function setPlan(change: Partial<dvpn.PlanArgs> = {}): void {
+  const value = {
+    bump: 0,
+    dataCapGb: 11,
+    durationSeconds: 12,
+    maxConnections: 13,
+    planId: zeros(32),
+    price: 500n,
+    provider: PROVIDER,
+    rentRecipient: ANY,
+    reserved: zeros(32),
+    status: dvpn.LISTING_STATUS_LISTED,
+    ...change,
+  };
+  fake.set(PLAN, PROGRAM, dvpn.getPlanEncoder().encode(value));
+}
+
+async function setUser(balance: bigint): Promise<void> {
+  const [user] = await dvpn.findUserPda({ owner: OWNER.address }, AT);
+  const value = { balance, bump: 0, openChannels: 0, owner: OWNER.address, rentRecipient: ANY, reserved: zeros(32) };
+  fake.set(user, PROGRAM, dvpn.getUserEncoder().encode(value));
+}
+
+interface Wallet {
+  readonly amount: bigint;
+  readonly delegate?: Address;
+  readonly delegated?: bigint;
+  readonly mint?: Address;
+  readonly program?: Address;
+  readonly state?: number;
+}
+
+async function setWallet({ amount, delegate, delegated = 0n, mint = MINT, program, state = 1 }: Wallet): Promise<void> {
+  const data = zeros(165);
+  const view = new DataView(data.buffer);
+  data.set(getAddressEncoder().encode(mint), 0);
+  view.setBigUint64(64, amount, true);
+  if (delegate) {
+    view.setUint32(72, 1, true);
+    data.set(getAddressEncoder().encode(delegate), 76);
+  }
+  data[108] = state;
+  view.setBigUint64(121, delegated, true);
+  fake.set(await sdk.read.associatedTokenAddress(OWNER.address), program ?? TOKEN_2022, data);
+}
+
+async function setGrant(permissions: bigint, allowance: bigint, target: Address): Promise<Address> {
+  const seeds = { grantee: OTHER.address, granter: OWNER.address, target };
+  const [grant] = await dvpn.findGrantPda(seeds, AT);
+  const rest = { bump: 0, createdAt: 0n, expiresAt: 0n, rentRecipient: ANY, reserved: zeros(32) };
+  fake.set(grant, PROGRAM, dvpn.getGrantEncoder().encode({ ...seeds, ...rest, allowance, permissions }));
+  return grant;
+}
+
+function setClock(now: bigint): void {
+  const data = zeros(40);
+  new DataView(data.buffer).setBigInt64(32, now, true);
+  fake.set(CLOCK, addressOf(4), data);
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: Number(NOW) * 1000 });
+  fake = new FakeAccounts();
+  sdk = newSentinel({ network: { mint: MINT, name: 'devnet', programId: PROGRAM }, rpc: fake.rpc });
+  setClock(NOW);
+  await setConfig();
+  setNode();
+  setPlan();
+  setProvider();
+  await setWallet({ amount: 1000n });
+  return () => vi.useRealTimers();
+});
+
+const channel = (change: Partial<ChannelQuery> = {}): ChannelQuery => ({
+  escrow: 1000n,
+  node: NODE,
+  signer: OWNER,
+  terms: { kind: 'voucher', voucherSigner: VOUCHER_KEY },
+  ...change,
+});
+
+async function reasonOf(check: Promise<unknown>): Promise<CheckReason> {
+  const error = await check.then(
+    () => new Error('the check passed'),
+    (reason: unknown) => reason,
+  );
+  expect(error).toMatchObject({ name: 'CheckError' });
+  return (error as CheckError).reason;
+}
+
+const addressesOf = ({ accounts = [] }: Instruction): readonly Address[] =>
+  (accounts as readonly AccountMeta[]).map((account) => account.address);
+
+describe('T4/check-before-channel', () => {
+  it('opens a channel that can be paid for', async () => {
+    const checked = await sdk.user.checkChannel(channel());
+    const instruction = await sdk.user.openChannel(checked);
+
+    const parsed = dvpn.parseOpenChannelInstruction(
+      instruction as Parameters<typeof dvpn.parseOpenChannelInstruction>[0],
+    );
+    expect(instruction.programAddress).toBe(PROGRAM);
+    expect(parsed.accounts).toMatchObject({
+      mint: { address: MINT },
+      node: { address: NODE },
+      owner: { address: OWNER.address },
+      ownerToken: { address: await sdk.read.associatedTokenAddress(OWNER.address) },
+      rentPayer: { address: OWNER.address },
+      vault: { address: await sdk.read.vaultAddress() },
+    });
+    // The program's own address stands for an account that is left out.
+    expect(parsed.accounts.grant?.address).toBe(PROGRAM);
+    expect(parsed.data).toMatchObject({
+      channelRentRecipient: OWNER.address,
+      escrow: 1000n,
+      terms: { __kind: 'Voucher', voucherSigner: VOUCHER_KEY },
+      userRentRecipient: OWNER.address,
+    });
+  });
+
+  it('one check stands for one channel', async () => {
+    const checked = await sdk.user.checkChannel(channel());
+    const first = await sdk.user.openChannel(checked);
+    expect(await sdk.user.openChannel(checked)).toEqual(first);
+    const second = await sdk.user.openChannel(await sdk.user.checkChannel(channel()));
+    expect(addressesOf(second)).not.toEqual(addressesOf(first));
+  });
+
+  it.each<[CheckReason, () => unknown]>([
+    ['paused', () => setConfig({ pausedMask: dvpn.PAUSE_CHANNEL_OPENS })],
+    [
+      'nodeNotListed',
+      () => {
+        setNode({ status: dvpn.LISTING_STATUS_DELISTED });
+      },
+    ],
+    [
+      'nodeNotLive',
+      () => {
+        setNode({ listedAt: NOW - 100n });
+      },
+    ],
+    ['balanceTooLow', () => setWallet({ amount: 999n })],
+    ['balanceTooLow', () => setWallet({ amount: 1000n, mint: ANY })],
+    ['balanceTooLow', () => setWallet({ amount: 1000n, state: 2 })],
+    ['balanceTooLow', () => setWallet({ amount: 1000n, program: ANY })],
+    [
+      'clockWrong',
+      () => {
+        setClock(NOW + 51n);
+      },
+    ],
+    [
+      'clockWrong',
+      () => {
+        setClock(NOW - 51n);
+      },
+    ],
+  ])('stops: %s', async (reason, change) => {
+    await change();
+    expect(await reasonOf(sdk.user.checkChannel(channel()))).toBe(reason);
+  });
+
+  it('allows a clock that is a little off, and another operation that is paused', async () => {
+    setClock(NOW - 50n);
+    await setConfig({ pausedMask: dvpn.PAUSE_SUBSCRIPTION_OPENS });
+    await expect(sdk.user.checkChannel(channel())).resolves.toBeDefined();
+  });
+
+  it('stops for an escrow of zero before any read', async () => {
+    expect(await reasonOf(sdk.user.checkChannel(channel({ escrow: 0n })))).toBe('escrowZero');
+    expect(fake.requests).toEqual([]);
+  });
+
+  it('refuses the token of another network', async () => {
+    await setConfig({ mint: ANY });
+    await expect(sdk.user.checkChannel(channel())).rejects.toThrow(MintMismatchError);
+  });
+
+  it('counts what the program holds for the owner', async () => {
+    await setUser(600n);
+    await setWallet({ amount: 400n });
+    await expect(sdk.user.checkChannel(channel())).resolves.toBeDefined();
+    await setWallet({ amount: 399n });
+    expect(await reasonOf(sdk.user.checkChannel(channel()))).toBe('balanceTooLow');
+  });
+
+  it('pays by time at the price of the node, up to the given one', async () => {
+    const stream = (maxRatePerHour: bigint): ChannelQuery => channel({ terms: { kind: 'stream', maxRatePerHour } });
+    const { plan } = await sdk.user.checkChannel(stream(40n));
+    expect(plan.terms).toEqual({ __kind: 'Stream', expectedRatePerHour: 40n });
+    expect(await reasonOf(sdk.user.checkChannel(stream(39n)))).toBe('priceTooHigh');
+  });
+
+  it('finds the channel that is open already', async () => {
+    const value = {
+      bump: 0,
+      channelId: zeros(32),
+      closeStartedAt: 0n,
+      escrow: 10n,
+      mode: dvpn.POSITION_MODE_VOUCHER,
+      node: NODE,
+      nodeOpenedAt: 5n,
+      openedAt: 0n,
+      opener: OWNER.address,
+      owner: OWNER.address,
+      ratePerHour: 0n,
+      redeemed: 0n,
+      rentRecipient: ANY,
+      reserved: zeros(32),
+      status: dvpn.POSITION_STATUS_OPEN,
+      streamBase: 0n,
+      streamStartedAt: 0n,
+      voucherSigner: VOUCHER_KEY,
+    };
+    fake.set(addressOf(50), PROGRAM, dvpn.getChannelEncoder().encode(value));
+    await expect(sdk.user.checkChannel(channel())).rejects.toMatchObject({
+      channels: [{ address: addressOf(50) }],
+      reason: 'channelExists',
+    });
+    await expect(sdk.user.checkChannel(channel({ allowAnother: true }))).resolves.toBeDefined();
+  });
+
+  it('a failed search is an error and no permission to pay', async () => {
+    fake.fault = ({ method }) => (method === 'getProgramAccounts' ? new Error('down') : undefined);
+    await expect(sdk.user.checkChannel(channel())).rejects.toThrow('down');
+  });
+});
+
+describe('T4/check-grant', () => {
+  const asOther = channel({ owner: OWNER.address, signer: OTHER });
+
+  it('needs the right, the allowance and the delegation', async () => {
+    expect(await reasonOf(sdk.user.checkChannel(asOther))).toBe('grantMissing');
+    await setGrant(dvpn.PERM_FUND_CHANNELS, 1000n, NODE);
+    expect(await reasonOf(sdk.user.checkChannel(asOther))).toBe('grantMissing');
+    await setGrant(dvpn.PERM_OPEN_CHANNEL, 999n, NODE);
+    expect(await reasonOf(sdk.user.checkChannel(asOther))).toBe('allowanceTooLow');
+
+    const grant = await setGrant(dvpn.PERM_OPEN_CHANNEL, 1000n, NODE);
+    const config = await setConfig();
+    expect(await reasonOf(sdk.user.checkChannel(asOther))).toBe('delegationTooLow');
+    await setWallet({ amount: 1000n, delegate: ANY, delegated: 1000n });
+    expect(await reasonOf(sdk.user.checkChannel(asOther))).toBe('delegationTooLow');
+    await setWallet({ amount: 1000n, delegate: config, delegated: 999n });
+    expect(await reasonOf(sdk.user.checkChannel(asOther))).toBe('delegationTooLow');
+
+    await setWallet({ amount: 1000n, delegate: config, delegated: 1000n });
+    const instruction = await sdk.user.openChannel(await sdk.user.checkChannel(asOther));
+    expect(addressesOf(instruction)).toContain(grant);
+    expect(addressesOf(instruction)).toContain(OWNER.address);
+  });
+});
+
+describe('T4/check-before-subscription', () => {
+  const query = { maxPrice: 500n, plan: PLAN, signer: OWNER };
+
+  it('opens at the terms that were checked', async () => {
+    const instruction = await sdk.user.openSubscription(await sdk.user.checkSubscription(query));
+    const parsed = dvpn.parseOpenSubscriptionInstruction(
+      instruction as Parameters<typeof dvpn.parseOpenSubscriptionInstruction>[0],
+    );
+    expect(parsed.data).toMatchObject({
+      expectedDataCapGb: 11,
+      expectedDurationSeconds: 12,
+      expectedMaxConnections: 13,
+      expectedPrice: 500n,
+      subscriptionRentRecipient: OWNER.address,
+    });
+    expect(parsed.accounts).toMatchObject({
+      ownerToken: { address: await sdk.read.associatedTokenAddress(OWNER.address) },
+      provider: { address: PROVIDER },
+      vault: { address: await sdk.read.vaultAddress() },
+    });
+  });
+
+  it('names no token account for a free plan: the owner may have none', async () => {
+    setPlan({ price: 0n });
+    fake.accounts.delete(await sdk.read.associatedTokenAddress(OWNER.address));
+    const checked = await sdk.user.checkSubscription({ ...query, maxPrice: 0n, owner: ANY, signer: OTHER });
+    const parsed = dvpn.parseOpenSubscriptionInstruction(
+      (await sdk.user.openSubscription(checked)) as Parameters<typeof dvpn.parseOpenSubscriptionInstruction>[0],
+    );
+    expect(parsed.accounts.ownerToken?.address).toBe(PROGRAM);
+    expect(parsed.accounts.vault?.address).toBe(PROGRAM);
+    expect(parsed.accounts.owner.address).toBe(ANY);
+  });
+
+  it.each<[CheckReason, () => unknown]>([
+    ['paused', () => setConfig({ pausedMask: dvpn.PAUSE_SUBSCRIPTION_OPENS })],
+    [
+      'planNotListed',
+      () => {
+        setPlan({ status: dvpn.LISTING_STATUS_DELISTED });
+      },
+    ],
+    [
+      'priceTooHigh',
+      () => {
+        setPlan({ price: 501n });
+      },
+    ],
+    [
+      'providerNotListed',
+      () => {
+        setProvider(dvpn.LISTING_STATUS_DELISTED);
+      },
+    ],
+    ['balanceTooLow', () => setWallet({ amount: 499n })],
+    [
+      'subscriptionExists',
+      async () => {
+        const [address] = await dvpn.findSubscriptionPda({ owner: OWNER.address, plan: PLAN }, AT);
+        fake.set(address, PROGRAM, zeros(8));
+      },
+    ],
+    [
+      'clockWrong',
+      () => {
+        setClock(NOW + 51n);
+      },
+    ],
+  ])('stops: %s', async (reason, change) => {
+    await change();
+    expect(await reasonOf(sdk.user.checkSubscription(query))).toBe(reason);
+  });
+
+  it('does not count the balance for channels: the program pays a plan from the wallet only', async () => {
+    await setUser(1000n);
+    await setWallet({ amount: 0n });
+    expect(await reasonOf(sdk.user.checkSubscription(query))).toBe('balanceTooLow');
+  });
+});
+
+describe('T10/every-instruction-has-one-place', () => {
+  it('has all 47, each one once', () => {
+    const makers = ({ admin, operator, user }: Sentinel): readonly string[] =>
+      [admin, operator, user].flatMap((part) => Object.keys(part)).filter((name) => !name.startsWith('check'));
+    const names = makers(sdk).map((name) => (name === 'withdrawBalance' ? 'withdrawUserBalance' : name));
+    const all = Object.keys(dvpn)
+      .map((name) => /^get(\w+)InstructionDataEncoder$/.exec(name)?.[1])
+      .filter((name) => name !== undefined)
+      .map((name) => name.charAt(0).toLowerCase() + name.slice(1));
+    expect(all).toHaveLength(47);
+    expect([...names].sort()).toEqual([...all].sort());
+  });
+});
+
+describe('T1/sdk-fills-in', () => {
+  it('lets the signer pay the rent and gives it back to who paid', async () => {
+    const plan = { dataCapGb: 1, durationSeconds: 2, maxConnections: 3, planId: zeros(32), price: 4n };
+    const recipientOf = async (rentPayer?: typeof OTHER): Promise<Address> => {
+      const input = { ...plan, provider: PROVIDER, signer: OWNER, ...(rentPayer && { rentPayer }) };
+      const { data = zeros(0) } = await sdk.operator.openPlan(input);
+      return dvpn.getOpenPlanInstructionDataDecoder().decode(data).planRentRecipient;
+    };
+    expect(await recipientOf()).toBe(OWNER.address);
+    expect(await recipientOf(OTHER)).toBe(OTHER.address);
+  });
+
+  it('gives every opening a rent recipient', async () => {
+    const id = zeros(32);
+    const common = { owner: OWNER.address, provider: PROVIDER, signer: OWNER };
+    const prices = { channelPricePerGb: 1n, channelPricePerHour: 1n, leasePricePerHour: 1n };
+    const made = await Promise.all([
+      sdk.operator.openNode({
+        ...common,
+        bond: 1n,
+        country: zeros(2),
+        nodeId: id,
+        prices,
+        protocols: 1,
+        uri: zeros(0),
+      }),
+      sdk.operator.openProvider({ owner: OWNER.address, signer: OWNER, bond: 1n, providerId: id, uri: zeros(0) }),
+      sdk.operator.openLease({
+        ...common,
+        escrow: 1n,
+        leaseId: id,
+        node: NODE,
+        terms: { __kind: 'Voucher', voucherSigner: VOUCHER_KEY },
+      }),
+      sdk.operator.closeNode({
+        node: NODE,
+        nodeUnbonding: ANY,
+        owner: OWNER.address,
+        rentRecipient: ANY,
+        signer: OWNER,
+      }),
+      sdk.operator.closeProvider({ ...common, providerUnbonding: ANY, rentRecipient: ANY }),
+      sdk.user.openGrant({ allowance: 0n, expiresAt: 0n, grantee: ANY, granter: OWNER, permissions: 1n, target: ANY }),
+    ]);
+    const wanted = Buffer.from(getAddressEncoder().encode(OWNER.address));
+    for (const { data = zeros(0), programAddress } of made) {
+      expect(programAddress).toBe(PROGRAM);
+      expect(Buffer.from(data).subarray(-32)).toEqual(wanted);
+    }
+  });
+
+  it('puts the accounts of a batch behind the others, sorted', async () => {
+    const subjects = [addressOf(10), addressOf(11)];
+    const input = { amounts: [1n, 2n], owner: OWNER.address, signer: OWNER };
+    expect(addressesOf(await sdk.user.fundChannels({ ...input, subjects })).slice(-2)).toEqual(subjects);
+    await expect(sdk.user.fundChannels({ ...input, subjects: [...subjects].reverse() })).rejects.toThrow(
+      BatchNotSortedError,
+    );
+  });
+});

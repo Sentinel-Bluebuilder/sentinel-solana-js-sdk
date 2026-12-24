@@ -1,0 +1,310 @@
+import { getAddressDecoder, getI64Decoder, getU32Decoder, getU64Decoder } from '@solana/kit';
+import type { Address, ReadonlyUint8Array, TransactionSigner } from '@solana/kit';
+
+import type { AccountInfo, FetchOptions, Keyed } from '../core/fetch.js';
+import * as dvpn from '../generated/dvpn/index.js';
+import { MintMismatchError, type Client, type FindGrantQuery } from '../program/client.js';
+import { live } from '../program/program.js';
+
+const CHANNEL_ID_BYTES = 32;
+// Nodes refuse a request that is 60 s off, so stop before that.
+const MAX_CLOCK_SKEW_SECONDS = 50;
+const MS_PER_SECOND = 1000;
+
+// eslint-disable-next-line sentinel/no-address -- the same on every network
+const CLOCK = 'SysvarC1ock11111111111111111111111111111111' as Address;
+const CLOCK_TIME_OFFSET = 32;
+// eslint-disable-next-line sentinel/no-address -- the same on every network
+const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' as Address;
+
+// How a token account is laid out.
+const TOKEN_AMOUNT_OFFSET = 64;
+const TOKEN_DELEGATE_TAG_OFFSET = 72;
+const TOKEN_DELEGATE_OFFSET = 76;
+const TOKEN_STATE_OFFSET = 108;
+const TOKEN_DELEGATED_AMOUNT_OFFSET = 121;
+const TOKEN_ACCOUNT_BYTES = 165;
+const TOKEN_STATE_INITIALIZED = 1;
+
+/** The payment would fail or is not wanted. Nothing was signed or paid. */
+export class CheckError extends Error {
+  override readonly name = 'CheckError';
+  /** The channels that can be used instead, for `channelExists`. */
+  readonly channels: readonly Keyed<dvpn.Channel>[];
+  readonly reason: CheckReason;
+
+  constructor(
+    reason: CheckReason,
+    message: string,
+    { channels = [], ...options }: ErrorOptions & { readonly channels?: readonly Keyed<dvpn.Channel>[] } = {},
+  ) {
+    super(message, options);
+    this.channels = channels;
+    this.reason = reason;
+  }
+}
+
+/** Why nothing should be paid now. */
+export type CheckReason =
+  | 'allowanceTooLow'
+  | 'balanceTooLow'
+  | 'channelExists'
+  | 'clockWrong'
+  | 'delegationTooLow'
+  | 'escrowZero'
+  | 'grantMissing'
+  | 'nodeNotListed'
+  | 'nodeNotLive'
+  | 'paused'
+  | 'planNotListed'
+  | 'priceTooHigh'
+  | 'providerNotListed'
+  | 'subscriptionExists';
+
+/** How a channel is paid: by vouchers of a key, or by time at the price of the node. */
+export type ChannelTerms =
+  | { readonly kind: 'stream'; /** The most to pay, in base units. */ readonly maxRatePerHour: bigint }
+  | { readonly kind: 'voucher'; readonly voucherSigner: Address };
+
+export interface ChannelQuery extends FetchOptions, Payer {
+  /** Open one more although another one can still pay this node. */
+  readonly allowAnother?: boolean;
+  /** What to pay in, in base units. */
+  readonly escrow: bigint;
+  readonly node: Address;
+  readonly terms: ChannelTerms;
+}
+
+export interface SubscriptionQuery extends FetchOptions, Payer {
+  /** The most to pay, in base units. */
+  readonly maxPrice: bigint;
+  readonly plan: Address;
+}
+
+/** Who pays, and who signs for it. */
+export interface Payer {
+  /** The signer, when it is not given. For another owner the signer needs a grant. */
+  readonly owner?: Address;
+  /** The signer, when it is not given. */
+  readonly rentPayer?: TransactionSigner;
+  readonly signer: TransactionSigner;
+}
+
+/** What an opening needs to know. */
+export interface ChannelPlan {
+  readonly channelId: ReadonlyUint8Array;
+  readonly escrow: bigint;
+  readonly grant: Address | undefined;
+  readonly node: Address;
+  readonly owner: Address;
+  readonly rentPayer: TransactionSigner;
+  readonly signer: TransactionSigner;
+  readonly terms: dvpn.PositionTermsArgs;
+}
+
+/** What a subscription needs to know. */
+export interface SubscriptionPlan {
+  readonly grant: Address | undefined;
+  readonly owner: Address;
+  readonly plan: Keyed<dvpn.Plan>;
+  readonly rentPayer: TransactionSigner;
+  readonly signer: TransactionSigner;
+}
+
+/**
+ * Proof that a payment was checked; only a check makes one. It stands for one payment: a channel opened twice from the
+ * same check has the same address, and the program refuses the second.
+ */
+export class Checked<TPlan> {
+  readonly #plan: TPlan;
+
+  constructor(plan: TPlan) {
+    this.#plan = plan;
+  }
+
+  get plan(): TPlan {
+    return this.#plan;
+  }
+}
+
+interface Funds {
+  readonly amount: bigint;
+  /** What the program holds for the owner. */
+  readonly credit: bigint;
+  readonly grant: Keyed<dvpn.Grant> | undefined;
+}
+
+interface TokenAccount {
+  readonly amount: bigint;
+  readonly delegate: Address | undefined;
+  readonly delegatedAmount: bigint;
+}
+
+/** Makes every free check before a channel is opened and paid for. */
+export async function checkChannel(client: Client, query: ChannelQuery): Promise<Checked<ChannelPlan>> {
+  const { escrow, node: nodeAddress, signer, terms } = query;
+  const { owner = signer.address, rentPayer = signer } = query;
+  if (escrow <= 0n) throw new CheckError('escrowZero', 'the escrow must be more than zero');
+
+  const { programId } = client.network;
+  const [configAddress] = await dvpn.findConfigPda({ programAddress: programId });
+  const [userAddress] = await dvpn.findUserPda({ owner }, { programAddress: programId });
+  const tokenAddress = await client.associatedTokenAddress(owner);
+  const [clock, configInfo, nodeInfo, user, token] = await readAll(
+    client,
+    [CLOCK, configAddress, nodeAddress, userAddress, tokenAddress],
+    query,
+  );
+  const now = checkClock(clock);
+  const config = checkConfig(client, configInfo, dvpn.PAUSE_CHANNEL_OPENS);
+  const node = checkNode(client.nodes.decode(nodeInfo).value, config, now);
+  const credit = user.data === undefined ? 0n : client.users.decode(user).value.balance;
+
+  const channelId = crypto.getRandomValues(new Uint8Array(CHANNEL_ID_BYTES));
+  const [channel] = await dvpn.findChannelPda({ channelId, owner }, { programAddress: programId });
+  const permission = dvpn.PERM_OPEN_CHANNEL;
+  const grant = await checkGrant(client, { ...query, now, owner, permission, subjects: [nodeAddress, channel] });
+  checkFunds({ amount: escrow, credit, grant }, configAddress, tokenAccount(client, token));
+
+  const wireTerms = checkTerms(terms, node);
+  if (terms.kind === 'voucher' && query.allowAnother !== true) {
+    const { voucherSigner } = terms;
+    const same = { node: nodeAddress, nodeOpenedAt: node.openedAt, owner, voucherSigner };
+    const channels = await client.findOpenChannels({ ...same, ...fetchOptions(query) });
+    if (channels.length > 0) throw new CheckError('channelExists', 'a channel is open already', { channels });
+  }
+  return new Checked({
+    channelId,
+    escrow,
+    grant: grant?.address,
+    node: nodeAddress,
+    owner,
+    rentPayer,
+    signer,
+    terms: wireTerms,
+  });
+}
+
+/** Makes every free check before a subscription is opened and paid for. */
+export async function checkSubscription(client: Client, query: SubscriptionQuery): Promise<Checked<SubscriptionPlan>> {
+  const { maxPrice, signer } = query;
+  const { owner = signer.address, rentPayer = signer } = query;
+  const plan = await client.plans.fetch(query.plan, query);
+  const { price, provider } = plan.value;
+  if (plan.value.status !== dvpn.LISTING_STATUS_LISTED) throw new CheckError('planNotListed', 'the plan is not listed');
+  if (price > maxPrice) throw tooHigh(price, maxPrice);
+
+  const { programId } = client.network;
+  const [configAddress] = await dvpn.findConfigPda({ programAddress: programId });
+  const [subscription] = await dvpn.findSubscriptionPda({ owner, plan: plan.address }, { programAddress: programId });
+  const tokenAddress = await client.associatedTokenAddress(owner);
+  const [clock, configInfo, providerInfo, existing, token] = await readAll(
+    client,
+    [CLOCK, configAddress, provider, subscription, tokenAddress],
+    query,
+  );
+  const now = checkClock(clock);
+  checkConfig(client, configInfo, dvpn.PAUSE_SUBSCRIPTION_OPENS);
+  if (client.providers.decode(providerInfo).value.status !== dvpn.LISTING_STATUS_LISTED) {
+    throw new CheckError('providerNotListed', 'the provider is not listed');
+  }
+  if (existing.data !== undefined) {
+    throw new CheckError('subscriptionExists', 'there is a subscription to this plan already; close it first');
+  }
+  // Anyone may open a free subscription for anyone.
+  if (price === 0n) return new Checked({ grant: undefined, owner, plan, rentPayer, signer });
+
+  const permission = dvpn.PERM_OPEN_SUBSCRIPTION;
+  const subjects = [plan.address, provider, subscription];
+  const grant = await checkGrant(client, { ...query, now, owner, permission, subjects });
+  checkFunds({ amount: price, credit: 0n, grant }, configAddress, tokenAccount(client, token));
+  return new Checked({ grant: grant?.address, owner, plan, rentPayer, signer });
+}
+
+/** Gives the time of the chain, after a look at how far the local clock is off. */
+function checkClock(info: AccountInfo): bigint {
+  if (info.data === undefined) throw new Error('the server has no clock account');
+  const now = getI64Decoder().decode(info.data, CLOCK_TIME_OFFSET);
+  const skew = Math.abs(Math.floor(Date.now() / MS_PER_SECOND) - Number(now));
+  if (skew > MAX_CLOCK_SKEW_SECONDS) {
+    throw new CheckError('clockWrong', `the local clock is ${String(skew)} s off the chain`);
+  }
+  return now;
+}
+
+function checkConfig(client: Client, info: AccountInfo, pause: number): dvpn.Config {
+  const { value } = client.configs.decode(info);
+  if (value.mint !== client.network.mint) throw new MintMismatchError(value.mint, client.network.mint);
+  if ((value.pausedMask & pause) !== 0) throw new CheckError('paused', 'the program has paused this operation');
+  return value;
+}
+
+/** The program takes from what it holds first, and the rest from the wallet: for a grantee through its delegation. */
+function checkFunds({ amount, credit, grant }: Funds, programDelegate: Address, wallet: TokenAccount): void {
+  if (grant !== undefined && grant.value.allowance < amount) {
+    throw new CheckError('allowanceTooLow', `the grant allows ${String(grant.value.allowance)} of ${String(amount)}`);
+  }
+  const rest = amount > credit ? amount - credit : 0n;
+  if (wallet.amount < rest) {
+    throw new CheckError('balanceTooLow', `the wallet holds ${String(wallet.amount)} of ${String(rest)}`);
+  }
+  const delegated = wallet.delegate === programDelegate ? wallet.delegatedAmount : 0n;
+  if (grant !== undefined && delegated < rest) {
+    throw new CheckError('delegationTooLow', `the owner lets the program take ${String(delegated)} of ${String(rest)}`);
+  }
+}
+
+async function checkGrant(
+  client: Client,
+  query: Omit<FindGrantQuery, 'signer'> & Pick<Payer, 'signer'>,
+): Promise<Keyed<dvpn.Grant> | undefined> {
+  const signer = query.signer.address;
+  if (signer === query.owner) return undefined;
+  const grant = await client.findGrant({ ...query, signer });
+  if (grant === undefined) throw new CheckError('grantMissing', 'the owner has not given the signer this right');
+  return grant;
+}
+
+function checkNode(node: dvpn.Node, config: dvpn.Config, now: bigint): dvpn.Node {
+  if (node.status !== dvpn.LISTING_STATUS_LISTED) throw new CheckError('nodeNotListed', 'the node is not listed');
+  if (!live(node, config, now)) throw new CheckError('nodeNotLive', 'the listing of the node has run out');
+  return node;
+}
+
+function checkTerms(terms: ChannelTerms, { channelPricePerHour }: dvpn.Node): dvpn.PositionTermsArgs {
+  if (terms.kind === 'voucher') return { __kind: 'Voucher', voucherSigner: terms.voucherSigner };
+  if (channelPricePerHour > terms.maxRatePerHour) throw tooHigh(channelPricePerHour, terms.maxRatePerHour);
+  return { __kind: 'Stream', expectedRatePerHour: channelPricePerHour };
+}
+
+function fetchOptions({ minContextSlot, signal }: FetchOptions): FetchOptions {
+  return { minContextSlot, signal };
+}
+
+/** Reads accounts in one call, so that all are of the same moment. */
+async function readAll<const TAddresses extends readonly Address[]>(
+  client: Client,
+  addresses: TAddresses,
+  options: FetchOptions,
+): Promise<{ readonly [TKey in keyof TAddresses]: AccountInfo }> {
+  // There is exactly one for each address, or the read fails.
+  return (await client.accountInfos(addresses, options)) as { readonly [TKey in keyof TAddresses]: AccountInfo };
+}
+
+/** What a wallet holds of the token; nothing when it has no usable account. */
+function tokenAccount(client: Client, { data, owner }: AccountInfo): TokenAccount {
+  const nothing = { amount: 0n, delegate: undefined, delegatedAmount: 0n };
+  if (data === undefined || owner !== TOKEN_2022_PROGRAM || data.length < TOKEN_ACCOUNT_BYTES) return nothing;
+  if (getAddressDecoder().decode(data) !== client.network.mint) return nothing;
+  if (data[TOKEN_STATE_OFFSET] !== TOKEN_STATE_INITIALIZED) return nothing;
+  const hasDelegate = getU32Decoder().decode(data, TOKEN_DELEGATE_TAG_OFFSET) === 1;
+  return {
+    amount: getU64Decoder().decode(data, TOKEN_AMOUNT_OFFSET),
+    delegate: hasDelegate ? getAddressDecoder().decode(data, TOKEN_DELEGATE_OFFSET) : undefined,
+    delegatedAmount: getU64Decoder().decode(data, TOKEN_DELEGATED_AMOUNT_OFFSET),
+  };
+}
+
+function tooHigh(price: bigint, most: bigint): CheckError {
+  return new CheckError('priceTooHigh', `the price is ${String(price)}, more than ${String(most)}`);
+}

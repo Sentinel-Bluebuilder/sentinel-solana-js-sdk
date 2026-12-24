@@ -1,0 +1,82 @@
+import type { Address, HasAddress, Instruction } from '@solana/kit';
+
+import { withProgramId } from '../core/instruction.js';
+import { validateBatch, type BatchKind } from '../program/batch.js';
+import { remainingAccounts, type Client } from '../program/client.js';
+
+/** What the SDK knows itself. */
+type Known = 'mint' | 'ownerToken' | 'vault';
+
+type RentRecipientKey<TInput> = Extract<keyof TInput, `${string}RentRecipient`>;
+
+/** May be left out: the signer pays the rent, and who paid it gets it back. */
+type Defaulted<TInput> = Extract<keyof TInput, 'rentPayer'> | RentRecipientKey<TInput>;
+
+/** The input of a generated builder, without what the SDK fills in. */
+export type BuildInput<TInput> = Omit<TInput, Defaulted<TInput> | Known> &
+  Partial<Pick<TInput, Defaulted<TInput>>> &
+  ('ownerToken' extends keyof TInput ? { readonly owner: Address } : unknown);
+
+/** What a generated builder asks for. */
+export type InputOf<TBuilder> = TBuilder extends (input: infer TInput, ...rest: never[]) => unknown ? TInput : never;
+
+/** A builder of the generated client. */
+export type Builder = (
+  input: never,
+  config: { readonly programAddress: Address },
+) => Instruction | Promise<Instruction>;
+
+/** The accounts that a batch is for. */
+export interface Subjects {
+  readonly subjects: readonly Address[];
+}
+
+/** Makes one kind of instruction. */
+export type Build<TBuilder> = (input: BuildInput<InputOf<TBuilder>>) => Promise<Instruction>;
+
+/** Makes one instruction for many accounts, which must be sorted: see `sortedUniqueSubjects` and `splitBatches`. */
+export type BuildBatch<TBuilder> = (input: BuildInput<InputOf<TBuilder>> & Subjects) => Promise<Instruction>;
+
+interface Payers {
+  readonly authority?: HasAddress;
+  readonly granter?: HasAddress;
+  readonly owner?: Address;
+  readonly rentPayer?: HasAddress;
+  readonly signer?: HasAddress;
+}
+
+/** Like `builder`, for an instruction with the accounts of a batch behind its own. */
+export function batchBuilder<TBuilder extends Builder>(
+  client: Client,
+  kind: BatchKind,
+  build: TBuilder,
+): BuildBatch<TBuilder> {
+  const buildOne = builder(client, build);
+  return async (input) => {
+    const { subjects } = input;
+    validateBatch(kind, subjects);
+    return withProgramId(await buildOne(input), client.network.programId, remainingAccounts(subjects));
+  };
+}
+
+/** Fills in what every caller would have to look up: mint, vault, token account, and who pays the rent. */
+export function builder<TBuilder extends Builder>(
+  client: Client,
+  build: TBuilder,
+  ...rentRecipients: readonly RentRecipientKey<InputOf<TBuilder>>[]
+): Build<TBuilder> {
+  return async (input) => {
+    const { authority, granter, owner, rentPayer, signer } = input as Payers;
+    const payer = rentPayer ?? signer ?? granter ?? authority;
+    const { mint, programId } = client.network;
+    const filled = {
+      ...Object.fromEntries(rentRecipients.map((name) => [name, payer?.address])),
+      ...input,
+      mint,
+      ownerToken: owner && (await client.associatedTokenAddress(owner)),
+      rentPayer: payer,
+      vault: await client.vaultAddress(),
+    };
+    return build(filled as never, { programAddress: programId });
+  };
+}

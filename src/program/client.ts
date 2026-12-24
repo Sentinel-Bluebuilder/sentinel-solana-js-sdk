@@ -2,7 +2,7 @@ import { AccountRole, type AccountMeta, type Address } from '@solana/kit';
 
 import type { GrantQuery, GrantSource } from '../auth/auth.js';
 import { AccountReader, decodeAccount, fetchAccountInfos } from '../core/fetch.js';
-import type { AccountSource, AccountType, FetchOptions, Keyed } from '../core/fetch.js';
+import type { AccountInfo, AccountSource, AccountType, FetchOptions, Keyed } from '../core/fetch.js';
 import { findAssociatedTokenAddress } from '../core/pda.js';
 import { channelNodeFilter, channelOwnerFilter } from '../generated/dvpn/filters/index.js';
 import * as dvpn from '../generated/dvpn/index.js';
@@ -141,6 +141,11 @@ export class Client implements GrantSource {
       name: 'user',
       size: dvpn.getUserSize(),
     });
+  }
+
+  /** Reads accounts of any kind as they are, all of one moment when they are at most 100. */
+  accountInfos(addresses: readonly Address[], options?: FetchOptions): Promise<readonly AccountInfo[]> {
+    return fetchAccountInfos(this.#source, addresses, options);
   }
 
   /** The account that holds the tokens of an owner. */

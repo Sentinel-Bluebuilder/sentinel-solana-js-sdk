@@ -115,6 +115,13 @@ export class AccountReader<TValue> {
     this.#type = type;
   }
 
+  /** Decodes an account that was read as it is. */
+  decode(info: AccountInfo): Keyed<TValue> {
+    if (info.data === undefined) throw new AccountNotFoundError(this.#type.name, info.address);
+    if (info.owner !== this.#source.programId) throw new OwnerMismatchError(info.address);
+    return { address: info.address, slot: info.slot, value: decodeAccount(this.#type, info.address, info.data) };
+  }
+
   /** Reads one account. */
   async fetch(address: Address, options: FetchOptions = {}): Promise<Keyed<TValue>> {
     const { commitment, rpc } = this.#source;
@@ -124,13 +131,13 @@ export class AccountReader<TValue> {
       { doing: `fetching ${this.#type.name} account ${address}`, minContextSlot },
       rpc.getAccountInfo(address, config).send(signal && { abortSignal: signal }),
     );
-    return this.#existing(infoOf(address, context.slot, value));
+    return this.decode(infoOf(address, context.slot, value));
   }
 
   /** Reads many accounts, in the order of the addresses. It fails when one of them is missing. */
   async fetchBatch(addresses: readonly Address[], options?: FetchOptions): Promise<readonly Keyed<TValue>[]> {
     const infos = await fetchAccountInfos(this.#source, addresses, options);
-    return infos.map((info) => this.#existing(info));
+    return infos.map((info) => this.decode(info));
   }
 
   /** Reads many accounts, in the order of the addresses, with `null` for each one that does not exist. */
@@ -139,7 +146,7 @@ export class AccountReader<TValue> {
     options?: FetchOptions,
   ): Promise<readonly (Keyed<TValue> | null)[]> {
     const infos = await fetchAccountInfos(this.#source, addresses, options);
-    return infos.map((info) => (info.data === undefined ? null : this.#existing(info)));
+    return infos.map((info) => (info.data === undefined ? null : this.decode(info)));
   }
 
   /** Finds all accounts of this kind that have the given bytes. */
@@ -161,13 +168,7 @@ export class AccountReader<TValue> {
     return value
       .map(({ account, pubkey }) => infoOf(pubkey, context.slot, account))
       .filter(({ data }) => data?.length === this.#type.size && all.every((filter) => matches(data, filter)))
-      .map((info) => this.#existing(info));
-  }
-
-  #existing(info: AccountInfo): Keyed<TValue> {
-    if (info.data === undefined) throw new AccountNotFoundError(this.#type.name, info.address);
-    if (info.owner !== this.#source.programId) throw new OwnerMismatchError(info.address);
-    return { address: info.address, slot: info.slot, value: decodeAccount(this.#type, info.address, info.data) };
+      .map((info) => this.decode(info));
   }
 }
 
