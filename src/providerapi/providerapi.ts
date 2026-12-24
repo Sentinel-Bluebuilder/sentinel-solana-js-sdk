@@ -10,6 +10,7 @@ import {
   verifyMetadata as verify,
 } from '../auth/auth.js';
 import type { GrantSource, MetadataClaims, SignedMessage } from '../auth/auth.js';
+import { inStep } from '../core/wrap-error.js';
 import type { Provider } from '../generated/dvpn/accounts/provider.js';
 import { PERM_SIGN_PROVIDER_METADATA, providerUri } from '../program/program.js';
 import { metadataSchema, ProviderApi, type Metadata } from './api.js';
@@ -54,18 +55,24 @@ export interface VerifyMetadataOptions {
 /** Asks a provider for its metadata, at the address that it has on the chain, and proves who wrote it. */
 export async function discover(options: DiscoverOptions): Promise<Discovered> {
   const { grants, now, programId, provider, providerAddress, signal } = options;
-  const url = parsePeerUrl(providerUri(provider));
-  const signed = await newInsecureClient(peerUrlText(url), options).getMetadata({ signal });
-  const metadata = await verifyMetadata(signed, {
+  const url = await inStep('parsing provider uri', () => parsePeerUrl(providerUri(provider)));
+  const uri = peerUrlText(url);
+  const signed = await inStep(`fetching provider metadata from ${uri}`, () =>
+    newInsecureClient(uri, options).getMetadata({ signal }),
+  );
+  const expected = {
     grants,
     now: now ?? new Date(),
     owner: provider.owner,
     programId,
     providerAddress,
     signal,
-  });
+  };
+  const metadata = await inStep('verifying provider metadata', () => verifyMetadata(signed, expected));
 
-  metadata.api.urls.forEach(parsePeerUrl);
+  await inStep('parsing api url', () => {
+    metadata.api.urls.forEach(parsePeerUrl);
+  });
   return { metadata, url };
 }
 

@@ -1571,6 +1571,14 @@ The usual configuration for a network. Mainnet has no default address: the calle
 function defaultRpcConfig(network: NetworkName, urls: RpcUrls | undefined = DEFAULT_URLS[network]): RpcConfig;
 ```
 
+### findCause
+
+Finds an error of the given class in an error or in its causes.
+
+```typescript
+function findCause<TError>(error: unknown, type: abstract new (...args: never[]) => TError): TError | undefined;
+```
+
 ### live
 
 Tells whether the listing of a node is still valid at `now`, in Unix seconds.

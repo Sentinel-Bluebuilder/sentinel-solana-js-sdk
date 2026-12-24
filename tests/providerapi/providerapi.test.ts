@@ -110,7 +110,7 @@ describe('T1/go/providerapi/providerapi/TestDiscover', () => {
     ['uri length over the uri field', { uriLen: 200 }],
   ])('%s', async (_, given) => {
     const { found } = await run(given);
-    await expect(found).rejects.toThrow(InvalidPeerUrlError);
+    await expect(found).rejects.toHaveProperty('cause', expect.any(InvalidPeerUrlError));
   });
 
   it.each<[string, Case]>([
@@ -124,7 +124,7 @@ describe('T1/go/providerapi/providerapi/TestDiscover', () => {
 
   it('asks nothing of a provider in a private network', async () => {
     const { found, server } = await run({ allowPrivateAddress: false });
-    await expect(found).rejects.toThrow(AddrNotPublicError);
+    await expect(found).rejects.toHaveProperty('cause', expect.any(AddrNotPublicError));
     expect(server.received).toEqual([]);
   });
 });
@@ -311,12 +311,16 @@ describe('T6/node-transport/providerapi', () => {
 
   it('asks nothing of a provider in a private network, by its address or by its name', async () => {
     const { options, server } = await startProvider();
-    await expect(discover({ ...options, allowPrivateAddress: false })).rejects.toThrow(AddrNotPublicError);
+    await expect(discover({ ...options, allowPrivateAddress: false })).rejects.toHaveProperty(
+      'cause',
+      expect.any(AddrNotPublicError),
+    );
 
     const provider = { owner: OWNER, ...uriField(server.url.replace('127.0.0.1', 'provider.example')) };
     const transport = newNodeTransport({ lookup: () => Promise.resolve(['127.0.0.1']) });
-    await expect(discover({ ...options, allowPrivateAddress: false, provider, transport })).rejects.toThrow(
-      AddrNotPublicError,
+    await expect(discover({ ...options, allowPrivateAddress: false, provider, transport })).rejects.toHaveProperty(
+      'cause',
+      expect.any(AddrNotPublicError),
     );
     expect(server.received).toEqual([]);
   });

@@ -13,6 +13,7 @@ export {
 } from './core/fetch.js';
 export { parseEvents, streamEvents, type Event, type StreamOptions, type StreamTarget } from './core/logs.js';
 export { SubscriptionEndedError, watch, type WatchOptions, type WatchTarget } from './core/watch.js';
+export { findCause } from './core/wrap-error.js';
 export { RpcError, RpcLostError, RpcRefusedError } from './door/rpc-error.js';
 export { connect, defaultRpcConfig, newClient } from './door/rpc.js';
 export type {

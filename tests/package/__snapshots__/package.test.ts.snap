@@ -49,6 +49,7 @@ exports[`T10/entry-points > the main one offers exactly these names 1`] = `
   "computeUnits",
   "connect",
   "defaultRpcConfig",
+  "findCause",
   "live",
   "newAdmin",
   "newClient",

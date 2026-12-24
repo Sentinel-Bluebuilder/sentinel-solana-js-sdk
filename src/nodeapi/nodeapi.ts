@@ -10,9 +10,13 @@ import {
   verifyMetadata as verify,
 } from '../auth/auth.js';
 import type { GrantSource, MetadataClaims, SignedMessage } from '../auth/auth.js';
+import { inStep } from '../core/wrap-error.js';
 import type { Node } from '../generated/dvpn/accounts/node.js';
 import { nodeUri, PERM_SIGN_NODE_METADATA } from '../program/program.js';
 import { metadataSchema, NodeApi, type Metadata } from './api.js';
+
+/** Many times the largest answer of a node. Anybody can run a node, and reading JSON is slow. */
+const MAX_RESPONSE_BYTES = 262_144;
 
 export const EVENT_CLOSED = 'closed';
 export const EVENT_VOUCHER_REQUEST = 'voucher_request';
@@ -74,31 +78,49 @@ export interface VerifyMetadataOptions {
 /** Asks a node for its metadata, at the address that it has on the chain, and proves who wrote it. */
 export async function discover(options: DiscoverOptions): Promise<Discovered> {
   const { grants, node, nodeAddress, now, programId, signal } = options;
-  const url = parsePeerUrl(nodeUri(node));
-  const signed = await newInsecureClient(peerUrlText(url), options).getMetadata({ signal });
-  const metadata = await verifyMetadata(signed, {
+  const url = await inStep('parsing node uri', () => parsePeerUrl(nodeUri(node)));
+  const uri = peerUrlText(url);
+  const signed = await inStep(`fetching node metadata from ${uri}`, () =>
+    newInsecureClient(uri, options).getMetadata({ signal }),
+  );
+  const expected = {
     grants,
     nodeAddress,
     now: now ?? new Date(),
     owner: node.owner,
     programId,
     signal,
-  });
+  };
+  const metadata = await inStep('verifying node metadata', () => verifyMetadata(signed, expected));
 
-  metadata.api.urls.forEach(parsePeerUrl);
+  await inStep('parsing api url', () => {
+    metadata.api.urls.forEach(parsePeerUrl);
+  });
   return { metadata, url };
 }
 
 /** A client that does not check who the server is. It is only for answers that are signed themselves. */
 export function newInsecureClient(baseUrl: string, options: ClientOptions = {}): NodeApi {
   const { allowPrivateAddress, timeoutMs, transport } = options;
-  return new NodeApi(new ApiCaller({ allowPrivateAddress, baseUrl, timeoutMs, transport }));
+  return new NodeApi(
+    new ApiCaller({ allowPrivateAddress, baseUrl, maxResponseBytes: MAX_RESPONSE_BYTES, timeoutMs, transport }),
+  );
 }
 
 /** A client that checks the certificate of the node and signs every request. */
 export function newPinnedClient(baseUrl: string, options: PinnedClientOptions): NodeApi {
   const { allowPrivateAddress, fingerprint, signer, timeoutMs, transport } = options;
-  return new NodeApi(new ApiCaller({ allowPrivateAddress, baseUrl, fingerprint, signer, timeoutMs, transport }));
+  return new NodeApi(
+    new ApiCaller({
+      allowPrivateAddress,
+      baseUrl,
+      fingerprint,
+      maxResponseBytes: MAX_RESPONSE_BYTES,
+      signer,
+      timeoutMs,
+      transport,
+    }),
+  );
 }
 
 /** Checks the signature, the content and the age of the metadata of a node, and gives the metadata. */

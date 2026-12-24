@@ -89,7 +89,7 @@ describe('T1/go/nodeapi/nodeapi/TestDiscover', () => {
     ['invalid api url', { change: { api: { tlsSha256: '0'.repeat(64), urls: ['https://x:0'] } } }],
   ])('%s', async (_, given) => {
     const { found } = await run(given);
-    await expect(found).rejects.toThrow(InvalidPeerUrlError);
+    await expect(found).rejects.toHaveProperty('cause', expect.any(InvalidPeerUrlError));
   });
 
   it.each<[string, Case]>([
@@ -110,7 +110,7 @@ describe('T1/go/nodeapi/nodeapi/TestDiscover', () => {
     'asks nothing of a node in a private network: %s',
     async (uri) => {
       const { found, server } = await run({ allowPrivateAddress: false, uri: () => uri });
-      await expect(found).rejects.toThrow(AddrNotPublicError);
+      await expect(found).rejects.toHaveProperty('cause', expect.any(AddrNotPublicError));
       expect(server.received).toEqual([]);
     },
   );
@@ -310,15 +310,16 @@ describe('T1/go/nodeapi/nodeapi/TestNewPinnedClient_FreshSignature', () => {
 });
 
 describe('T1/go/nodeapi/nodeapi/TestNewPinnedClient_RejectsOversizedResponse', () => {
-  it('refuses more than 1 MiB', async () => {
-    const { url } = await serve(jsonReply(`{"status":"ok","version":"0.0.0"}${' '.repeat(1_048_576)}`));
+  it.each([262_144, 262_145, 1_048_577])('an answer of %i bytes', async (size) => {
+    const { url } = await serve(jsonReply('{"status":"ok","version":"0.0.0"}'.padEnd(size)));
     const client = newPinnedClient(url, {
       allowPrivateAddress: true,
       fingerprint: '00',
       signer: await generateKeyPairSigner(),
       transport: plainTransport,
     });
-    await expect(client.getHealth()).rejects.toThrow(ResponseTooLargeError);
+    if (size > 262_144) await expect(client.getHealth()).rejects.toThrow(ResponseTooLargeError);
+    else expect(await client.getHealth()).toEqual({ status: 'ok', version: '0.0.0' });
   });
 });
 
@@ -370,12 +371,16 @@ describe('T6/node-transport/nodeapi', () => {
 
   it('asks nothing of a node in a private network, by its address or by its name', async () => {
     const { options, server } = await startNode();
-    await expect(discover({ ...options, allowPrivateAddress: false })).rejects.toThrow(AddrNotPublicError);
+    await expect(discover({ ...options, allowPrivateAddress: false })).rejects.toHaveProperty(
+      'cause',
+      expect.any(AddrNotPublicError),
+    );
 
     const node = { owner: OWNER, ...uriField(server.url.replace('127.0.0.1', 'node.example')) };
     const transport = newNodeTransport({ lookup: () => Promise.resolve(['127.0.0.1']) });
-    await expect(discover({ ...options, allowPrivateAddress: false, node, transport })).rejects.toThrow(
-      AddrNotPublicError,
+    await expect(discover({ ...options, allowPrivateAddress: false, node, transport })).rejects.toHaveProperty(
+      'cause',
+      expect.any(AddrNotPublicError),
     );
     expect(server.received).toEqual([]);
   });

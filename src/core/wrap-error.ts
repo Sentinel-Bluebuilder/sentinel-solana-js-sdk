@@ -17,6 +17,15 @@ export function findCause<TError>(error: unknown, type: abstract new (...args: n
   return causesOf(error).find((cause): cause is TError => cause instanceof type);
 }
 
+/** Runs one step of several. Its error says which step it was. */
+export async function inStep<T>(doing: string, run: () => Promise<T> | T): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    throw wrapError(doing, error);
+  }
+}
+
 /** The text of anything that was thrown. */
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

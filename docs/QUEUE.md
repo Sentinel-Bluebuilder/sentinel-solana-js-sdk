@@ -18,7 +18,7 @@ Every task of the plan. A row is never deleted. States: queued / in work / done 
 | Q12 | `docs/CODE-STANDARD.md`, lint config, review checklist | 0 | lead | done (`tools/lint-selftest.mjs`, 10 of 10 controls) |
 | Q13 | Gate G0 report; both ratings redone | 0 | lead | done, gate passed 2026-12-24 |
 | Q14 | Toolchain spike: Codama on the IDL, v1 and v0 transaction on devnet, LiteSVM, size budget | 1 | lead | done (`tools/generate.mjs`; paid v0 and v1 landed) |
-| Q15 | Public test repo, mirror tool with self-test, push job | 1 | worker A | done: run 51565683928 green, 7 of 7 jobs; left: allow list for the new folders (worker A) |
+| Q15 | Public test repo, mirror tool with self-test, push job | 1 | worker A | run 51565683928: 6 of 7 jobs passed, macOS with Node 22 was cancelled without a result; run 51581366941 repeats all; left: allow list for the new folders (worker A) |
 | Q16 | Vectors job from the public upstream Go code | 1 | worker B | done (2,345 values, 15 files; paid-seconds open: Go original not public) |
 | Q17 | `generated/*`, `lane`, `door`, `version`, errors | 2 | worker A (lane, door), lead (rest) | done (6463069; red proofs recorded) |
 | Q18 | `tx`, `paymaster` | 2 | lead | done (add583a and later; 25 + 20 red proofs); live on devnet 2026-12-24, versions 0 and 1 (tests/live/grant.test.ts) |
