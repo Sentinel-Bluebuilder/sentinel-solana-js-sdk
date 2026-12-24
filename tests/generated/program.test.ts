@@ -21,7 +21,7 @@ const programs = [
   ['dvpn', dvpn],
 ] as const;
 
-describe.each(programs)('generated %s client', (name, client) => {
+describe.each(programs)('T10/generated-discriminators: %s', (name, client) => {
   const idl = JSON.parse(readFileSync(`idl/${name}.json`, 'utf8')) as Interface;
   const constants = new Map(Object.entries(client).map(([key, value]) => [key, value as unknown]));
 
