@@ -43,6 +43,7 @@ export interface Daemon {
   close(): void;
 }
 
+/** How to call a daemon. */
 export interface DaemonOptions {
   /** For each call that has no limit of its own. A watch then ends too, so leave it out for one. */
   readonly defaultTimeoutMs?: number;

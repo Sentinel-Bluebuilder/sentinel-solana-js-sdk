@@ -20,6 +20,7 @@ export type Dial = (address: string, port: number, signal: AbortSignal) => Promi
 /** Finds the IP addresses of a name. */
 export type Lookup = (host: string) => Promise<readonly string[]>;
 
+/** Which addresses may be reached, and how names are looked up. */
 export interface PeerDialerOptions {
   /** Also takes addresses in private and reserved networks. */
   readonly allowPrivateAddress?: boolean | undefined;

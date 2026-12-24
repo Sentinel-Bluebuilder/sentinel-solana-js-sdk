@@ -21,6 +21,7 @@ export interface WatchTarget<TValue> {
   readonly type: AccountType<TValue>;
 }
 
+/** How to watch an account. */
 export interface WatchOptions {
   /** Without it `confirmed`. */
   readonly commitment?: 'confirmed' | 'finalized' | undefined;

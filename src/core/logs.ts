@@ -6,7 +6,7 @@ import { subscribe } from './watch.js';
 const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const DATA_PREFIX = 'Program data: ';
 const ENDED = /^Program \w+ (?:success$|failed)/;
-const INVOKED = /^Program (\w+) invoke \[(\d+)\]$/;
+const INVOKED = /^Program (\w+) invoke \[([1-9]\d*)\]$/;
 
 /** An event, and the transaction that it comes from. */
 export interface Event<TValue> {
@@ -18,6 +18,7 @@ export interface Event<TValue> {
 /** Decodes the bytes of one event; undefined for one that is not known. */
 export type EventParser<TValue> = (data: ReadonlyUint8Array) => TValue | undefined;
 
+/** How to listen to the events of a program. */
 export interface StreamOptions {
   /** Without it `confirmed`. */
   readonly commitment?: 'confirmed' | 'finalized' | undefined;

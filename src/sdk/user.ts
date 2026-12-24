@@ -24,6 +24,7 @@ export interface User {
   readonly withdrawBalance: Build<typeof dvpn.getWithdrawUserBalanceInstructionAsync>;
 }
 
+/** Makes the instructions and the checks of those who use nodes. */
 export function newUser(client: Client): User {
   const openChannel = builder(client, dvpn.getOpenChannelInstructionAsync, 'channelRentRecipient', 'userRentRecipient');
   return {

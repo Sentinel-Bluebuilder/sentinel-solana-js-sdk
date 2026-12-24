@@ -89,11 +89,13 @@ export interface ApiCallerOptions extends ClientOptions {
   readonly signer?: MessagePartialSigner | undefined;
 }
 
+/** What a single call can be given. */
 export interface CallOptions {
   /** Ends the call, and also a stream that it gave. */
   readonly signal?: AbortSignal | undefined;
 }
 
+/** How a client reaches its server. */
 export interface ClientOptions {
   /**
    * Also takes a server whose address is an IP address in a private or reserved network. Without it such an address is

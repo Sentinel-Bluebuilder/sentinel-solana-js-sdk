@@ -13,6 +13,7 @@ export interface Admin {
   readonly sweepConfigFees: Build<typeof dvpn.getSweepConfigFeesInstructionAsync>;
 }
 
+/** Makes the instructions of those who govern the program. */
 export function newAdmin(client: Client): Admin {
   return {
     acceptAuthority: builder(client, dvpn.getAcceptAuthorityInstructionAsync),

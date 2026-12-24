@@ -28,6 +28,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "api-report": "node tools/api-report.mjs",
     "check-generate": "node tools/generate.mjs --check",
     "fmt": "prettier --write src tests",
     "fmt-check": "prettier --check src tests",

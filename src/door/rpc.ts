@@ -17,15 +17,18 @@ const DEFAULT_URLS: Readonly<Partial<Record<NetworkName, RpcUrls>>> = {
   localnet: { url: 'http://127.0.0.1:8899', wsUrl: 'ws://127.0.0.1:8900' },
 };
 
+/** How calls to an RPC server travel. */
 export interface ClientOptions {
   /** Carries every call in place of `fetch`: for a proxy, or for the app's own server. */
   readonly transport?: RpcTransport;
 }
 
+/** A client that can also listen, over a websocket. */
 export interface ConnectedRpcClient extends RpcClient {
   readonly rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>;
 }
 
+/** A client of a Solana RPC server that stays under the limits of the server. */
 export interface RpcClient {
   readonly door: Door;
   /** Kit's client, with every call in the lane `normal`. */
@@ -33,6 +36,7 @@ export interface RpcClient {
   readonly transport: DoorTransport;
 }
 
+/** The RPC server of a network. */
 export interface RpcConfig {
   /** A block that is only processed can still be dropped, so no payment may be decided on it. */
   readonly commitment: 'confirmed' | 'finalized';
@@ -44,6 +48,7 @@ export interface RpcConfig {
   readonly wsUrl: string;
 }
 
+/** The addresses of an RPC server. */
 export interface RpcUrls {
   readonly url: string;
   readonly wsUrl: string;

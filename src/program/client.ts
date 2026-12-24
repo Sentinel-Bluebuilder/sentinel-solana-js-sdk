@@ -44,6 +44,7 @@ export class MintMismatchError extends Error {
   }
 }
 
+/** The program to read, and the server to read it from. */
 export interface ClientOptions {
   /** Without it, the one that `rpc` was made with. */
   readonly commitment?: AccountSource['commitment'];

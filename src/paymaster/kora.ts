@@ -56,6 +56,7 @@ export class FeeExceedsMaxError extends Error {
   }
 }
 
+/** Where the Kora server is, and the most that its fee may be. */
 export interface KoraConfig {
   readonly apiKey?: string | undefined;
   readonly endpoint: string;

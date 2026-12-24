@@ -95,6 +95,7 @@ export class ApiError extends Error {
   }
 }
 
+/** The codes that a node or a provider can answer with. */
 export type ApiErrorCode = keyof typeof API_ERRORS;
 
 export interface ApiErrorInfo {

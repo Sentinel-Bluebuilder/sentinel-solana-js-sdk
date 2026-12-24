@@ -1,4 +1,5 @@
 // The documentation is code too: every block in it and the example have to compile against the public entry points.
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -45,6 +46,14 @@ describe('T12/doc-blocks', { timeout: 120_000 }, () => {
     expect(ofWrong).toEqual([expect.stringContaining('nothing')]);
   });
 });
+describe('T10/api-report', { timeout: 60_000 }, () => {
+  // A failure here is a change of the public API: look at it, then write the file again.
+  it('docs/api.md says what the package offers, and every export has a comment', () => {
+    const said = spawnSync(process.execPath, ['tools/api-report.mjs', '--check'], { encoding: 'utf8' });
+    expect(said.stdout.trim()).toBe('docs/api.md: up to date');
+  });
+});
+
 describe('T12/example', () => {
   it.each(examples)('%s is short and uses only what the package offers', (path) => {
     const text = readFileSync(path, 'utf8');

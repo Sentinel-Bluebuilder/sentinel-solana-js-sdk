@@ -22,6 +22,7 @@ export class InvalidTagError extends Error {
   }
 }
 
+/** What a daemon does. */
 export type Role = 'client' | 'node' | 'provider';
 
 /** Names a daemon on this computer: the first letter of its role and a number, for example `c0`. */
@@ -48,11 +49,13 @@ export async function listInstances(root = stateRoot()): Promise<readonly Tag[]>
   }
 }
 
+/** Reads the tag of a daemon on this computer. */
 export function parseTag(text: string): Tag {
   if (!isTag(text)) throw new InvalidTagError(text);
   return text;
 }
 
+/** Tells what a daemon does from its tag. */
 export function roleOf(tag: Tag): Role {
   if (tag.startsWith('c')) return 'client';
   return tag.startsWith('n') ? 'node' : 'provider';

@@ -110,12 +110,14 @@ export class TransientRpcError extends Error {
   }
 }
 
+/** What is known about a transaction that landed and failed. */
 export interface FailedOnChainDetails {
   readonly label?: string | undefined;
   readonly priorIndeterminate: boolean;
   readonly signature: Signature;
 }
 
+/** The cause of a failed send, and the label that the caller gave it. */
 export interface SendErrorOptions extends ErrorOptions {
   readonly label?: string | undefined;
 }

@@ -88,6 +88,7 @@ export type ChannelTerms =
   | { readonly kind: 'stream'; /** The most to pay, in base units. */ readonly maxRatePerHour: bigint }
   | { readonly kind: 'voucher'; readonly voucherSigner: Address };
 
+/** The channel that somebody wants to open. */
 export interface ChannelQuery extends FetchOptions, Payer {
   /** Open one more although another one can still pay this node. */
   readonly allowAnother?: boolean;
@@ -97,6 +98,7 @@ export interface ChannelQuery extends FetchOptions, Payer {
   readonly terms: ChannelTerms;
 }
 
+/** The plan that somebody wants to buy. */
 export interface SubscriptionQuery extends FetchOptions, Payer {
   /** The most to pay, in base units. */
   readonly maxPrice: bigint;

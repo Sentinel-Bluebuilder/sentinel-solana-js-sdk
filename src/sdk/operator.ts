@@ -36,6 +36,7 @@ export interface Operator {
   readonly withdrawProviderRevenue: Build<typeof dvpn.getWithdrawProviderRevenueInstructionAsync>;
 }
 
+/** Makes the instructions of those who run nodes or sell plans. */
 export function newOperator(client: Client): Operator {
   return {
     closeLease: builder(client, dvpn.getCloseLeaseInstructionAsync),

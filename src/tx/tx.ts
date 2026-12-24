@@ -62,6 +62,7 @@ export const DEFAULT_TX_CONFIG: TxConfig = {
 /** The options that change what a transaction costs, and the signal that gives up. */
 export type PreviewOptions = Pick<SendOptions, 'computeUnitLimit' | 'signal' | 'signers' | 'version'>;
 
+/** A transaction that landed and did what it should. */
 export interface Receipt {
   readonly computeUnitLimit: number;
   readonly feePayer: Address;
@@ -74,6 +75,7 @@ export interface Receipt {
   readonly tokenFee: TokenFee | undefined;
 }
 
+/** What a single send can be given. */
 export interface SendOptions {
   /**
    * Called with every signed transaction just before it is sent. When it fails, nothing is sent. A later call in the
@@ -93,6 +95,7 @@ export interface SendOptions {
   readonly version?: 0 | 1;
 }
 
+/** What a sender works with. */
 export interface SenderOptions {
   /** The client of `newClient` or `connect`. */
   readonly client: { readonly transport: DoorTransport };
@@ -106,6 +109,7 @@ export interface SenderOptions {
   readonly rpcSubscriptions?: RpcSubscriptions<SignatureNotificationsApi>;
 }
 
+/** How long a sender waits, how often it tries, and what priority fee it offers. */
 export interface TxConfig {
   readonly commitment: 'confirmed' | 'finalized';
   readonly computeUnitMarginPercent: number;

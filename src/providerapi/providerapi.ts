@@ -14,6 +14,7 @@ import type { Provider } from '../generated/dvpn/accounts/provider.js';
 import { PERM_SIGN_PROVIDER_METADATA, providerUri } from '../program/program.js';
 import { metadataSchema, ProviderApi, type Metadata } from './api.js';
 
+/** The provider to ask, and what its answer is checked against. */
 export interface DiscoverOptions extends ClientOptions {
   /** Says whether the operator may sign for the owner, normally the program client. */
   readonly grants?: GrantSource | undefined;
@@ -32,6 +33,7 @@ export interface Discovered {
   readonly url: PeerUrl;
 }
 
+/** How to reach a provider whose certificate is known. */
 export interface PinnedClientOptions extends Omit<ClientOptions, 'transport'> {
   /** The SHA-256 of the certificate, from the metadata of the provider. */
   readonly fingerprint: string;
@@ -39,6 +41,7 @@ export interface PinnedClientOptions extends Omit<ClientOptions, 'transport'> {
   readonly transport: HttpTransport;
 }
 
+/** What the metadata of a provider is checked against. */
 export interface VerifyMetadataOptions {
   readonly grants?: GrantSource | undefined;
   readonly now: Date;
