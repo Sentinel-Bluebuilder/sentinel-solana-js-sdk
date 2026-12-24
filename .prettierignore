@@ -1,0 +1,3 @@
+# Written by tools; their own checks compare them.
+src/generated/
+vectors/*.json

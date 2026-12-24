@@ -141,59 +141,52 @@ export type DistributorError =
   | typeof DISTRIBUTOR_ERROR__VAULT_NOT_CLEAN
   | typeof DISTRIBUTOR_ERROR__WITHDRAWABLE_ZERO;
 
-let distributorErrorMessages: Record<DistributorError, string> | undefined;
-if (process.env["NODE_ENV"] !== "production") {
-  distributorErrorMessages = {
-    [DISTRIBUTOR_ERROR__ARITHMETIC_OVERFLOW]: `integer overflow`,
-    [DISTRIBUTOR_ERROR__BITMAP_COUNT_MISMATCH]: `not all SHARD_COUNT shard bitmaps were created`,
-    [DISTRIBUTOR_ERROR__BITMAP_SIZE_MISMATCH]: `bitmap allocation does not match the recorded leaf count`,
-    [DISTRIBUTOR_ERROR__BUFFER_ALREADY_FINALIZED]: `a schedule buffer is already finalized`,
-    [DISTRIBUTOR_ERROR__BUFFER_DIGEST_MISMATCH]: `stage_finalize digest does not match the staged schedule bytes`,
-    [DISTRIBUTOR_ERROR__BUFFER_NOT_FINALIZED]: `a claim's schedule buffer has not been finalized`,
-    [DISTRIBUTOR_ERROR__BUFFER_OUT_OF_RANGE]: `stage_write offset/length is out of the buffer's bounds`,
-    [DISTRIBUTOR_ERROR__BUFFER_SEEDS_MISMATCH]: `schedule buffer account is not the canonical PDA for its own recorded rent payer`,
-    [DISTRIBUTOR_ERROR__BUFFER_TOO_LARGE]: `staged schedule length exceeds the 512-period cap`,
-    [DISTRIBUTOR_ERROR__CHUNK_OUT_OF_RANGE]: `roots chunk out of range`,
-    [DISTRIBUTOR_ERROR__CONFIG_ALREADY_FINALIZED]: `genesis already finalized`,
-    [DISTRIBUTOR_ERROR__CONFIG_NOT_FINALIZED]: `genesis not finalized`,
-    [DISTRIBUTOR_ERROR__IDENTITY_MISMATCH]: `recovered public key does not hash to the claimed address`,
-    [DISTRIBUTOR_ERROR__INVALID_BECH32_ADDRESS]: `bech32 address is malformed or non-canonical`,
-    [DISTRIBUTOR_ERROR__INVALID_BENEFICIARY]: `beneficiary must not be the zero public key`,
-    [DISTRIBUTOR_ERROR__INVALID_MINT]: `mint account data is not a readable Token/Token-2022 mint`,
-    [DISTRIBUTOR_ERROR__INVALID_PROOF]: `merkle proof does not verify against the shard root`,
-    [DISTRIBUTOR_ERROR__INVALID_SCHEDULE]: `schedule shape is invalid`,
-    [DISTRIBUTOR_ERROR__INVALID_SCHEDULE_BYTES]: `staged schedule bytes failed to decode as a canonical preimage`,
-    [DISTRIBUTOR_ERROR__INVALID_SIGNATURE]: `signature is malformed, high-S, or does not recover`,
-    [DISTRIBUTOR_ERROR__INVALID_STORED_SCHEDULE]: `stored schedule no longer passes validation`,
-    [DISTRIBUTOR_ERROR__INVALID_TREASURY]: `vault and treasury must not be the same token account`,
-    [DISTRIBUTOR_ERROR__LEAF_ALREADY_CLAIMED]: `leaf has already been claimed`,
-    [DISTRIBUTOR_ERROR__LEAF_INDEX_OUT_OF_RANGE]: `leaf index past the bitmap's capacity`,
-    [DISTRIBUTOR_ERROR__MINT_DECIMALS_MISMATCH]: `mint has unexpected decimals`,
-    [DISTRIBUTOR_ERROR__MINT_EXTENSION_FORBIDDEN]: `mint carries a token extension outside the launch allowlist`,
-    [DISTRIBUTOR_ERROR__MINT_NOT_SEALED]: `mint authority or freeze authority is still set`,
-    [DISTRIBUTOR_ERROR__MISSING_SCHEDULE]: `a locked leaf requires a schedule`,
-    [DISTRIBUTOR_ERROR__ROOTS_COMMITMENT_MISMATCH]: `recomputed roots commitment does not match the expected value`,
-    [DISTRIBUTOR_ERROR__SCHEDULE_HASH_MISMATCH]: `recomputed schedule hash does not match the leaf's vesting_schedule_hash`,
-    [DISTRIBUTOR_ERROR__SHARD_ID_MISMATCH]: `shard identifier does not match the expected shard`,
-    [DISTRIBUTOR_ERROR__SHARD_ID_OUT_OF_RANGE]: `shard_id out of range`,
-    [DISTRIBUTOR_ERROR__SHARD_LEAF_COUNT_TOO_LARGE]: `leaf_count exceeds the builder's per-shard cap`,
-    [DISTRIBUTOR_ERROR__SUPPLY_MISMATCH]: `treasury + vault does not equal mint supply`,
-    [DISTRIBUTOR_ERROR__TOKEN_PROGRAM_MISMATCH]: `token_program is not Token-2022 or does not own the mint`,
-    [DISTRIBUTOR_ERROR__UNAUTHORIZED]: `signer is not the program upgrade authority`,
-    [DISTRIBUTOR_ERROR__UNEXPECTED_SCHEDULE]: `a schedule was supplied for a liquid-only (locked_amount == 0) leaf`,
-    [DISTRIBUTOR_ERROR__VAULT_BALANCE_MISMATCH]: `vault balance does not equal claimable total`,
-    [DISTRIBUTOR_ERROR__VAULT_EXCESS_ZERO]: `vault holds no excess above the claimable total`,
-    [DISTRIBUTOR_ERROR__VAULT_NOT_CLEAN]: `vault is frozen or carries a delegate or close authority`,
-    [DISTRIBUTOR_ERROR__WITHDRAWABLE_ZERO]: `nothing newly unlocked to withdraw`,
-  };
-}
+const distributorErrorMessages: Record<DistributorError, string> = {
+  [DISTRIBUTOR_ERROR__ARITHMETIC_OVERFLOW]: `integer overflow`,
+  [DISTRIBUTOR_ERROR__BITMAP_COUNT_MISMATCH]: `not all SHARD_COUNT shard bitmaps were created`,
+  [DISTRIBUTOR_ERROR__BITMAP_SIZE_MISMATCH]: `bitmap allocation does not match the recorded leaf count`,
+  [DISTRIBUTOR_ERROR__BUFFER_ALREADY_FINALIZED]: `a schedule buffer is already finalized`,
+  [DISTRIBUTOR_ERROR__BUFFER_DIGEST_MISMATCH]: `stage_finalize digest does not match the staged schedule bytes`,
+  [DISTRIBUTOR_ERROR__BUFFER_NOT_FINALIZED]: `a claim's schedule buffer has not been finalized`,
+  [DISTRIBUTOR_ERROR__BUFFER_OUT_OF_RANGE]: `stage_write offset/length is out of the buffer's bounds`,
+  [DISTRIBUTOR_ERROR__BUFFER_SEEDS_MISMATCH]: `schedule buffer account is not the canonical PDA for its own recorded rent payer`,
+  [DISTRIBUTOR_ERROR__BUFFER_TOO_LARGE]: `staged schedule length exceeds the 512-period cap`,
+  [DISTRIBUTOR_ERROR__CHUNK_OUT_OF_RANGE]: `roots chunk out of range`,
+  [DISTRIBUTOR_ERROR__CONFIG_ALREADY_FINALIZED]: `genesis already finalized`,
+  [DISTRIBUTOR_ERROR__CONFIG_NOT_FINALIZED]: `genesis not finalized`,
+  [DISTRIBUTOR_ERROR__IDENTITY_MISMATCH]: `recovered public key does not hash to the claimed address`,
+  [DISTRIBUTOR_ERROR__INVALID_BECH32_ADDRESS]: `bech32 address is malformed or non-canonical`,
+  [DISTRIBUTOR_ERROR__INVALID_BENEFICIARY]: `beneficiary must not be the zero public key`,
+  [DISTRIBUTOR_ERROR__INVALID_MINT]: `mint account data is not a readable Token/Token-2022 mint`,
+  [DISTRIBUTOR_ERROR__INVALID_PROOF]: `merkle proof does not verify against the shard root`,
+  [DISTRIBUTOR_ERROR__INVALID_SCHEDULE]: `schedule shape is invalid`,
+  [DISTRIBUTOR_ERROR__INVALID_SCHEDULE_BYTES]: `staged schedule bytes failed to decode as a canonical preimage`,
+  [DISTRIBUTOR_ERROR__INVALID_SIGNATURE]: `signature is malformed, high-S, or does not recover`,
+  [DISTRIBUTOR_ERROR__INVALID_STORED_SCHEDULE]: `stored schedule no longer passes validation`,
+  [DISTRIBUTOR_ERROR__INVALID_TREASURY]: `vault and treasury must not be the same token account`,
+  [DISTRIBUTOR_ERROR__LEAF_ALREADY_CLAIMED]: `leaf has already been claimed`,
+  [DISTRIBUTOR_ERROR__LEAF_INDEX_OUT_OF_RANGE]: `leaf index past the bitmap's capacity`,
+  [DISTRIBUTOR_ERROR__MINT_DECIMALS_MISMATCH]: `mint has unexpected decimals`,
+  [DISTRIBUTOR_ERROR__MINT_EXTENSION_FORBIDDEN]: `mint carries a token extension outside the launch allowlist`,
+  [DISTRIBUTOR_ERROR__MINT_NOT_SEALED]: `mint authority or freeze authority is still set`,
+  [DISTRIBUTOR_ERROR__MISSING_SCHEDULE]: `a locked leaf requires a schedule`,
+  [DISTRIBUTOR_ERROR__ROOTS_COMMITMENT_MISMATCH]: `recomputed roots commitment does not match the expected value`,
+  [DISTRIBUTOR_ERROR__SCHEDULE_HASH_MISMATCH]: `recomputed schedule hash does not match the leaf's vesting_schedule_hash`,
+  [DISTRIBUTOR_ERROR__SHARD_ID_MISMATCH]: `shard identifier does not match the expected shard`,
+  [DISTRIBUTOR_ERROR__SHARD_ID_OUT_OF_RANGE]: `shard_id out of range`,
+  [DISTRIBUTOR_ERROR__SHARD_LEAF_COUNT_TOO_LARGE]: `leaf_count exceeds the builder's per-shard cap`,
+  [DISTRIBUTOR_ERROR__SUPPLY_MISMATCH]: `treasury + vault does not equal mint supply`,
+  [DISTRIBUTOR_ERROR__TOKEN_PROGRAM_MISMATCH]: `token_program is not Token-2022 or does not own the mint`,
+  [DISTRIBUTOR_ERROR__UNAUTHORIZED]: `signer is not the program upgrade authority`,
+  [DISTRIBUTOR_ERROR__UNEXPECTED_SCHEDULE]: `a schedule was supplied for a liquid-only (locked_amount == 0) leaf`,
+  [DISTRIBUTOR_ERROR__VAULT_BALANCE_MISMATCH]: `vault balance does not equal claimable total`,
+  [DISTRIBUTOR_ERROR__VAULT_EXCESS_ZERO]: `vault holds no excess above the claimable total`,
+  [DISTRIBUTOR_ERROR__VAULT_NOT_CLEAN]: `vault is frozen or carries a delegate or close authority`,
+  [DISTRIBUTOR_ERROR__WITHDRAWABLE_ZERO]: `nothing newly unlocked to withdraw`,
+};
 
 export function getDistributorErrorMessage(code: DistributorError): string {
-  if (process.env["NODE_ENV"] !== "production") {
-    return (distributorErrorMessages as Record<DistributorError, string>)[code];
-  }
-
-  return "Error message not available in production bundles.";
+  return distributorErrorMessages[code];
 }
 
 export function isDistributorError<TProgramErrorCode extends DistributorError>(

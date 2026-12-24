@@ -66,6 +66,6 @@ export default tseslint.config(
   {
     files: ['tools/**/*.mjs', '*.mjs'],
     languageOptions: { globals: { Buffer: 'readonly', console: 'readonly', process: 'readonly', fetch: 'readonly',
-      AbortSignal: 'readonly', URL: 'readonly' } },
+      AbortSignal: 'readonly', TextDecoder: 'readonly', URL: 'readonly' } },
   },
 );

@@ -17,6 +17,32 @@ const PROGRAMS = ['distributor', 'dvpn'];
 // The generated program plugin passes `undefined` where exactOptionalPropertyTypes wants the key left out.
 const UNCHECKED = '// @ts-nocheck: the generator does not support exactOptionalPropertyTypes in this file.\n';
 
+// The generator reads a constant as a number, which rounds what is above 2^53. The interface has the exact text.
+function exactConstants(source, constants) {
+  let exact = source;
+  for (const { name, value } of constants) {
+    const line = new RegExp(`(export const ${name}: (?:bigint|number) = )\\d+(n?;)`);
+    if (!line.test(exact) || !/^\d+$/.test(value)) throw new Error(`the constant ${name} has a new form`);
+    exact = exact.replace(line, `$1${value}$2`);
+  }
+  return exact;
+}
+
+// The generated error table reads process.env, which a plain browser page does not have, and it drops every text in a
+// production build. The texts of all errors are about 2 KB.
+function keepMessages(source) {
+  const kept = source
+    .replace(
+      /let (\w+): (Record<\w+, string>) \| undefined;\nif \(process\.env\["NODE_ENV"\] !== "production"\) \{\n {2}\1 = (\{[\s\S]*?\n {2}\});\n\}/,
+      (_, name, type, table) => `const ${name}: ${type} = ${table.replaceAll('\n  ', '\n')};`,
+    )
+    .replace(
+      /if \(process\.env\["NODE_ENV"\] !== "production"\) \{\n {4}return \((\w+) as Record<\w+, string>\)\[code\];\n {2}\}\n\n {2}return "[^"]+";/,
+      'return $1[code];',
+    );
+  if (kept.includes('process.env')) throw new Error('the generated error table has a new form');
+  return kept;
+}
 function files(folder) {
   if (!existsSync(folder)) return [];
   return readdirSync(folder, { recursive: true, withFileTypes: true })
@@ -43,6 +69,12 @@ async function render(name, folder) {
   };
   await createFromRoot(root).accept(renderVisitor(project, options));
   await cp(join(project, 'out'), join(folder, 'generated', name), { recursive: true });
+  if (idl.constants?.length > 0) {
+    const constants = join(folder, 'generated', name, 'constants', `${name}.ts`);
+    writeFileSync(constants, exactConstants(readFileSync(constants, 'utf8'), idl.constants));
+  }
+  const errors = join(folder, 'generated', name, 'errors', `${name}.ts`);
+  writeFileSync(errors, keepMessages(readFileSync(errors, 'utf8')));
   const plugin = join(folder, 'generated', name, 'programs', `${name}.ts`);
   writeFileSync(plugin, UNCHECKED + readFileSync(plugin, 'utf8'));
 }

@@ -6,7 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
-export const ALLOWANCE_UNLIMITED: bigint = 18446744073709552000n;
+export const ALLOWANCE_UNLIMITED: bigint = 18446744073709551615n;
 
 export const LISTING_STATUS_DELISTED: number = 0;
 
