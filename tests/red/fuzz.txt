@@ -34,3 +34,4 @@ a refusal is a plain error|src/door/rpc-attempt.ts|s/    return new RpcError\(cl
 too many calls go out|src/door/door-limit.ts|s/export const LIMIT_TOTAL = 36;/export const LIMIT_TOTAL = 60;/|tests/property/fuzz.test.ts
 the last period is not counted|src/door/door-limit.ts|s/else if \(age <= elapsed \+ LIMIT_PERIOD_MS\) sum \+= share;//|tests/property/fuzz.test.ts
 the limit of a method is not kept|src/door/door-limit.ts|s/if \(!methodsFit\(call\)\) return false;//|tests/property/fuzz.test.ts
+a check for a repeated name looks through all names|src/api/repeated.ts|s/level\.names\?\.has\(name\) === true/[...(level.names ?? [])].includes(name)/|tests/property/fuzz.test.ts

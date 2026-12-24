@@ -47,3 +47,6 @@
 {"date":"2026-12-25","case":"T3/dvpn, T3/distributor, T3/check-agrees, T3/own-parsers, T3/one-part-alone, T3/find-lost-channel","run":"public run 51644663791, tests/chain","result":"328 of 328 on the real program"}
 {"date":"2026-12-25","case":"T8/test","run":"public run 51644663791","result":"green on Linux, Windows and macOS, twice each: 3446 of 3469 passed on Linux, the others skipped"}
 {"date":"2026-12-25","case":"T5/live-filters","network":"devnet","run":"public run 51646718106","result":"12 of 12: 138 filters in 149 searches"}
+{"date":"2026-12-25","case":"T8/test","run":"public run 51646883473","result":"failed on macOS: the time limit of one speed test (2.4 s for 2 s); green on Linux and Windows"}
+{"date":"2026-12-25","case":"T5/kora, T5/kora/sign","run":"public run 51648170416","result":"6 of 6 with a real Kora"}
+{"date":"2026-12-25","case":"T15/limit-drift, T15/idl-drift","run":"public run 51648845755","result":"29 of 29: 13 of 14 limits the same, mainnet names none for sendTransaction; program, interfaces and Go files as recorded"}

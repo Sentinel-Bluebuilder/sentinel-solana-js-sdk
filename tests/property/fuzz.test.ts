@@ -21,8 +21,10 @@ import { failure, setUp, transfer } from '../support/sender.js';
 
 const MAX_EVENT_BYTES = 65_536;
 const MAX_LINE_BYTES = 16_384;
-/** For 1 MB in our own code, which needs less than 200 ms. What grows with the square needs minutes. */
-const QUICK_MS = 2_000;
+const MOST_GROWTH = 10;
+const QUARTER = 4;
+const SPARE_MS = 100;
+const TRIES = 3;
 
 const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -209,6 +211,23 @@ const LARGE: readonly (readonly [string, string])[] = [
   ['escapes without an end', `{"a":"${'\\"'.repeat(500_000)}`],
 ];
 
+/** The shortest of a few tries: something else on the computer can only make one longer. */
+function fastestMs(text: string): number {
+  const json = bytesOf(text);
+  const times = Array.from({ length: TRIES }, () => {
+    const start = performance.now();
+    try {
+      repeatedName(json);
+    } catch (error) {
+      // Only valid JSON gets here in the clients. Anything else may fail, but it has to end.
+      expect(() => JSON.parse(text) as unknown).toThrow(Error);
+      expect(error).toBeInstanceOf(Error);
+    }
+    return performance.now() - start;
+  });
+  return Math.min(...times);
+}
+
 describe('T9/fuzz-json', () => {
   it('finds each name that is given twice, and no other, however it is written', async () => {
     let repeated = 0;
@@ -256,17 +275,11 @@ describe('T9/fuzz-json', () => {
     expect(parseError(500, bytesOf(text))).toBeInstanceOf(UnexpectedStatusError);
   });
 
+  // Compared with a quarter of the same text on the same computer, as a fixed time would only measure the computer: work
+  // that grows with the text takes 4 times as long, and work that grows with its square 16 times.
   it.each(LARGE.filter(([, text]) => text.length > MAX_LINE_BYTES))('our own part is quick with %s', (_name, text) => {
-    const json = bytesOf(text);
-    const start = performance.now();
-    try {
-      repeatedName(json);
-    } catch (error) {
-      // Only valid JSON gets here in the clients. Anything else may fail, but it has to end.
-      expect(() => JSON.parse(text) as unknown).toThrow(Error);
-      expect(error).toBeInstanceOf(Error);
-    }
-    expect(performance.now() - start).toBeLessThan(QUICK_MS);
+    const quarter = fastestMs(text.slice(0, text.length / QUARTER));
+    expect(fastestMs(text)).toBeLessThan(MOST_GROWTH * quarter + SPARE_MS);
   });
 });
 
