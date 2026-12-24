@@ -21,6 +21,9 @@ docs/CHAT-SCAN.md
 docs/HISTORY.md
 docs/AMENDMENTS.md
 docs/DEVIATIONS.md
+docs/RED-PROOFS.md
+docs/G0-REPORT.md
+tools/mirror.mjs
 docs/PORT-NOTES.md
 docs/TEST-PLAN.md
 tools/test-plan.mjs

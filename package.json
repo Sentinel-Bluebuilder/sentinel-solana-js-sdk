@@ -10,8 +10,10 @@
   "files": ["dist"],
   "engines": { "node": ">=22.12.0" },
   "scripts": {
+    "check-generate": "node tools/generate.mjs --check",
     "fmt": "prettier --write src tests examples",
     "fmt-check": "prettier --check src tests examples",
+    "generate": "node tools/generate.mjs",
     "lint": "eslint . --max-warnings 0",
     "lint-selftest": "node tools/lint-selftest.mjs",
     "test": "vitest run",

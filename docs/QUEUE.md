@@ -6,20 +6,20 @@ Every task of the plan. A row is never deleted. States: queued / in work / done 
 |---|---|---|---|---|
 | Q01 | Project folder, private repo, handoff, `CLAUDE.md`, router row, board row, plan copied in | 0 | lead | done |
 | Q02 | `docs/SESSIONS.md`; tell the leads of the two standards and the daemon rebuild that we follow their work | 0 | lead | done |
-| Q03 | `tools/chat-scan.mjs`, `docs/CHAT-SCAN.md` | 0 | worker B | in work |
+| Q03 | `tools/chat-scan.mjs`, `docs/CHAT-SCAN.md` | 0 | worker B | done (454 files) |
 | Q04 | `docs/HISTORY.md` from plan §6 and §7 | 0 | lead | done (28 rows) |
-| Q05 | `docs/TKD-NOTES.md`: the four unread modules | 0 | worker B | in work |
+| Q05 | `docs/TKD-NOTES.md`: the four unread modules | 0 | worker B | done |
 | Q06 | `tools/parity.mjs`, `docs/PARITY.md` | 0 | worker A | done (2,625 names, 0 unknown, self-test) |
-| Q07 | `docs/IMPROVEMENTS.md` | 0 | worker A | in work |
-| Q08 | `docs/REUSE.md` | 0 | worker B | in work |
+| Q07 | `docs/IMPROVEMENTS.md` | 0 | worker A | done (113 rows, 0 problems) |
+| Q08 | `docs/REUSE.md` | 0 | worker B | done (45 files judged) |
 | Q09 | IDL truth: rebuild tree, public upstream, program on devnet | 0 | lead | done (`tools/idl-truth.mjs`, 0 differences) |
 | Q10 | `tools/standards.mjs`, `docs/STANDARDS.md` | 0 | worker B | done (257 rows, 0 unmapped, 25 controls) |
 | Q11 | `docs/TEST-PLAN.md` with case ids | 0 | lead | done (862 cases, self-test) |
 | Q12 | `docs/CODE-STANDARD.md`, lint config, review checklist | 0 | lead | done (`tools/lint-selftest.mjs`, 10 of 10 controls) |
-| Q13 | Gate G0 report; both ratings redone | 0 | lead | queued |
-| Q14 | Toolchain spike: Codama on the IDL, v1 and v0 transaction on devnet, LiteSVM, size budget | 1 | lead | in work (all but a paid v1 and v0 transaction done) |
-| Q15 | Public test repo, mirror tool with self-test, push job | 1 | - | queued |
-| Q16 | Vectors job from the public upstream Go code | 1 | - | queued |
+| Q13 | Gate G0 report; both ratings redone | 0 | lead | in work |
+| Q14 | Toolchain spike: Codama on the IDL, v1 and v0 transaction on devnet, LiteSVM, size budget | 1 | lead | done (`tools/generate.mjs`; paid v0 and v1 landed) |
+| Q15 | Public test repo, mirror tool with self-test, push job | 1 | worker A | in work |
+| Q16 | Vectors job from the public upstream Go code | 1 | worker B | in work |
 | Q17 | `generated/*`, `lane`, `door`, `version`, errors | 2 | - | queued |
 | Q18 | `tx`, `paymaster` | 2 | - | queued |
 | Q19 | `voucher`, `auth`, `key`, `session` | 3 | - | queued |
