@@ -34,6 +34,6 @@ a function that aborts and throws leaves a lost rejection|src/core/wait.ts|s/  c
 a wait leaves its listener behind|src/core/wait.ts|s/    signal\.removeEventListener\('abort', stop\);\n//|tests/core/wait.test.ts
 one reached address of two counts as none|src/door/rpc-attempt.ts|s/error\.errors\.every\(/error.errors.some(/|tests/tx/rpc-failure.test.ts
 any code of a connection proves that nothing was sent|src/door/rpc-attempt.ts|s/error\.code === CONNECT_TIMEOUT/typeof error.code === 'string'/|tests/tx/rpc-failure.test.ts
-an expiry inside a send is proven by a height that is not final|src/tx/confirm.ts|s/getEpochInfo\(\{ commitment: 'finalized' \}\)/getEpochInfo({ commitment })/|tests/tx/confirm.test.ts
-settle proves an expiry by a height that is not final|src/tx/inflight.ts|s/finalHeight\(rpc, signal\)/rpc.getEpochInfo({ commitment }).send()/|tests/tx/inflight.test.ts
+an expiry inside a send is proven by a height that is not final|src/tx/confirm.ts|s/await finalHeight\(rpc, signal\)/await finalHeight({ getEpochInfo: () => rpc.getEpochInfo({ commitment }) } as never, signal)/|tests/tx/confirm.test.ts
+settle proves an expiry by a height that is not final|src/tx/inflight.ts|s/finalHeight\(rpc, signal\)/finalHeight({ getEpochInfo: () => rpc.getEpochInfo({ commitment }) } as never, signal)/|tests/tx/inflight.test.ts
 the wait ends before an expiry can be final|src/tx/tx.ts|s/confirmTimeoutMs: 90_000/confirmTimeoutMs: 60_000/|tests/tx/tx.test.ts

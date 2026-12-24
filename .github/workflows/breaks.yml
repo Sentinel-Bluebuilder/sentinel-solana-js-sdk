@@ -1,5 +1,5 @@
-# Breaks the code in one place at a time and tells whether a test sees it: the list is tests/breaks.txt. Runs only in the
-# public test repository, by hand.
+# Breaks the code in one place at a time and tells whether a test sees it: the list is tests/breaks.txt. A break that uses
+# a name that is not there is told too, as its red test proves nothing. Runs only in the public test repository, by hand.
 name: breaks
 
 on:
@@ -38,6 +38,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node tools/break-names.mjs --selftest
       - name: Break the code and run the tests
         run: |
           set -euo pipefail
@@ -48,14 +49,20 @@ jobs:
             cp -R . "$folder"
             rm -rf "$folder/.git"
             number=$(( (PART - 1) * COPIES + copy ))
-            (cd "$folder" && node tools/breaks.mjs "$number" "$(( PARTS * COPIES ))" "$GITHUB_WORKSPACE/results") \
-              > "results/copy-$number.txt" 2>&1 &
+            (
+              cd "$folder"
+              code=0
+              # The same breaks, before one of them is written into the copy.
+              node tools/break-names.mjs "$number" "$(( PARTS * COPIES ))" || code=1
+              node tools/breaks.mjs "$number" "$(( PARTS * COPIES ))" "$GITHUB_WORKSPACE/results" || code=1
+              exit "$code"
+            ) > "results/copy-$number.txt" 2>&1 &
             running+=("$!")
           done
           failed=0
           for one in "${running[@]}"; do wait "$one" || failed=1; done
           tail -n 1 results/copy-*.txt
-          grep -hE '^(missed|unreadable|no change|not run) ' results/copy-*.txt || true
+          grep -hE '^(missed|unreadable|no change|not run|unknown name) ' results/copy-*.txt || true
           exit "$failed"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

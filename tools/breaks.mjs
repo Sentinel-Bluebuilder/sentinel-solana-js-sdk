@@ -141,7 +141,7 @@ export function prove(row) {
 // ─── One part ───
 
 /** Breaks with the same tests stay together, so that those run once without a break. */
-function partOf(rows, part, parts) {
+export function partOf(rows, part, parts) {
   const groups = [...Map.groupBy(rows, ({ tests }) => tests.join(' ')).values()].flatMap((group) => {
     const size = Math.ceil(rows.length / parts / 2);
     return Array.from({ length: Math.ceil(group.length / size) }, (_, i) => group.slice(i * size, (i + 1) * size));

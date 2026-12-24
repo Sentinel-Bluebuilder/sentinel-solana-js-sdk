@@ -27,6 +27,7 @@
 064abbc9bf11|src/generated/dvpn/filters/subscription.ts|s/(function subscriptionPriceFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 06b0c8a5d8d8|src/validate/validate.ts|s/\^\[0-9a-f\]/[0-9a-f]/|tests/validate/validate.test.ts
 07118b4db2cf|tests/support/server-limits.ts|s/params: \[\]/params: [method]/|tests/drift/limits.test.ts
+0737ee9f3845|src/tx/confirm.ts|s/await finalHeight\(rpc, signal\)/await finalHeight({ getEpochInfo: () => rpc.getEpochInfo({ commitment }) } as never, signal)/|tests/tx/confirm.test.ts
 0798d6ea23ec|src/sdk/user.ts|s/(    startCloseChannel: \w+\(client, (?:'\w+', )?dvpn\.)getStartCloseChannelInstructionAsync\b/${1}getUpdateGrantInstruction/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 07abaec97733|src/tx/used-messages.ts|s/return owner\.id === id;/return false;/|tests/tx/used-messages.test.ts
 07c69210291d|src/api/node-transport.ts|s/url\.port === '' \? HTTPS_PORT : Number\(url\.port\)/Number(url.port)/|tests/api/node-transport.test.ts
@@ -468,7 +469,6 @@
 515355291718|src/api/public-addr.ts|s/at: 2, /at: 12, /|tests/api/peer-url.test.ts
 5157d22001b3|src/sdk/build.ts|s/, remainingAccounts\(subjects\)\)/, [])/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 517ff87e1aec|src/session/session.ts|s/parseBasis\(basis\) === 'per_hour'/basis === 'per_hour'/|tests/session/session.test.ts
-51a14814d096|src/tx/inflight.ts|s/finalHeight\(rpc, signal\)/rpc.getEpochInfo({ commitment }).send()/|tests/tx/inflight.test.ts
 524df548104a|src/key/key.ts|s/      await file\.close\(\);\n//|tests/key/key-on-disk.test.ts
 52712da86549|src/generated/dvpn/events/nodeDelisted.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 529278a47af9|src/core/tx-error.ts|s/if \(isOutput\(line\)\) clearCause\(stack\);//|tests/core/tx-error.test.ts
@@ -558,7 +558,6 @@
 6253a69fdd62|src/program/client.ts|s/CLOCK_TIME_OFFSET = 32/CLOCK_TIME_OFFSET = 8/|tests/program/client.test.ts
 62582ec59710|src/generated/dvpn/events/leaseFunded.ts|s/return getLeaseFundedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/leases.test.ts
 62687ef57662|src/core/logs.ts|s/\\\]\$\//\\]\//|tests/core/logs.test.ts
-62ab7df5dafb|src/tx/confirm.ts|s/getEpochInfo\(\{ commitment: 'finalized' \}\)/getEpochInfo({ commitment })/|tests/tx/confirm.test.ts
 62b57c508234|tests/support/originals.ts|s/account === null\) return \{ state: 'changed'/account === null) return { state: 'not known'/|tests/drift/originals.test.ts
 62c9fd957295|src/sdk/user.ts|s/(export function newUser\([^\n]*\n)/$1  if (client) return {} as never;\n/|tests/package/exports.test.ts
 631ca9f20d5c|tests/support/originals.ts|s/now\.subarray\(code\.length\)\.every\(\(byte\) => byte === 0\)/now.length > 0/|tests/drift/originals.test.ts
@@ -866,6 +865,7 @@
 98ec9417b9fa|src/sdk/check.ts|s/if \(existing\.owner === programId\)/if (existing.slot < 0n)/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 9900f224a524|src/key/key.ts|s/await rename\(temporary, path\)/await (await import('node:fs\/promises')).copyFile(temporary, path)/|tests/key/key.test.ts
 9918fae66a1f|src/generated/dvpn/filters/plan.ts|s/(function planDurationSecondsFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
+997d07dbe034|src/generated/dvpn/instructions/openChannel.ts|s/  getU64Encoder,\n/  getU32Encoder,\n  getU64Encoder,\n/; s/\["escrow", getU64Encoder\(\)\]/["escrow", getU32Encoder()]/|tests/generated/program.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts tests/chain/nodes.test.ts
 99830bf056df|src/sdk/operator.ts|s/(    listNode: \w+\(client, (?:'\w+', )?dvpn\.)getListNodeInstruction\b/${1}getListPlanInstruction/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 99895501a3ef|src/core/fetch.ts|s/getMultipleAccounts\(part, config\)\.send\(abortable\(signal\)\)/getMultipleAccounts(part, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
 99e0555e3d77|src/nodeapi/nodeapi.ts|s/getMetadata\(\{ signal \}\)/getMetadata({})/|tests/nodeapi/nodeapi.test.ts
@@ -948,6 +948,7 @@ a908c1dbbf69|src/daemon/instance.ts|s/=== 'ENOENT'/=== 'X'/|tests/daemon/daemon.
 a972aee14a91|src/generated/dvpn/instructions/withdrawUserBalance.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/channels.test.ts tests/chain/grants.test.ts
 a980280547f5|src/auth/ed25519.ts|s/isSmallOrder\(getAddressEncoder\(\)\.encode\(signer\)\) \x7c\x7c //|tests/auth/auth.test.ts
 aa17320fed4b|src/daemon/daemon.ts|s/    \.\.\.options,\n//|tests/daemon/keepalive.test.ts
+aa29c44372fe|src/tx/inflight.ts|s/finalHeight\(rpc, signal\)/finalHeight({ getEpochInfo: () => rpc.getEpochInfo({ commitment }) } as never, signal)/|tests/tx/inflight.test.ts
 aa9af55ac399|src/generated/dvpn/filters/nodeUnbonding.ts|s/(function nodeUnbondingBondFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 aaba28b3c878|src/key/key.ts|s/createKeyPairSignerFromBytes\(bytes\)/createKeyPairSignerFromBytes(bytes, true)/|tests/key/key.test.ts
 aac62e36defc|src/generated/dvpn/events/planListed.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
@@ -1238,7 +1239,6 @@ e1a8db4c42c1|src/validate/validate.ts|s/\$\{unknown\} is not known/it is not kno
 e1a91a8da960|src/voucher/voucher.ts|s/(function channelMessage\(.*?)DOMAIN_CHANNEL/${1}DOMAIN_LEASE/s|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
 e1d0c6c3e03d|src/tx/paymaster.ts|s/signs \x7c\x7c payer === rentPayer/signs/|tests/tx/blame.test.ts
 e1d177754c71|src/api/node-transport.ts|s/found !== fingerprint/false/|tests/api/node-transport.test.ts
-e1d9b5ee2fba|src/generated/dvpn/instructions/openChannel.ts|s/\["escrow", getU64Encoder\(\)\]/["escrow", getU32Encoder()]/|tests/generated/program.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts tests/chain/nodes.test.ts
 e1e5832937ed|src/nodeapi/api.ts|s/response: leaseStateSchema/response: positionSchema/|tests/api/operations.test.ts
 e23c04b69de4|src/daemon/daemon.ts|s/pingIdleConnection: true/pingIdleConnection: false/|tests/daemon/keepalive.test.ts
 e25cdfc268bd|src/generated/dvpn/filters/node.ts|s/(function nodeProtocolsFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
