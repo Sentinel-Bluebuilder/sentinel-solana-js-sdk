@@ -51,7 +51,7 @@ export interface DaemonOptions {
   readonly defaultTimeoutMs?: number;
 }
 
-/** Makes the client for a daemon; see `endpointOf`. It connects with the first call. */
+/** Makes the client for a daemon; see `findEndpoint`. It connects with the first call. */
 export function connectDaemon(endpoint: string, options: DaemonOptions = {}): Daemon {
   checkNames(options, NAMES);
   const sessionManager = new Http2SessionManager(

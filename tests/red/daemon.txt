@@ -15,3 +15,14 @@ listInstances does not sort|src/daemon/instance.ts|s/\.sort\(\)/.reverse()/|test
 parseTag takes a leading zero|src/daemon/instance.ts|s/\(\?:0\x7c\[1-9\]\[0-9\]\{0,8\}\)/[0-9]{1,9}/|tests/daemon/instance.test.ts
 roleOf takes a provider for a node|src/daemon/instance.ts|s/'node' : 'provider'/'provider' : 'node'/|tests/daemon/instance.test.ts
 stateRoot names another folder on Linux|src/daemon/instance.ts|s/\/var\/lib/\/var\/run/|tests/daemon/instance.test.ts
+findEndpoint never says that a daemon is missing|src/daemon/instance.ts|s/throw new InstanceNotFoundError\(tag, await listInstances\(folder\)\)/return root + known/|tests/daemon/instance.test.ts
+findEndpoint names no other daemon|src/daemon/instance.ts|s/await listInstances\(folder\)/[]/|tests/daemon/instance.test.ts
+findEndpoint takes a place without rights for missing|src/daemon/instance.ts|s/return code !== 'ENOENT' && code !== 'ENOTDIR'/return false/|tests/daemon/instance.test.ts
+findEndpoint takes a missing place for one without rights|src/daemon/instance.ts|s/return code !== 'ENOENT' && code !== 'ENOTDIR'/return true/|tests/daemon/instance.test.ts
+findEndpoint puts the root before a pipe|src/daemon/instance.ts|s/if \(platform === 'win32'\) return known;/if (platform === 'win32') return root + known;/|tests/daemon/instance.test.ts
+findEndpoint forgets the root on macOS|src/daemon/instance.ts|s/if \(platform !== 'linux'\) return root \+ known;/if (platform !== 'linux') return known;/|tests/daemon/instance.test.ts
+findEndpoint takes an option that is not known|src/daemon/instance.ts|s/checkNames\(options, FIND_NAMES\);//|tests/daemon/instance.test.ts
+findEndpoint takes an older socket before a newer one|src/daemon/instance.ts|s/if \(await mayExist\(newer\)\)/if (!(await mayExist(root + known)) && (await mayExist(newer)))/|tests/daemon/instance.test.ts
+findEndpoint does not know the newer place|src/daemon/instance.ts|s/\}\/run\//}\/runs\//|tests/daemon/instance.test.ts
+findEndpoint takes the newer place without looking|src/daemon/instance.ts|s/if \(await mayExist\(newer\)\) return/return/|tests/daemon/instance.test.ts
+findEndpoint takes a daemon that does not run for missing|src/daemon/instance.ts|s/if \(await mayExist\([^\n]*return root \+ known;\n//|tests/daemon/instance.test.ts

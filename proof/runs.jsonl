@@ -44,3 +44,5 @@
 {"date":"2026-12-24","case":"T15/limit-drift","network":"devnet, mainnet (limits only)","run":"public run 51639482771","result":"13 of 14 limits as we have them; the mainnet server named none for sendTransaction"}
 {"date":"2026-12-24","case":"T8/test","run":"public run 51639467825","result":"green on Linux, Windows and macOS, twice each: 3432 of 3438 passed on Linux and macOS, 3250 on Windows, the others skipped"}
 {"date":"2026-12-25","case":"T9/breaks","run":"public run 51639489935","result":"1175 of 1175 breaks noticed"}
+{"date":"2026-12-25","case":"T3/dvpn, T3/distributor, T3/check-agrees, T3/own-parsers, T3/one-part-alone, T3/find-lost-channel","run":"public run 51644663791, tests/chain","result":"328 of 328 on the real program"}
+{"date":"2026-12-25","case":"T8/test","run":"public run 51644663791","result":"green on Linux, Windows and macOS, twice each: 3446 of 3469 passed on Linux, the others skipped"}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the test with real daemons in network namespaces of its own, so that their interfaces and firewall rules never
+# Runs the tests with real daemons in network namespaces of its own, so that their interfaces and firewall rules never
 # touch the network of this computer. The node, the provider and the test are in the first one. The client is in the
 # second, behind the first: its tunnel takes over every route, and its kill switch blocks everything else.
 # Usage (as root): tools/test-daemon.sh <copy> <daemon program> <key file>
@@ -77,4 +77,5 @@ ip netns exec "$ns" iptables -t nat -A POSTROUTING -s "$client_net.0/24" -o lab-
 install -m 700 "$program" "/root/$ns/sentinel-dvpnd"
 SENTINEL_DVPND="/root/$ns/sentinel-dvpnd" \
   SENTINEL_LAB_HOST="$client_net.1" SENTINEL_LAB_CLIENT="$client_ns" \
-  timeout -s TERM "$MOST_SECONDS" ip netns exec "$ns" bash "$here/test-linux.sh" "$copy" tests/live/daemon.test.ts --no-file-parallelism
+  timeout -s TERM "$MOST_SECONDS" ip netns exec "$ns" bash "$here/test-linux.sh" "$copy" tests/live/daemon.test.ts \
+  tests/live/daemon-folders.test.ts --no-file-parallelism

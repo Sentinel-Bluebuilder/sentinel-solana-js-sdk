@@ -2224,6 +2224,19 @@ interface DaemonOptions {
 const DaemonService: GenService<{ getVersion: { methodKind: "unary"; input: typeof GetVersionRequestSchema; output: typeof GetVersionResponseSchema; }; }>;
 ```
 
+### FindOptions
+
+Where to look for a daemon.
+
+```typescript
+interface FindOptions {
+  /** This computer, when it is left out. */
+  readonly platform?: NodeJS.Platform;
+  /** Put before every folder, for a system that is mounted somewhere else. */
+  readonly root?: string;
+}
+```
+
 ### GetNodeInfoRequest
 
 ```typescript
@@ -3796,7 +3809,7 @@ const WatchSessionResponseSchema: GenMessage<WatchSessionResponse>;
 
 ### connectDaemon
 
-Makes the client for a daemon; see `endpointOf`. It connects with the first call.
+Makes the client for a daemon; see `findEndpoint`. It connects with the first call.
 
 ```typescript
 function connectDaemon(endpoint: string, options: DaemonOptions = {}): Daemon;
@@ -3804,7 +3817,7 @@ function connectDaemon(endpoint: string, options: DaemonOptions = {}): Daemon;
 
 ### endpointOf
 
-Where the daemon listens: a socket file, or a named pipe on Windows.
+Where the daemon listens: a socket file, or a named pipe on Windows. Newer versions of the daemon listen elsewhere on Linux: `findEndpoint` finds both.
 
 ```typescript
 function endpointOf(tag: Tag, platform: NodeJS.Platform = process.platform): string;
@@ -3816,6 +3829,14 @@ Describes the file daemon.proto.
 
 ```typescript
 const file_daemon: import("@bufbuild/protobuf").DescFile;
+```
+
+### findEndpoint
+
+Finds where the daemon listens. On Linux, newer versions of the daemon have their socket in `/run`: that one is taken when it is there. Otherwise it is the place of `endpointOf`, also for a daemon that is set up and does not run. On other systems it is always that place, and nothing is looked for.  To be found is not to answer: a daemon that has ended may leave its socket behind. Look again after the daemon was started or updated, because it may listen elsewhere then.
+
+```typescript
+function findEndpoint(tag: Tag, options: FindOptions = {}): Promise<string>;
 ```
 
 ### listInstances

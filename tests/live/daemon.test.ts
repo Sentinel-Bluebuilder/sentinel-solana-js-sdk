@@ -279,11 +279,21 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
 
     // A ticket that is given back opens no session any more. Asked again, the node gives the same answer.
     const hash = Buffer.from(await hashTicket(decodeTicket(ticket).ticket)).toString('hex');
-    const first = await node.releaseTickets(lease, { tickets: [hash] });
-    expect(first.tickets).toEqual([{ consumedBytes: expect.any(BigInt) as bigint, ticket: hash }]);
-    expect(await node.releaseTickets(lease, { tickets: [hash] })).toEqual(first);
-    const again = node.openSession({ credential: { ticket, type: 'ticket' }, peer: wireGuardPeer() });
-    await expect(again).rejects.toBeInstanceOf(nodeapi.ApiError);
+    const release = (): Promise<nodeapi.ReleasedTickets> => node.releaseTickets(lease, { tickets: [hash] });
+    const first = await release().catch((error: unknown) => {
+      // An older node does not have the call. The record of such a run may not name it.
+      if (!(error instanceof nodeapi.ApiError) || error.httpStatus !== 404) throw error;
+      return undefined;
+    });
+    if (first === undefined) {
+      process.stdout.write('releaseTickets: this node does not have the call\n');
+    } else {
+      expect(first.tickets).toEqual([{ consumedBytes: expect.any(BigInt) as bigint, ticket: hash }]);
+      expect(await release()).toEqual(first);
+      const again = node.openSession({ credential: { ticket, type: 'ticket' }, peer: wireGuardPeer() });
+      await expect(again).rejects.toBeInstanceOf(nodeapi.ApiError);
+      process.stdout.write('releaseTickets: the ticket was given back\n');
+    }
 
     await provider.removeRosterNodes({ nodes: [nodeAddress], plan });
     expect((await provider.listRosterNodes({})).nodes).toEqual([]);

@@ -1,12 +1,13 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { connectDaemon } from '../../src/daemon/daemon.js';
 import {
   endpointOf,
+  findEndpoint,
   InstanceNotFoundError,
   InvalidTagError,
   listInstances,
@@ -72,6 +73,72 @@ describe('T1/go/daemon/instance/instance/TestStateRoot', () => {
 describe('T1/go/daemon/instance/instance/TestTag', () => {
   it('knows the role', () => {
     expect((['c0', 'n0', 'p1'] as const).map(roleOf)).toEqual(['client', 'node', 'provider']);
+  });
+});
+
+describe('T2/find-endpoint', () => {
+  const newer = '/run/sentinel-dvpn/c0/daemon.sock';
+  const older = '/var/lib/sentinel-dvpn/c0/daemon.sock';
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'endpoint-'));
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true });
+  });
+
+  const put = async (path: string): Promise<void> => {
+    await mkdir(dirname(root + path), { recursive: true });
+    await writeFile(root + path, '');
+  };
+  const find = (): Promise<string> => findEndpoint('c0', { platform: 'linux', root });
+
+  it.each([
+    ['a newer daemon', [newer], newer],
+    ['an older daemon', [older], older],
+    ['a newer daemon, and a socket that an older one left', [older, newer], newer],
+  ])('finds %s', async (_, sockets, wanted) => {
+    for (const socket of sockets) await put(socket);
+    expect(await find()).toBe(root + wanted);
+  });
+
+  it('a folder in /run without a socket does not hide an older daemon', async () => {
+    await mkdir(dirname(root + newer), { recursive: true });
+    await put(older);
+    expect(await find()).toBe(root + older);
+  });
+
+  it('a daemon that is set up and does not run is not missing', async () => {
+    await mkdir(dirname(root + older), { recursive: true });
+    expect(await find()).toBe(root + older);
+  });
+
+  it('a daemon that is not set up is missing, and the error names the others', async () => {
+    await expect(find()).rejects.toThrow('instance c0 not found; available: none');
+    await mkdir(join(root, 'var/lib/sentinel-dvpn/n1'), { recursive: true });
+    const error = await find().catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(InstanceNotFoundError);
+    expect((error as Error).message).toBe('instance c0 not found; available: n1');
+  });
+
+  // A link to itself cannot be looked through, and unlike a folder without rights it also stops an administrator.
+  it.skipIf(process.platform === 'win32')('a place that it cannot look into counts as there', async () => {
+    await put(older);
+    await mkdir(join(root, 'run/sentinel-dvpn'), { recursive: true });
+    await symlink('c0', join(root, 'run/sentinel-dvpn/c0'));
+    expect(await find()).toBe(root + newer);
+  });
+
+  it('elsewhere it is the place of endpointOf, and nothing is looked for', async () => {
+    const place = '/Library/Application Support/sentinel-dvpn/c0/daemon.sock';
+    expect(await findEndpoint('c0', { platform: 'darwin', root })).toBe(root + place);
+    expect(await findEndpoint('c0', { platform: 'win32', root })).toBe(endpointOf('c0', 'win32'));
+  });
+
+  it('a name that is not known is refused', async () => {
+    await expect(findEndpoint('c0', { folder: root } as object)).rejects.toThrow('folder is not known');
   });
 });
 
