@@ -1,6 +1,6 @@
 {
   "name": "sentinel-solana-js-sdk",
-  "version": "0.0.0",
+  "version": "0.1.0-devnet.0",
   "private": true,
   "description": "JS/TS SDK for Sentinel on Solana. Built on Sentinel.",
   "homepage": "https://sentinel.co",
@@ -23,6 +23,10 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "next"
+  },
   "engines": {
     "node": ">=22.12.0"
   },

@@ -3,7 +3,8 @@
 A typed JavaScript SDK for the Sentinel program on Solana, modelled on the official Go SDK. Written in TypeScript, built
 on [`@solana/kit`](https://github.com/anza-xyz/kit). It has no code that opens a tunnel.
 
-**Not released yet.** There is no package on npm, and everything can still change. It is tested on devnet only.
+**Pre-release, work in progress, devnet only, not for production.** Every name can still change, and there is no package
+on npm yet.
 
 ## What it does
 
