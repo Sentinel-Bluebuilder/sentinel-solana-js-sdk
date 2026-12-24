@@ -2,13 +2,23 @@
 // tests/red/<list>.txt, one a line: name|file|perl expression|test files. A bar inside is written \x7c, and a line that
 // starts with # is a remark. The names say what is wrong then, so the lists stay in this repo; see `--neutral`.
 //
-//   node tools/red-proofs.mjs --check       every break changes its file and can be read; runs no test
+//   node tools/red-proofs.mjs --check       every break, and each part of it, changes its file and can be read; runs no test
 //   node tools/red-proofs.mjs --selftest
 //   node tools/red-proofs.mjs --neutral     writes tests/breaks.txt for the public repo: no names, only public files
 //   node tools/red-proofs.mjs --take <results...>   writes the rows of a public run to .work/red-results/ledger.md
 //   tools/red-proofs.sh <copy> <list> <first> <number>   runs them, on a copy of the folder in Linux
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 
@@ -136,7 +146,28 @@ function selftest() {
       return error instanceof Error;
     }
   };
+  const folder = mkdtempSync(join(tmpdir(), 'red-selftest-'));
+  const file = join(folder, 'source.txt');
+  writeFileSync(file, 'one two; three\n');
+  const broken = (expression) => {
+    const { broken: text, state, why } = breakFile({ expression, file });
+    return state === undefined ? text.trim() : `${state} ${why}`;
+  };
+  const parts = {
+    'all parts change it': broken('s/one/1/; s/three/3/') === '1 two; 3',
+    'a part sees what the one before it left': broken('s/one/1/; s/1 two/x/') === 'x; three',
+    'the first part changes nothing': broken('s/none/1/; s/two/2/; s/three/3/') === 'no change by 1 of 3',
+    'every idle part is named': broken('s/none/1/; s/two/2/; s/one/one/') === 'no change by 1, 3 of 3',
+    'a part that fitted only before the one in front of it': broken('s/one/1/; s/one two/x/') === 'no change by 2 of 2',
+    'two parts that undo each other': broken('s/one/1/; s/1/one/') === 'no change one takes back what another did',
+    'a semicolon inside is no end': broken('s/two; three/a; b/') === 'one a; b',
+    'another sign, and one that is escaped': broken('s#one#a/b#; s/a\\/b/c/') === 'c two; three',
+    'code in the second half': broken('s/(two); (three)/my $x = $2; "$x$1"/e') === 'one threetwo',
+    'what is no substitution is refused': broken('s/one/1/; y/a/b/').startsWith('unreadable not only substitutions: y/'),
+  };
+  rmSync(folder, { recursive: true });
   const checks = {
+    ...parts,
     'a failed test is red': judge(report('failed', ['passed', 'failed'])).state === 'red',
     'a test file that does not load is not red': judge(report('failed', ['passed'])).state === 'unreadable',
     'no report is not red': judge(undefined).state === 'unreadable',

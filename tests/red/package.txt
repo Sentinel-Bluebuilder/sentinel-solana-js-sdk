@@ -3,6 +3,6 @@ an export loses its comment|src/sdk/user.ts|s/\/\*\* Makes the instructions and 
 the lists of names differ|tsconfig.json|s#src/paymaster/kora.ts#src/paymaster/client.ts#|tests/package/package.test.ts
 a file outside dist is shipped|package.json|s/"files": \[\n    "dist"/"files": [\n    "tools",\n    "dist"/|tests/package/contents.test.ts
 an install script slips in|package.json|s/"scripts": \{/"scripts": {\n    "postinstall": "true",/|tests/package/contents.test.ts
-an entry point has no file|package.json|s#dist/version/#dist/version/#; s#"./paymaster": "./dist/paymaster/kora.js"#"./paymaster": "./dist/paymaster/none.js"#|tests/package/contents.test.ts
+an entry point has no file|package.json|s#"./paymaster": "./dist/paymaster/kora.js"#"./paymaster": "./dist/paymaster/none.js"#|tests/package/contents.test.ts
 the README names what is not there|README.md|s/connect, defaultRpcConfig, newSentinel, Sender/connects, defaultRpcConfig, newSentinel, Sender/|tests/package/docs.test.ts
 the example reaches into the sources|examples/open-session.ts|s#sentinel-solana-js-sdk/keys#../src/key/key.js#|tests/package/docs.test.ts

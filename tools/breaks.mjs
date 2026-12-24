@@ -17,6 +17,8 @@ export const BREAKS = 'tests/breaks.txt';
 const FIELDS = 4;
 /** One run of the tests of a break. */
 const LIMIT_MS = 300_000;
+/** One `s/…/…/` with any sign in place of the bar, up to the semicolon behind it. A sign after \ ends nothing. */
+const SUBSTITUTION = /^\s*(s([^\w\s\\([{<])(?:(?:\\.|(?!\2)[^\\])*\2){2}[a-z]*)\s*(?:;|$)/s;
 const TEST_FILE = /^tests\/[\w./-]+\.test\.ts$/;
 
 // ─── The list ───
@@ -38,19 +40,43 @@ export const parseList = (text) =>
     .map(parseLine);
 // ─── One break ───
 
-/** The file after the break, or why it proves nothing. */
+/** The substitutions of an expression, in the order in which they run. */
+export function stepsOf(expression) {
+  const steps = [];
+  for (let rest = expression; rest.trim() !== ''; ) {
+    const [whole, step] = SUBSTITUTION.exec(rest) ?? [];
+    if (whole === undefined) throw new Error(`not only substitutions: ${rest.trim()}`);
+    steps.push(step);
+    rest = rest.slice(whole.length);
+  }
+  return steps;
+}
+
+/**
+ * The file after the break, or why it proves nothing. Every substitution has to change what the ones before it left:
+ * when one does not fit the source any more, the others can make a break that nobody meant.
+ */
 export function breakFile({ expression, file }) {
+  let steps;
+  try {
+    steps = stepsOf(expression);
+  } catch (error) {
+    return { state: 'unreadable', why: error.message };
+  }
   const whole = readFileSync(file, 'utf8').replaceAll('\r', '');
   // From a file: on Windows, perl loses some backslashes of its arguments.
   const folder = mkdtempSync(join(tmpdir(), 'red-'));
   const script = join(folder, 'break.pl');
-  writeFileSync(script, `${expression}\n`);
+  const told = steps.map((step, i) => `$before = $_;\n${step};\nprint STDERR "same ${i + 1}\\n" if $_ eq $before;\n`);
+  writeFileSync(script, told.join(''));
   const perl = spawnSync('perl', ['-0p', script], { encoding: 'utf8', input: whole });
   rmSync(folder, { force: true, recursive: true });
   if (perl.error) throw perl.error;
   if (perl.status !== 0) return { state: 'unreadable', why: perl.stderr.trim() };
   const broken = perl.stdout.replaceAll('\r', '');
-  if (broken === whole) return { state: 'no change' };
+  const idle = [...perl.stderr.matchAll(/^same (\d+)\r?$/gm)].map(([, number]) => number);
+  if (idle.length > 0) return { state: 'no change', why: `by ${idle.join(', ')} of ${steps.length}` };
+  if (broken === whole) return { state: 'no change', why: 'one takes back what another did' };
   const why = file.endsWith('.ts') ? syntaxError(broken, file) : undefined;
   return why === undefined ? { broken, whole } : { state: 'unreadable', why };
 }

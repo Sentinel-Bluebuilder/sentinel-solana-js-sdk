@@ -310,6 +310,7 @@
 378fa3975056|src/auth/ed25519.ts|s/if \(signature.length !== SIGNATURE_BYTES\) return false;/if (signature.length !== SIGNATURE_BYTES) return true;/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 37a5aff1dc96|src/paymaster/kora.ts|s/if \(feePayer === undefined\) throw[^;]+;//|tests/paymaster/kora.test.ts
 37b2b215aaa1|src/api/transport.ts|s/\/\^\[a-z\]\{3\}, /\/[a-z]{3}, /|tests/api/transport.test.ts
+37b48feb6058|src/tx/prepare.ts|s/error instanceof NotHandedOverError;/findCause(error, NotHandedOverError) !== undefined;/; s/import \{ inStep, messageOf, wrapError \}/import { findCause, inStep, messageOf, wrapError }/|tests/tx/paymaster.test.ts
 37d0b8eb1c18|src/generated/dvpn/filters/config.ts|s/(function configLeaseCloseGraceSecondsFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 37e052c41c42|src/program/client.ts|s/grant\.grantee === signer &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 3880fa9f9fac|src/generated/dvpn/filters/channel.ts|s/(function channelOwnerFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -455,6 +456,7 @@
 4fd72a6fd1e0|src/sdk/check.ts|s/owner: isFree \? providerOwner : owner/owner: isFree ? signer.address : owner/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 4fd8be244694|src/generated/dvpn/filters/node.ts|s/(function nodeRevenueFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 50237f6834bf|src/door/door.ts|s/caller\.deadline === undefined \? undefined : caller\.deadline - performance\.now\(\)/undefined/; s/if \(!\(await pause\(withRandomPart\(delayMs, parts\.door\.random\), caller\)\)\)/if (!(await pause(withRandomPart(delayMs, parts.door.random), { ...caller, deadline: undefined })))/|tests/door/door-rest.test.ts
+504f3d4a6502|package.json|s#"./paymaster": "./dist/paymaster/kora.js"#"./paymaster": "./dist/paymaster/none.js"#|tests/package/contents.test.ts
 509edd8b15c0|src/tx/preview.ts|s/\(postBalances\[index\] \?\? 0n\) - \(preBalances\[index\] \?\? 0n\)/(preBalances[index] ?? 0n) - (postBalances[index] ?? 0n)/|tests/tx/preview.test.ts tests/chain/sending.test.ts
 50ab0b359b54|src/generated/dvpn/filters/providerUnbonding.ts|s/(function providerUnbondingRentRecipientFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 50e21173a363|src/program/client.ts|s/ \x7c\x7c holder !== programId//|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
@@ -491,7 +493,6 @@
 56cc1933b99e|src/sdk/user.ts|s/'fund'/'' as 'fund'/|tests/sdk/batch-limits.test.ts
 56fbc93019cd|src/api/transport.ts|s/year >= FIRST_YEAR_OF_1900S/year > FIRST_YEAR_OF_1900S/|tests/api/transport.test.ts
 57380ebf6197|tests/chain/distributor.test.ts|s/ERROR__CHUNK_OUT_OF_RANGE/ERROR__UNAUTHORIZED/|tests/chain/distributor.test.ts tests/chain/distributor-claims.test.ts
-576f26e06c34|src/tx/prepare.ts|s/error instanceof NotHandedOverError;/findCause(error, NotHandedOverError) !== undefined;/; s/import \{ messageOf, wrapError \}/import { findCause, messageOf, wrapError }/|tests/tx/paymaster.test.ts
 577153b19af6|src/generated/dvpn/filters/node.ts|s/(function nodeRentRecipientFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 57873fc55de1|src/core/fetch.ts|s/encoding: 'base64',\n/encoding: 'base64+zstd',\n/|tests/core/fetch.test.ts
 578c40057077|src/tx/paymaster.ts|s/'fetching address'/''/|tests/tx/blame.test.ts
@@ -571,7 +572,6 @@
 64908983770d|src/generated/dvpn/events/leaseCloseStarted.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 64a8e1221363|src/validate/validate.ts|s/mayBeZero \? ms >= 0 : ms > 0/ms > 0/|tests/validate/validate.test.ts
 64bf25453d38|src/generated/dvpn/events/userBalanceWithdrawn.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
-64eced1e076b|package.json|s#dist/version/#dist/version/#; s#"./paymaster": "./dist/paymaster/kora.js"#"./paymaster": "./dist/paymaster/none.js"#|tests/package/contents.test.ts
 6539206d13fe|src/auth/auth.ts|s/throw new PayloadDecodeError\(\{ cause: error \}\)/throw error/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
 6565c48de0cb|src/api/schema.ts|s/\[name, encode\(part, item\)\]/[camelCase(name), encode(part, item)]/|tests/api/payloads.test.ts
 6566a8488631|src/key/key.ts|s/(  \} catch \(error\) \{\n)    await rm\(path, \{ force: true \}\);\n(    throw wrapError\('writing)/$1$2/|tests/key/key-on-disk.test.ts
