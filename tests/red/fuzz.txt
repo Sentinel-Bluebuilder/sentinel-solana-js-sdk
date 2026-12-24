@@ -9,7 +9,7 @@ an escaped name is another name|src/api/repeated.ts|s/const name = String\(parse
 no name is repeated|src/api/repeated.ts|s/level\.names\?\.has\(name\) === true/false/|tests/property/fuzz.test.ts
 a quote inside a string ends it|src/api/repeated.ts|s/json\[at\] === BACKSLASH \? ESCAPED_LENGTH : 1/1/|tests/property/fuzz.test.ts
 each step looks at 20 KB again|src/api/repeated.ts|s/    let next = at \+ 1;/    let next = at + 1 + json.slice(0, 20_000).length * 0;/|tests/property/fuzz.test.ts
-each letter of a string looks at 20 KB again|src/api/repeated.ts|s/  let at = start \+ 1;\n/  let at = start + 1;\n  for (let i = 0; i < json.length; i += 1) at += json.slice(0, 20_000).length * 0;\n/|tests/property/fuzz.test.ts
+each letter of a string looks at 2 KB again|src/api/repeated.ts|s/  let at = start \+ 1;\n/  let at = start + 1;\n  for (let i = 0; i < json.length; i += 1) at += json.slice(0, 2_000).length * 0;\n/|tests/property/fuzz.test.ts
 the space around a value stays|src/api/repeated.ts|s/found = trim\(json\.subarray\(start, end\)\);/found = json.slice(start, end);/|tests/property/fuzz.test.ts
 the error of the parser comes out|src/api/schema.ts|s/    throw new InvalidResponseError\(`decoding json: \$\{messageOf\(error\)\}`, \{ cause: error \}\);/    throw error;/|tests/property/fuzz.test.ts
 the text of an error has no limit|src/api/schema.ts|s/const MAX_SCHEMA_ERROR_BYTES = 256;/const MAX_SCHEMA_ERROR_BYTES = 270;/|tests/property/fuzz.test.ts
@@ -30,7 +30,7 @@ a code that is no number counts as a refusal|src/door/rpc-attempt.ts|s/code: Num
 data that cannot be written again throws|src/door/rpc-attempt.ts|s/if \(error instanceof RangeError\) return undefined;\n//|tests/property/fuzz.test.ts
 the key alone is shown|src/door/rpc-attempt.ts|s/, username, \.\.\.keys, /, username, /|tests/property/fuzz.test.ts
 a lost answer is a plain error|src/door/rpc-attempt.ts|s/  return new RpcLostError\(`\$\{calling\}: \$\{clean\(text\)\}`, \{ cause, neverConnected: neverConnected\(error\) \}\);/  return new Error(text);/|tests/property/fuzz.test.ts
-a refusal is a plain error|src/door/rpc-attempt.ts|s/    return new RpcError\(clean\(error\.message\), \{/    if (code === 7) return new Error(String(status));\n    return new Error(clean(error.message), {/|tests/property/fuzz.test.ts
+a refusal is a plain error|src/door/rpc-attempt.ts|s/    return new RpcError\(clean\(error\.message\), \{/    return new Error(clean(error.message), {/|tests/property/fuzz.test.ts
 too many calls go out|src/door/door-limit.ts|s/export const LIMIT_TOTAL = 36;/export const LIMIT_TOTAL = 60;/|tests/property/fuzz.test.ts
 the last period is not counted|src/door/door-limit.ts|s/else if \(age <= elapsed \+ LIMIT_PERIOD_MS\) sum \+= share;//|tests/property/fuzz.test.ts
 the limit of a method is not kept|src/door/door-limit.ts|s/if \(!methodsFit\(call\)\) return false;//|tests/property/fuzz.test.ts

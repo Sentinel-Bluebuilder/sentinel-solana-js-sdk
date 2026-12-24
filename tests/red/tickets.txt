@@ -7,4 +7,4 @@ what the tickets used is not read|src/nodeapi/api.ts|s/response: leaseStateSchem
 more tickets than can be asked for are taken|src/nodeapi/api.ts|s/items: ticketUseSchema, maxItems: 20/items: ticketUseSchema, maxItems: 21/|tests/nodeapi/nodeapi.test.ts
 a ticket that is no hash is taken|src/nodeapi/api.ts|s/(ticketUseSchema: .*?)pattern: \S+ \}/$1minLength: 1 }/s|tests/nodeapi/nodeapi.test.ts
 a use over 64 bits is taken|src/nodeapi/api.ts|s/(consumed_bytes: \{[^}]*maximum: )18446744073709551615n/${1}18446744073709551616n/|tests/nodeapi/nodeapi.test.ts
-tickets are released at another path|src/nodeapi/api.ts|s/tickets\/release/tickets\/released/g|tests/api/operations.test.ts
+NodeApi.releaseTickets asks at another path|src/nodeapi/api.ts|s/tickets\/release/tickets\/released/g|tests/api/operations.test.ts
