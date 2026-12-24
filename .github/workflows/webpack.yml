@@ -1,4 +1,5 @@
 # T8/bundle-webpack without a browser: builds the page with and without the minifier, and says which bundle does not parse.
+# Then it looks for the option and the version of the minifier that break it.
 # Runs only in the public test repository, by hand. The versions are those of environments.yml.
 name: webpack
 
@@ -23,7 +24,7 @@ defaults:
 jobs:
   bundle:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,11 +43,15 @@ jobs:
           cd app
           echo '{ "private": true, "type": "module" }' > package.json
           npm install --ignore-scripts --no-audit --no-fund --before="$NEWEST" ./package.tgz \
-            webpack@5.114.1 webpack-cli@7.3.3
+            webpack@5.114.1 webpack-cli@7.3.3 terser-a@npm:terser@5.50.0 terser-b@npm:terser@5.51.2 \
+            terser-c@npm:terser@5.51.3 terser-d@npm:terser@5.51.4
           npm ls webpack terser terser-webpack-plugin
       - run: npx --no-install webpack
         working-directory: app
       - run: npx --no-install webpack --no-optimization-minimize --output-path dist-webpack-plain
         working-directory: app
       - run: node parse.mjs dist-webpack-plain/main.js dist-webpack/main.js
+        working-directory: app
+      - run: node minify.mjs 5.50.0=terser-a 5.51.2=terser-b 5.51.3=terser-c 5.51.4=terser-d
+        if: ${{ !cancelled() }}
         working-directory: app

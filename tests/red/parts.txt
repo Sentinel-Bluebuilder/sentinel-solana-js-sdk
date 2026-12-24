@@ -1,0 +1,30 @@
+a missing name is taken|src/api/schema.ts|s/for \(const name of required\) if [^\n]*//|tests/api/payloads.test.ts
+a number under its smallest is taken|src/api/schema.ts|s/if \(value < minimum\)[^\n]*//|tests/api/payloads.test.ts
+a number one over its largest is taken|src/api/schema.ts|s/value > maximum\)/value > maximum + 1n)/|tests/api/payloads.test.ts
+a number that is no integer has no limits|src/api/schema.ts|s/if \(!\(number >= minimum[^\n]*//|tests/api/payloads.test.ts
+a text one letter too long is taken|src/api/schema.ts|s/value.length > maxLength/value.length > maxLength + 1/|tests/api/payloads.test.ts
+a text one letter too short is taken|src/api/schema.ts|s/value.length < minLength/value.length < minLength - 1/|tests/api/payloads.test.ts
+the pattern of a text is not looked at|src/api/schema.ts|s/if \(pattern \&\& /if (false \&\& pattern \&\& /|tests/api/payloads.test.ts
+the list of allowed words is not looked at|src/api/schema.ts|s/if \(allowed \&\& /if (false \&\& allowed \&\& /|tests/api/payloads.test.ts
+a list one too long is taken|src/api/schema.ts|s/value.length > maxItems/value.length > maxItems + 1/|tests/api/payloads.test.ts
+an empty list is taken where one item is needed|src/api/schema.ts|s/if \(value.length < minItems\)[^\n]*//|tests/api/payloads.test.ts
+an object with too many names is taken|src/api/schema.ts|s/length > maximum\)/length > maximum + 1)/|tests/api/payloads.test.ts
+names are written as TypeScript has them|src/api/schema.ts|s/\[name, encode\(part, item\)\]/[camelCase(name), encode(part, item)]/|tests/api/payloads.test.ts
+bytes are written as they are|src/api/schema.ts|s/rule.as === .bytes.\) return getBase64/rule.as === "none") return getBase64/|tests/api/payloads.test.ts
+the payload of a signed message is read, not kept|src/api/schema.ts|s/if \(isRaw !== true\) return value;/return value;/|tests/api/payloads.test.ts
+two fields of a message have one number|src/generated/daemon/daemon_pb.ts|s#\QIAEoCRILCgN0YWcYAiABKAkS\E#IAEoCRILCgN0YWcYASABKAkS#|tests/daemon/messages.test.ts
+a schema stands for another message|src/generated/daemon/daemon_pb.ts|s/messageDesc\(file_daemon, 1\)/messageDesc(file_daemon, 2)/|tests/daemon/messages.test.ts
+the second address of a node is not tried|src/api/peer-dialer.ts|s/signal.throwIfAborted\(\);/throw error;/|tests/api/node-connections.test.ts
+a far address is given up after 250 ms|src/api/peer-dialer.ts|s/return await dial\(address, port, signal\)/return await Promise.race([dial(address, port, signal), new Promise((_, no) => setTimeout(no, 250, new Error("slow")))])/|tests/api/node-connections.test.ts
+a node gets the connection of the call before|src/api/node-transport.ts|s/await dial\(host/await (globalThis.kept ??= dial(host/; s/request.signal\);/request.signal));/|tests/api/node-connections.test.ts
+every call to the chain has a new connection|src/door/rpc-attempt.ts|s/(charset=utf-8.) \};/$1, connection: "close" };/|tests/api/node-connections.test.ts
+an export that no test uses|src/session/session.ts|s/\z/export const nobodyTestsThis = (): number => 1;\n/|tests/package/exports.test.ts
+the admin gets the calls of a user|src/sdk/sdk.ts|s/admin: newAdmin\(read\)/admin: newUser(read)/|tests/package/exports.test.ts
+the client of a node has no class|src/nodeapi/nodeapi.ts|s/return new NodeApi\(/return Object(/|tests/package/exports.test.ts
+the client of a provider has no class|src/providerapi/providerapi.ts|s/return new ProviderApi\(/return Object(/|tests/package/exports.test.ts
+the label of a send is lost|src/tx/errors.ts|s/this.label = label;/this.label = undefined;/|tests/package/exports.test.ts
+the reason of a check is lost|src/sdk/check.ts|s/this.reason = reason;/this.reason = "x";/|tests/package/exports.test.ts
+an empty answer has another name|src/tx/errors.ts|s/name = .EmptyAnswerError./name = "Error"/|tests/package/exports.test.ts
+a voucher has another length|src/voucher/voucher.ts|s/MESSAGE_BYTES = 80/MESSAGE_BYTES = 81/|tests/package/exports.test.ts
+a time before 1970 is cut the wrong way|src/auth/auth.ts|s/Math.floor\(time/Math.trunc(time/|tests/package/exports.test.ts
+the transfer of a fee has less room|src/paymaster/kora.ts|s/COMPUTE_UNITS = 10_000/COMPUTE_UNITS = 9_000/|tests/package/exports.test.ts
