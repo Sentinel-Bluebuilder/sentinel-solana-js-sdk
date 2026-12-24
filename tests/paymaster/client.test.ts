@@ -32,7 +32,7 @@ async function setUp(): Promise<{
   return { client: new Client(fake.url), fake, payer, transaction: compileTransaction(newMessage(payer.address)) };
 }
 
-describe('Client.estimateTransactionFee', () => {
+describe('Client.estimateTransactionFee (T1/go/paymaster/client/TestClient_EstimateTransactionFee)', () => {
   it('sends the transaction and reads the price', async () => {
     const { client, fake, payer, transaction } = await setUp();
     const [feeToken, paymentAddress] = await Promise.all([newAddress(), newAddress()]);
@@ -76,7 +76,7 @@ describe('Client.estimateTransactionFee', () => {
 });
 
 describe('Client.payerSigner', () => {
-  it('reads both addresses, and sends the key only when there is one', async () => {
+  it('reads both addresses, and sends the key only when there is one (T1/go/paymaster/client/TestClient_PayerSigner)', async () => {
     const { client, fake } = await setUp();
     const [paymentAddress, signer] = await Promise.all([newAddress(), newAddress()]);
     fake.results.set('getPayerSigner', { payment_address: paymentAddress, signer_address: signer });
@@ -87,7 +87,7 @@ describe('Client.payerSigner', () => {
     expect(fake.headers.slice(1).map((headers) => headers['x-api-key'])).toEqual([undefined, undefined]);
   });
 
-  it('refuses a redirect', async () => {
+  it('refuses a redirect (T1/go/paymaster/client/TestClient_PayerSigner_RefusesRedirect)', async () => {
     const { client, fake } = await setUp();
     const target = await setUp();
     fake.status = 307;
@@ -108,14 +108,17 @@ describe('Client.payerSigner', () => {
     ['an HTTP status', 502, 'bad gateway', 'unexpected status 502', UnexpectedStatusError],
     ['an HTTP status with JSON', 404, '{}', 'unexpected status 404', UnexpectedStatusError],
     ['too many bytes', 200, `{"result":"${'a'.repeat(1_048_576)}"}`, 'response exceeds 1048576 bytes', Error],
-  ])('reports %s', async (_, status, body, message, type) => {
-    const { client, fake } = await setUp();
-    fake.status = status;
-    fake.results.set('getPayerSigner', body);
-    const error = await failure(client.payerSigner());
-    expect(error.message).toBe(`paymaster getPayerSigner: ${message}`);
-    expect(findCause(error, type)).toBeDefined();
-  });
+  ])(
+    'reports %s (T1/go/paymaster/client/TestClient_PayerSigner_ReportsFailures)',
+    async (_, status, body, message, type) => {
+      const { client, fake } = await setUp();
+      fake.status = status;
+      fake.results.set('getPayerSigner', body);
+      const error = await failure(client.payerSigner());
+      expect(error.message).toBe(`paymaster getPayerSigner: ${message}`);
+      expect(findCause(error, type)).toBeDefined();
+    },
+  );
 
   it.each([
     ['nested deeply', '['.repeat(500_000)],
@@ -170,7 +173,7 @@ describe('Client.payerSigner', () => {
   });
 });
 
-describe('Client.price', () => {
+describe('Client.price (T1/go/paymaster/client/TestClient_Price)', () => {
   it.each([
     ['free', true],
     ['margin', false],
@@ -212,7 +215,7 @@ describe('a request that cannot be written', () => {
   });
 });
 
-describe('Client.signTransaction', () => {
+describe('Client.signTransaction (T1/go/paymaster/client/TestClient_SignTransaction)', () => {
   it('gives back what the server signed', async () => {
     const { client, fake, payer, transaction } = await setUp();
     const signed = await partiallySignTransaction([payer.keyPair], transaction);

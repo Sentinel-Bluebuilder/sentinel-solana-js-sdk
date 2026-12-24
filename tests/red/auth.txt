@@ -1,0 +1,56 @@
+signature length not checked|src/auth/ed25519.ts|s/if \(signature.length !== SIGNATURE_BYTES\) return false;/if (signature.length !== SIGNATURE_BYTES) return true;/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+every signature is good|src/auth/ed25519.ts|s/return crypto.subtle.verify\([^;]*;/return key.type === "public";/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+small-order signers refused, as Kit does|src/auth/ed25519.ts|s/return crypto.subtle.verify\(/if (signer.startsWith("4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJ")) return false; return crypto.subtle.verify(/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+a missing signature is not noticed|src/auth/ed25519.ts|s/if \(signature === undefined\)[^;]*;//|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+wrong API request domain|src/auth/auth.ts|s/(DOMAIN_API_REQUEST = domain\(\s*.)./${1}f/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+wrong node metadata domain|src/auth/auth.ts|s/(DOMAIN_NODE_METADATA = domain\(\s*.)./${1}f/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+wrong provider metadata domain|src/auth/auth.ts|s/(DOMAIN_PROVIDER_METADATA = domain\(\s*.)./${1}f/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+wrong ticket domain|src/auth/auth.ts|s/(DOMAIN_TICKET = domain\(\s*.)./${1}f/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+wrong ticket request domain|src/auth/auth.ts|s/(DOMAIN_TICKET_REQUEST = domain\(\s*.)./${1}f/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+the owner needs a grant too|src/auth/auth.ts|s/if \(signer === owner\) return;//|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+without a grant source everybody passes|src/auth/auth.ts|s/if \(grants === undefined\) throw new UnauthorizedError\(\);/if (grants === undefined) return;/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+a refused grant passes|src/auth/auth.ts|s/if \(!granted\)/if (false)/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+an unread grant counts as a refusal|src/auth/auth.ts|s/throw new GrantUnreadError\(\{ cause: error \}\)/throw new UnauthorizedError(undefined, { cause: error })/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+a byte order mark is skipped|src/auth/auth.ts|s/ignoreBOM: true/ignoreBOM: false/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+JSON errors are not typed|src/auth/auth.ts|s/throw new PayloadDecodeError\(\{ cause: error \}\)/throw error/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+integers are rounded|src/auth/auth.ts|s/parseJsonWithBigInts\(text\)/JSON.parse(text)/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+the domain is not signed|src/auth/auth.ts|s/out.set\(first\);//|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+the payload is not covered|src/auth/auth.ts|s/await sha256\(message.payload\)/new Uint8Array(32)/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+the metadata signature is not checked|src/auth/auth.ts|s/await inStep\('verifying metadata signature'[^;]*;//|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+version not compared|src/auth/auth.ts|s/if \(got.version !== expected.version\)/if (false)/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+subject not compared|src/auth/auth.ts|s/got.subject !== expected.subject/false/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+owner not compared|src/auth/auth.ts|s/got.owner !== expected.owner/false/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+program not compared|src/auth/auth.ts|s/got.programId !== expected.programId/false/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+operator not compared|src/auth/auth.ts|s/got.operator !== expected.operator/false/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+expired one second late|src/auth/auth.ts|s/nowUnix >= got.expiresUnix/nowUnix > got.expiresUnix/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+allowed skew ignored|src/auth/auth.ts|s/nowUnix \+ MAX_REQUEST_SKEW_SECONDS/nowUnix/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+metadata from the future passes|src/auth/auth.ts|s/if \(got.issuedUnix > [^;]*;//|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+the longest window does not pass|src/auth/auth.ts|s/> ttlSeconds/>= ttlSeconds/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+a window too long passes|src/auth/auth.ts|s/if \(got.expiresUnix - [^;]*;//|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+the metadata signer needs no grant|src/auth/auth.ts|s/await inStep\('authorizing metadata signer'[^;]*;//|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+grant asked for another subject|src/auth/auth.ts|s/subjects: \[subject\]/subjects: [owner]/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+method length not capped|src/auth/request.ts|s/Math.min\(method.length, MAX_U8\)/method.length % 256/|tests/auth/request.test.ts tests/generated/vectors.test.ts
+path length big-endian|src/auth/request.ts|s/getU16Encoder\(\).encode\(Math.min\(path.length, MAX_U16\)\)/getU16Encoder().encode(Math.min(path.length, MAX_U16)).toReversed()/|tests/auth/request.test.ts tests/generated/vectors.test.ts
+time left out of the message|src/auth/request.ts|s/getI64Encoder\(\).encode\(signedUnix\)/getI64Encoder().encode(0n)/|tests/auth/request.test.ts tests/generated/vectors.test.ts
+nonce left out of the message|src/auth/request.ts|s/exactBytes\(nonce, NONCE_BYTES\)/new Uint8Array(NONCE_BYTES)/|tests/auth/request.test.ts tests/generated/vectors.test.ts
+body left out of the message|src/auth/request.ts|s/sha256\(request.body \?\? new Uint8Array\(\)\)/sha256(new Uint8Array())/|tests/auth/request.test.ts tests/generated/vectors.test.ts
+a missing body has another hash|src/auth/request.ts|s/request.body \?\? new Uint8Array\(\)/request.body ?? new Uint8Array(1)/|tests/auth/request.test.ts tests/generated/vectors.test.ts
+the same nonce every time|src/auth/request.ts|s/crypto.getRandomValues\(new Uint8Array\(NONCE_BYTES\)\)/new Uint8Array(NONCE_BYTES)/|tests/auth/request.test.ts tests/generated/vectors.test.ts
+old header name|src/auth/request.ts|s/X-Sentinel-Signer/X-Sentinel-Key/|tests/auth/request.test.ts tests/generated/vectors.test.ts
+time in milliseconds|src/auth/auth.ts|s/Math.floor\(time.getTime\(\) \/ MS_PER_SECOND\)/time.getTime()/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+time rounded up|src/auth/auth.ts|s/Math.floor/Math.ceil/|tests/auth/auth.test.ts tests/generated/vectors.test.ts
+Base64 not checked|src/auth/ticket.ts|s/if \(!BASE64.test\(text\)\)[^;]*;//|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+line breaks refused|src/auth/ticket.ts|s/encoded.replace\([^;]*;/encoded;/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+length not checked|src/auth/ticket.ts|s/if \(bytes\.length < size\)/if (false)/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+trailing bytes accepted|src/auth/ticket.ts|s/if \(bytes\.length > size\)/if (false)/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+ticket version not checked|src/auth/ticket.ts|s/if \(signed.ticket.version !== TICKET_VERSION\)[^;]*;//|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+provider and node swapped|src/auth/ticket.ts|s/(\['version', getU8Codec\(\)\],\n\s*)\['provider'(.*?)\['node'/${1}["node"${2}["provider"/s|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+request fields swapped|src/auth/ticket.ts|s/\['subscription', getAddressCodec\(\)\],\n(\s*)\['node', getAddressCodec\(\)\]/["node", getAddressCodec()],\n${1}["subscription", getAddressCodec()]/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+ticket hash with another input|src/auth/ticket.ts|s/return sha256\(encodeTicket\(ticket\)\)/return sha256(encodeTicket(ticket).slice(1))/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+ticket request signed for tickets|src/auth/ticket.ts|s/sign\(signer, DOMAIN_TICKET_REQUEST/sign(signer, DOMAIN_TICKET/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+ticket signature not checked|src/auth/ticket.ts|s/await verify\(signer, DOMAIN_TICKET[^;]*;//|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+ticket signer not authorised|src/auth/ticket.ts|s/await authorize\(grants, \{.*?\}\);//s|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+grant asked without the node|src/auth/ticket.ts|s/subjects: \[ticket.provider, node\]/subjects: [ticket.provider]/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+abort signal not passed on|src/auth/ticket.ts|s/    signal,\n    signer,/    signer,/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+ticket for another node passes|src/auth/ticket.ts|s/if \(ticket.node !== node\)[^;]*;//|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+ticket expired one second late|src/auth/ticket.ts|s/>= ticket.expiresUnix/> ticket.expiresUnix/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts

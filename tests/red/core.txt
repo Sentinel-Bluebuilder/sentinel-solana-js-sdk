@@ -1,0 +1,38 @@
+caught failure counts|src/core/tx-error.ts|s/if \(isOutput\(line\)\) clearCause\(stack\);//|tests/core/tx-error.test.ts
+passed-on code ignored|src/core/tx-error.ts|s/const passedOn = [^;]+;/const passedOn = false;/|tests/core/tx-error.test.ts
+bigint refused|src/core/tx-error.ts|s/typeof value !== 'bigint' && //|tests/core/tx-error.test.ts
+fraction accepted|src/core/tx-error.ts|s/!Number\.isInteger\(value\)/false/|tests/core/tx-error.test.ts
+token table shifted|src/core/tx-error.ts|s/  \{ name: 'NotRentExempt'[^\n]+\n//|tests/core/tx-error.test.ts
+a failed call does not end|src/core/logs.ts|s/\x7cfailed\)/)/|tests/core/logs.test.ts
+the end of a call is not seen|src/core/logs.ts|s/running\.pop\(\);//|tests/core/logs.test.ts
+events of failed transactions are given|src/core/logs.ts|s/if \(value\.err !== null\) continue;//|tests/core/logs.test.ts
+a lost connection looks like a normal end|src/core/watch.ts|s/throw wrapError\(doing, error\);/return;/|tests/core/logs.test.ts
+the account of another program is given|src/core/watch.ts|s/if \(value\.owner !== programId\) continue;//|tests/core/logs.test.ts
+the caller's instruction is changed|src/core/instruction.ts|s/return \{\n    \.\.\.instruction,/return Object.assign(instruction, {/; s/programAddress: programId,\n  \};/programAddress: programId,\n  });/|tests/core/logs.test.ts
+step without its name|src/core/wrap-error.ts|s/throw wrapError\(doing, error\);\n  \}\n\}/throw error;\n  }\n}/|tests/nodeapi/steps.test.ts
+a missing account is not named|src/core/fetch.ts|s/if \(info\.data === undefined\) throw new AccountNotFoundError\(this\.#type\.name, info\.address\);/if (info.data === undefined) throw new Error('none');/|tests/core/fetch.test.ts tests/program/client.test.ts
+the owner is not checked|src/core/fetch.ts|s/if \(info\.owner !== this\.#source\.programId\)/if (false)/|tests/core/fetch.test.ts tests/program/client.test.ts
+the kind is not checked|src/core/fetch.ts|s/ \x7c\x7c !matches\(data, \{ bytes: type\.discriminator, offset: 0 \}\)//|tests/core/fetch.test.ts tests/program/client.test.ts
+the size is not checked|src/core/fetch.ts|s/data\.length < type\.size \x7c\x7c //|tests/core/fetch.test.ts tests/program/client.test.ts
+batches of 101|src/core/fetch.ts|s/MAX_ACCOUNTS_PER_CALL = 100/MAX_ACCOUNTS_PER_CALL = 101/|tests/core/fetch.test.ts tests/program/client.test.ts
+only the first 100 are read|src/core/fetch.ts|s/start < addresses\.length/start < Math.min(addresses.length, 1)/|tests/core/fetch.test.ts tests/program/client.test.ts
+a failed second call is taken as missing|src/core/fetch.ts|s/  let answer: TAnswer;\n  try \{\n    answer = await sent;\n  \} catch \(error\) \{\n    throw wrapError\(doing, error\);/  let answer: TAnswer;\n  try {\n    answer = await sent;\n  } catch (error) {\n    if (doing.includes('50')) return { context: { slot: 1000n }, value: Array(50).fill(null) } as never;\n    throw wrapError(doing, error);/|tests/core/fetch.test.ts tests/program/client.test.ts
+a short answer is accepted|src/core/fetch.ts|s/value\.length !== part\.length/false/|tests/core/fetch.test.ts tests/program/client.test.ts
+the maybe batch fails on a missing one|src/core/fetch.ts|s/info\.data === undefined \? null : this\.decode\(info\)/this.decode(info)/|tests/core/fetch.test.ts tests/program/client.test.ts
+the size does not go to the server|src/core/fetch.ts|s/wire\.length < MAX_RPC_FILTERS \? \[\.\.\.wire, \{ dataSize: BigInt\(size\) \}\] : wire/wire/|tests/core/fetch.test.ts tests/program/client.test.ts
+five filters go to the server|src/core/fetch.ts|s/MAX_RPC_FILTERS = 4/MAX_RPC_FILTERS = 5/|tests/core/fetch.test.ts tests/program/client.test.ts
+the kind is not a filter|src/core/fetch.ts|s/\[\{ bytes: this\.#type\.discriminator, offset: 0 \}, \.\.\.filters\]/[...filters]/|tests/core/fetch.test.ts tests/program/client.test.ts
+the fifth filter is dropped|src/core/fetch.ts|s/ && all\.every\(\(filter\) => matches\(data, filter\)\)//|tests/core/fetch.test.ts tests/program/client.test.ts
+the size of a found account is not checked|src/core/fetch.ts|s/data\?\.length === this\.#type\.size && all/data !== undefined && all/|tests/core/fetch.test.ts tests/program/client.test.ts
+an older answer is accepted|src/core/fetch.ts|s/minContextSlot !== undefined && slot < minContextSlot/false/|tests/core/fetch.test.ts tests/program/client.test.ts
+the very slot is refused|src/core/fetch.ts|s/slot < minContextSlot/slot <= minContextSlot/|tests/core/fetch.test.ts tests/program/client.test.ts
+the slot is not sent|src/core/fetch.ts|s/, \.\.\.\(minContextSlot !== undefined && \{ minContextSlot \}\)//|tests/core/fetch.test.ts tests/program/client.test.ts
+the commitment is not sent|src/core/fetch.ts|s/\.\.\.\(commitment && \{ commitment \}\), //|tests/core/fetch.test.ts tests/program/client.test.ts
+fetch ignores the signal|src/core/fetch.ts|s/getAccountInfo\(address, config\)\.send\(signal && \{ abortSignal: signal \}\)/getAccountInfo(address, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
+the batch ignores the signal|src/core/fetch.ts|s/getMultipleAccounts\(part, config\)\.send\(signal && \{ abortSignal: signal \}\)/getMultipleAccounts(part, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
+find ignores the signal|src/core/fetch.ts|s/getProgramAccounts\(programId, config\)\.send\(signal && \{ abortSignal: signal \}\)/getProgramAccounts(programId, config).send()/|tests/core/fetch.test.ts tests/program/client.test.ts
+the cause of a failed read is lost|src/core/fetch.ts|s/throw wrapError\(doing, error\)/throw new Error(doing)/|tests/core/fetch.test.ts tests/program/client.test.ts
+token program and mint are swapped|src/core/pda.ts|s/encode\(seeds\.tokenProgram\), encode\(seeds\.mint\)/encode(seeds.mint), encode(seeds.tokenProgram)/|tests/core/pda.test.ts
+the wrong loader|src/core/pda.ts|s/BPFLoaderUpgradeab1e11111111111111111111111/BPFLoader2111111111111111111111111111111111/|tests/core/pda.test.ts
+bytes of any length are a filter|src/core/fetch.ts|s/  if \(bytes\.length !== size\) throw new RangeError\([^;]+;\n//|tests/core/fetch.test.ts tests/program/client.test.ts
+events of any program are taken|src/core/logs.ts|s/running\.at\(-1\) === programId/running.at(-1) !== programId/|tests/core/logs.test.ts

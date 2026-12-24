@@ -1,0 +1,10 @@
+the hint for status 405 is missing|src/paymaster/kora.ts|s/enable sign_transaction/ask/|tests/paymaster/kora.test.ts
+the API key is not sent|src/paymaster/client.ts|s/'x-api-key': apiKey/'x-other': apiKey/|tests/paymaster/client.test.ts
+an amount above u64 passes|src/paymaster/client.ts|s/ \x7c\x7c value > MAX_U64//|tests/paymaster/client.test.ts
+a changed transaction passes (lighthouse)|src/paymaster/client.ts|s/\['lighthouse_assertion_added'\] === true/['x'] === true/|tests/paymaster/client.test.ts
+the signal of the caller is ignored|src/paymaster/client.ts|s/signal \? AbortSignal\.any\(\[signal, limit\]\) : limit/limit/|tests/paymaster/client.test.ts
+another payment address passes|src/paymaster/kora.ts|s/ \x7c\x7c estimate\.paymentAddress !== paymentAddress//|tests/paymaster/kora.test.ts
+the limit of the fee is ignored|src/paymaster/kora.ts|s/feeBaseUnits > this\.#maxFeeBaseUnits/false/|tests/paymaster/kora.test.ts
+the signer is never asked for again|src/paymaster/kora.ts|s/ && now < this\.#payerSigner\.expiresAt//|tests/paymaster/kora.test.ts
+a mint that is not set up passes|src/paymaster/kora.ts|s/data\[INITIALIZED_OFFSET\] === 1/true/|tests/paymaster/kora.test.ts
+wrong place of the amount|src/paymaster/kora.ts|s/AMOUNT_OFFSET = 1/AMOUNT_OFFSET = 2/|tests/paymaster/kora.test.ts

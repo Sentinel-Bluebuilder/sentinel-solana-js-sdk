@@ -23,7 +23,7 @@ async function recordOne(): Promise<InFlight> {
 }
 
 describe('beforeSend', () => {
-  it('records the signed bytes before they leave', async () => {
+  it('records the signed bytes before they leave (T1/go/tx/inflight/TestSend_RecordsBeforeTheSend)', async () => {
     const { fake, newSender, signer } = await setUp();
     newBlockhashEachTry(fake);
     const recorded: InFlight[] = [];
@@ -37,7 +37,7 @@ describe('beforeSend', () => {
     ]);
   });
 
-  it('sends nothing when the record fails', async () => {
+  it('sends nothing when the record fails (T1/go/tx/inflight/TestSend_FailedRecordSendsNothing)', async () => {
     const { fake, newSender, signer } = await setUp();
     const full = new RangeError('disk full');
     const beforeSend = (): Promise<void> => Promise.reject(full);
@@ -48,7 +48,7 @@ describe('beforeSend', () => {
   });
 });
 
-describe('Sender.settle', () => {
+describe('Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-send)', () => {
   it.each<[string, (fake: FakeRpc, sent: InFlight) => void, OutcomeState, boolean]>([
     [
       'landed',
@@ -126,17 +126,20 @@ describe('Sender.settle', () => {
     ['getEpochInfo', { status: 500 }, 'reading the block height'],
     ['getEpochInfo', { result: null }, 'empty answer'],
     ['getSignatureStatuses', { result: null }, 'empty answer'],
-  ])('a failed %s settles nothing', async (method, fault, message) => {
-    const sent = await recordOne();
-    const { fake, newSender } = await setUp();
-    fake.blockHeight = LAST_VALID + 1;
-    fake.fault = (name) => (name === method ? fault : undefined);
-    const error = await failure(newSender().settle(sent));
-    expect(error.message).toContain(message);
-    expect(fake.sent).toHaveLength(0);
-  });
+  ])(
+    'a failed %s settles nothing (T1/go/tx/tx/TestSettle_EmptyHeightLeavesItUnknown)',
+    async (method, fault, message) => {
+      const sent = await recordOne();
+      const { fake, newSender } = await setUp();
+      fake.blockHeight = LAST_VALID + 1;
+      fake.fault = (name) => (name === method ? fault : undefined);
+      const error = await failure(newSender().settle(sent));
+      expect(error.message).toContain(message);
+      expect(fake.sent).toHaveLength(0);
+    },
+  );
 
-  it('proves nothing on another network', async () => {
+  it('proves nothing on another network (T1/go/tx/network/TestSettle_AnotherNetworkProvesNothing)', async () => {
     const sent = await recordOne();
     const { fake, newSender } = await setUp();
     fake.blockHeight = LAST_VALID + 1;

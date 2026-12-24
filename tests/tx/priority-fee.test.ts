@@ -9,7 +9,7 @@ const low = [
   { prioritizationFee: 20n, slot: 2n },
 ];
 
-describe('estimatePriorityFee', () => {
+describe('estimatePriorityFee (T1/go/tx/tx/TestEstimatePriorityFee)', () => {
   it.each([
     ['nothing without samples', [], 1_000_000n, 0n],
     ['the median of the newest 20 slots', samples, 1_000_000n, 4_000n],

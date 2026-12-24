@@ -1,0 +1,6 @@
+a missing daemon is an internal error|src/daemon/daemon.ts|s/cause\?\.syscall !== 'connect'/true/|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
+a closed client keeps its calls|src/daemon/daemon.ts|s/sessionManager\.abort\(\);//|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
+a bad name is taken for a daemon|src/daemon/instance.ts|s/if \(!isTag\(text\)\) throw/if (false) throw/|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
+a file counts as a daemon|src/daemon/instance.ts|s/\.filter\(\(entry\) => entry\.isDirectory\(\)\)//|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
+a missing folder is an error|src/daemon/instance.ts|s/=== 'ENOENT'/=== 'X'/|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
+an empty variable is used|src/daemon/instance.ts|s/ \x7c\x7c 'C:/ ?? 'C:/|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts

@@ -33,23 +33,29 @@ describe.concurrent('after the send', () => {
     ['a null answer', { result: null }],
   ];
 
-  it.for(statusFaults)('a failed status read (%s) does not end the wait', async ([, fault], { expect: check }) => {
-    const { fake, newSender, signer } = await setUpPayment();
-    fake.fault = (method, call) => (method === 'getSignatureStatuses' && call <= 2 ? fault : undefined);
-    const receipt = await newSender({ confirmTimeoutMs: 10_000 }).send(signer, [
-      transfer(signer.address, signer.address),
-    ]);
-    check(fake.signatures).toEqual([receipt.signature]);
-  });
+  it.for(statusFaults)(
+    'a failed status read (%s) does not end the wait (T1/go/tx/faults/TestSend_FailedStatusReadNeverEndsTheWait)',
+    async ([, fault], { expect: check }) => {
+      const { fake, newSender, signer } = await setUpPayment();
+      fake.fault = (method, call) => (method === 'getSignatureStatuses' && call <= 2 ? fault : undefined);
+      const receipt = await newSender({ confirmTimeoutMs: 10_000 }).send(signer, [
+        transfer(signer.address, signer.address),
+      ]);
+      check(fake.signatures).toEqual([receipt.signature]);
+    },
+  );
 
-  it.for(statusFaults)('without any status (%s) the outcome is unclear', async ([, fault], { expect: check }) => {
-    const { fake, newSender, signer } = await setUpPayment();
-    fake.fault = (method) => (method === 'getSignatureStatuses' ? fault : undefined);
-    const sender = newSender({ confirmTimeoutMs: 2_000 });
-    const error = await failure(sender.send(signer, [transfer(signer.address, signer.address)]));
-    check(error).toBeInstanceOf(IndeterminateError);
-    check(fake.signatures).toEqual([findCause(error, IndeterminateError)?.signature]);
-  });
+  it.for(statusFaults)(
+    'without any status (%s) the outcome is unclear (T1/go/tx/confirm_late/TestSend_NoStatusWhenTheTimeIsUpStaysUnclear)',
+    async ([, fault], { expect: check }) => {
+      const { fake, newSender, signer } = await setUpPayment();
+      fake.fault = (method) => (method === 'getSignatureStatuses' ? fault : undefined);
+      const sender = newSender({ confirmTimeoutMs: 2_000 });
+      const error = await failure(sender.send(signer, [transfer(signer.address, signer.address)]));
+      check(error).toBeInstanceOf(IndeterminateError);
+      check(fake.signatures).toEqual([findCause(error, IndeterminateError)?.signature]);
+    },
+  );
 
   it.for<[string, Fault]>([
     ['a cut connection', { arrives: true }],
@@ -58,16 +64,21 @@ describe.concurrent('after the send', () => {
     ['a rate limit inside a 200', { arrives: true, code: -32429, message: 'rate limited' }],
     ['already processed', { arrives: true, code: -32002, message: 'This transaction has already been processed' }],
     ['a text that names the blockhash', { arrives: true, code: -32002, message: 'Blockhash not found' }],
-  ])('a lost answer (%s) is followed', async ([, fault], { expect: check }) => {
-    const { fake, newSender, signer } = await setUpPayment();
-    fake.fault = (method) => (method === 'sendTransaction' ? fault : undefined);
-    const receipt = await newSender({ confirmTimeoutMs: 5_000 }).send(signer, [
-      transfer(signer.address, signer.address),
-    ]);
-    check(fake.signatures).toEqual([receipt.signature]);
-  });
+  ])(
+    'a lost answer (%s) is followed (T1/go/tx/faults/TestSend_LostAnswerIsFollowed, T4/rate-limit-inside-200, T4/reset-on-send)',
+    async ([, fault], { expect: check }) => {
+      const { fake, newSender, signer } = await setUpPayment();
+      fake.fault = (method) => (method === 'sendTransaction' ? fault : undefined);
+      const receipt = await newSender({ confirmTimeoutMs: 5_000 }).send(signer, [
+        transfer(signer.address, signer.address),
+      ]);
+      check(fake.signatures).toEqual([receipt.signature]);
+    },
+  );
 
-  it('a send that never arrived goes out again, also while the height cannot be read', async ({ expect: check }) => {
+  it('a send that never arrived goes out again, also while the height cannot be read (T1/go/tx/faults/TestSend_LostSendIsSentAgain)', async ({
+    expect: check,
+  }) => {
     const { fake, newSender, signer } = await setUpPayment();
     fake.fault = (method, call) =>
       method === 'getEpochInfo' || (method === 'sendTransaction' && call === 1) ? {} : undefined;
@@ -77,7 +88,9 @@ describe.concurrent('after the send', () => {
     check(fake.signatures).toEqual([receipt.signature]);
   });
 
-  it('nothing answers after the send: unclear, with the signature', async ({ expect: check }) => {
+  it('nothing answers after the send: unclear, with the signature (T1/go/tx/faults/TestSend_LostAnswerAndNoStatusIsIndeterminate)', async ({
+    expect: check,
+  }) => {
     const { fake, newSender, signer } = await setUpPayment();
     fake.fault = (method) => {
       if (method === 'sendTransaction') return { arrives: true };
@@ -89,7 +102,9 @@ describe.concurrent('after the send', () => {
     check(fake.signatures).toEqual([findCause(error, IndeterminateError)?.signature]);
   });
 
-  it('reads the status about once a second', async ({ expect: check }) => {
+  it('reads the status about once a second (T1/go/tx/faults/TestSend_ReadsTheStatusOncePerSecond)', async ({
+    expect: check,
+  }) => {
     const { fake, newSender, signer } = await setUpPayment();
     fake.unconfirmed = true;
     const sender = newSender({ confirmTimeoutMs: 2_700 });
@@ -101,7 +116,9 @@ describe.concurrent('after the send', () => {
     check(fake.calls('getEpochInfo')).toBeLessThanOrEqual(2);
   });
 
-  it('sees a payment within about a second', async ({ expect: check }) => {
+  it('sees a payment within about a second (T1/go/tx/faults/TestSend_SeesAPaymentWithinASecond)', async ({
+    expect: check,
+  }) => {
     const { fake, newSender, signer } = await setUpPayment();
     let first = 0;
     fake.fault = (method) => {
@@ -114,7 +131,9 @@ describe.concurrent('after the send', () => {
     check(performance.now() - start).toBeLessThan(3_200);
   });
 
-  it('takes a landed status that comes in during a slow height read', async ({ expect: check }) => {
+  it('takes a landed status that comes in during a slow height read (T1/go/tx/confirm_late/TestSend_ALandedStatusSeenDuringASlowHeightReadIsTaken, T4/late-confirm)', async ({
+    expect: check,
+  }) => {
     const { fake, newSender, signer } = await setUpPayment();
     fake.delays.set('getEpochInfo', 5_000);
     fake.delays.set('getSignatureStatuses', 1_200);
@@ -126,24 +145,29 @@ describe.concurrent('after the send', () => {
 });
 
 describe.concurrent('a send that is refused', () => {
-  it.for([-32003, -32600, -32601, -32602])('%i means unsent', async (code, { expect: check }) => {
-    const { fake, newSender, signer } = await setUpPayment();
-    fake.fault = (method) => (method === 'sendTransaction' ? { code, message: 'invalid blockhash' } : undefined);
-    const error = await failure(newSender().send(signer, [transfer(signer.address, signer.address)]));
-    check(error).toBeInstanceOf(UnsentError);
-    check(findCause(error, BlockhashExpiredError)).toBeUndefined();
-    check(fake.calls('sendTransaction')).toBe(1);
-    check(fake.sent).toHaveLength(0);
-  });
+  it.for([-32003, -32600, -32601, -32602])(
+    '%i means unsent (T1/go/tx/faults/TestSend_ClearRefusalIsUnsent, T1/go/tx/faults/TestSend_ErrorTextNeverMeansExpired)',
+    async (code, { expect: check }) => {
+      const { fake, newSender, signer } = await setUpPayment();
+      fake.fault = (method) => (method === 'sendTransaction' ? { code, message: 'invalid blockhash' } : undefined);
+      const error = await failure(newSender().send(signer, [transfer(signer.address, signer.address)]));
+      check(error).toBeInstanceOf(UnsentError);
+      check(findCause(error, BlockhashExpiredError)).toBeUndefined();
+      check(fake.calls('sendTransaction')).toBe(1);
+      check(fake.sent).toHaveLength(0);
+    },
+  );
 
-  it('a 429 is tried again', async ({ expect: check }) => {
+  it('a 429 is tried again (T1/go/tx/tx/TestSend_RateLimitedSendIsRetried)', async ({ expect: check }) => {
     const { fake, newSender, signer } = await setUpPayment();
     fake.fault = (method, call) => (method === 'sendTransaction' && call === 1 ? { status: 429 } : undefined);
     await newSender().send(signer, [transfer(signer.address, signer.address)]);
     check(fake.sent).toHaveLength(1);
   });
 
-  it('a 429 on every try is unsent', async ({ expect: check }) => {
+  it('a 429 on every try is unsent (T1/go/tx/tx/TestSend_RateLimitedOnEveryAttemptIsUnsent)', async ({
+    expect: check,
+  }) => {
     const { fake, newSender, signer } = await setUpPayment();
     fake.fault = (method) => (method === 'sendTransaction' ? { status: 429 } : undefined);
     const error = await failure(newSender({ retries: 2 }).send(signer, [transfer(signer.address, signer.address)]));
@@ -155,7 +179,9 @@ describe.concurrent('a send that is refused', () => {
 });
 
 describe.concurrent('before the send', () => {
-  it('a rate limit on any read is tried again', async ({ expect: check }) => {
+  it('a rate limit on any read is tried again (T1/go/tx/tx/TestSend_RetriesRateLimitedPreparation)', async ({
+    expect: check,
+  }) => {
     const { fake, newSender, signer } = await setUpPayment();
     fake.fault = (method, call) =>
       call === 1 && ['getLatestBlockhash', 'getRecentPrioritizationFees', 'simulateTransaction'].includes(method)
@@ -165,7 +191,9 @@ describe.concurrent('before the send', () => {
     check(fake.sent).toHaveLength(1);
   });
 
-  it('the text of an error may ask for a new blockhash', async ({ expect: check }) => {
+  it('the text of an error may ask for a new blockhash (T1/go/tx/faults/TestSend_PreparationMayAskForANewBlockhash)', async ({
+    expect: check,
+  }) => {
     const { fake, newSender, signer } = await setUpPayment();
     fake.fault = (method, call) =>
       method === 'simulateTransaction' && call === 1 ? { code: -32002, message: 'Blockhash not found' } : undefined;
@@ -178,16 +206,19 @@ describe.concurrent('before the send', () => {
     ['getLatestBlockhash', { context: { slot: 7 }, value: null }],
     ['simulateTransaction', null],
     ['simulateTransaction', { context: { slot: 7 }, value: null }],
-  ])('an empty answer to %s is an error', async ([method, result], { expect: check }) => {
-    const { fake, newSender, signer } = await setUpPayment();
-    fake.fault = (name) => (name === method ? { result } : undefined);
-    const error = await failure(newSender().send(signer, [transfer(signer.address, signer.address)]));
-    check(error).toBeInstanceOf(UnsentError);
-    check(error.message).toContain('empty answer');
-    check(fake.sent).toHaveLength(0);
-  });
+  ])(
+    'an empty answer to %s is an error (T1/go/tx/tx/TestSend_EmptyAnswerIsAnError)',
+    async ([method, result], { expect: check }) => {
+      const { fake, newSender, signer } = await setUpPayment();
+      fake.fault = (name) => (name === method ? { result } : undefined);
+      const error = await failure(newSender().send(signer, [transfer(signer.address, signer.address)]));
+      check(error).toBeInstanceOf(UnsentError);
+      check(error.message).toContain('empty answer');
+      check(fake.sent).toHaveLength(0);
+    },
+  );
 
-  it('a failed read of the fees costs only the priority fee', async ({ expect: check }) => {
+  it('a failed read of the fees costs only the priority fee (T4/fee-read-fails)', async ({ expect: check }) => {
     const { fake, logs, newSender, signer } = await setUpPayment();
     fake.fault = (method) => (method === 'getRecentPrioritizationFees' ? { status: 500 } : undefined);
     await newSender().send(signer, [transfer(signer.address, signer.address)]);
@@ -236,18 +267,23 @@ describe.concurrent('expiry', () => {
       },
       false,
     ],
-  ])('past the height, %s: one signature', async ([, prepare, lands], { expect: check }) => {
-    const setup = await setUpPayment();
-    const { fake, newSender, signer } = setup;
-    fake.blockHeight = 300;
-    prepare(setup);
-    const sent = newSender({ confirmTimeoutMs: 5_000 }).send(signer, [transfer(signer.address, signer.address)]);
-    if (lands) await sent;
-    else check(await failure(sent)).toBeInstanceOf(IndeterminateError);
-    check(fake.signatures).toHaveLength(1);
-  });
+  ])(
+    'past the height, %s: one signature (T1/go/tx/tx/TestSend_ExpiryNeedsProof, T4/expired-without-proof)',
+    async ([, prepare, lands], { expect: check }) => {
+      const setup = await setUpPayment();
+      const { fake, newSender, signer } = setup;
+      fake.blockHeight = 300;
+      prepare(setup);
+      const sent = newSender({ confirmTimeoutMs: 5_000 }).send(signer, [transfer(signer.address, signer.address)]);
+      if (lands) await sent;
+      else check(await failure(sent)).toBeInstanceOf(IndeterminateError);
+      check(fake.signatures).toHaveLength(1);
+    },
+  );
 
-  it('a failure after an expired try says so', async ({ expect: check }) => {
+  it('a failure after an expired try says so (T1/go/tx/tx/TestSend_FailedLandingRetainsEarlierIndeterminateAttempt)', async ({
+    expect: check,
+  }) => {
     const { fake, newSender, signer } = await setUp();
     fake.blockHeight = 300;
     fake.unconfirmed = true;
@@ -265,7 +301,9 @@ describe.concurrent('expiry', () => {
     check(error).toMatchObject({ priorIndeterminate: true, signature: fake.signatures.at(-1) });
   });
 
-  it('a preparation that fails after an expired try is not "unsent"', async ({ expect: check }) => {
+  it('a preparation that fails after an expired try is not "unsent" (T1/go/tx/tx/TestSend_RetryPreparationFailureKeepsEarlierSendIndeterminate)', async ({
+    expect: check,
+  }) => {
     const { fake, newSender, signer } = await setUp();
     fake.blockHeight = 300;
     fake.unconfirmed = true;

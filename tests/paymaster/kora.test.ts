@@ -112,7 +112,7 @@ describe('new Kora', () => {
   it.each([
     ['feeToken', { feeToken: 'invalid' }],
     ['endpoint', { endpoint: 'kora' }],
-  ])('refuses a wrong %s', async (name, config) => {
+  ])('refuses a wrong %s (T1/go/paymaster/kora/TestNewKora_RejectsInvalidFeeToken)', async (name, config) => {
     const error = await failure(startKora(config));
     expect(error).toBeInstanceOf(InvalidConfigError);
     expect(error.message).toContain(name);
@@ -138,7 +138,7 @@ describe('Kora.address', () => {
 });
 
 describe('Kora.feeTransfer', () => {
-  it('is nothing when the server is free', async () => {
+  it('is nothing when the server is free (T1/go/paymaster/kora/TestKora_FeeTransfer_Free)', async () => {
     const { kora, signer } = await startKora({}, { price: 'free' });
     expect(await kora.feeTransfer(signer.address)).toBeUndefined();
   });
@@ -146,7 +146,7 @@ describe('Kora.feeTransfer', () => {
   it.each([
     ['token', TOKEN],
     ['token-2022', TOKEN_2022],
-  ])('pays in a token of %s', async (_, tokenProgram) => {
+  ])('pays in a token of %s (T1/go/paymaster/kora/TestKora_FeeTransfer_QuotesFeeToken)', async (_, tokenProgram) => {
     const fixture = await startKora({}, { tokenProgram });
     const { fakeKora, kora, mint, payer, signer } = fixture;
     const feeTransfer = await kora.feeTransfer(signer.address);
@@ -158,7 +158,7 @@ describe('Kora.feeTransfer', () => {
     expect(fakeKora.params.get('estimateTransactionFee')).toMatchObject({ fee_token: mint, signer_key: payer.address });
   });
 
-  it('fits into the room that is kept for it', async () => {
+  it('fits into the room that is kept for it (T1/go/paymaster/kora/TestKora_FeeTransfer_FitsOverhead)', async () => {
     const { kora, payer, signer } = await startKora();
     const own = [transfer(signer.address, signer.address)];
     const paid = [...own, ...((await kora.feeTransfer(signer.address))?.instructions ?? [])];
@@ -168,19 +168,22 @@ describe('Kora.feeTransfer', () => {
     expect(more).toBeLessThanOrEqual(FEE_TRANSFER_OVERHEAD_BYTES);
   });
 
-  it('refuses a price above the limit, and takes one at the limit', async () => {
+  it('refuses a price above the limit, and takes one at the limit (T1/go/paymaster/kora/TestKora_FeeTransfer_RejectsAboveMax)', async () => {
     const error = await failure(startKora({ maxFeeBaseUnits: 1233n }).then(quoteOf));
     expect(error).toBeInstanceOf(FeeExceedsMaxError);
     expect((await quoteOf(await startKora({ maxFeeBaseUnits: 1234n }))).fee.baseUnits).toBe(1234n);
   });
 
-  it.each(['payment_address', 'signer_pubkey'] as const)('refuses a quote with another %s', async (field) => {
-    const fixture = await startKora();
-    fixture.estimate[field] = await newAddress();
-    expect(await failure(quoteOf(fixture))).toBeInstanceOf(EstimateMismatchError);
-  });
+  it.each(['payment_address', 'signer_pubkey'] as const)(
+    'refuses a quote with another %s (T1/go/paymaster/kora/TestKora_FeeTransfer_RejectsMismatchedEstimate)',
+    async (field) => {
+      const fixture = await startKora();
+      fixture.estimate[field] = await newAddress();
+      expect(await failure(quoteOf(fixture))).toBeInstanceOf(EstimateMismatchError);
+    },
+  );
 
-  it('refuses a quote without a price in the token', async () => {
+  it('refuses a quote without a price in the token (T4/paymaster-price-missing)', async () => {
     const fixture = await startKora();
     delete fixture.estimate.fee_in_token;
     expect((await failure(quoteOf(fixture))).message).toContain('missing fee_in_token');
@@ -193,12 +196,15 @@ describe('Kora.feeTransfer', () => {
     ['is an extended token account', { data: mintData({ size: 170, type: 2 }), owner: TOKEN_2022 }],
     ['is extended in the old program', { data: mintData({ size: 170, type: 1 }), owner: TOKEN }],
     ['is not set up', { data: mintData({ initialized: 0 }), owner: TOKEN }],
-  ])('refuses a fee token that %s', async (_, account) => {
-    const { fake, kora, mint, signer } = await startKora();
-    fake.accounts.delete(mint);
-    if (account !== undefined) fake.accounts.set(mint, account);
-    expect(await failure(kora.feeTransfer(signer.address))).toBeInstanceOf(InvalidConfigError);
-  });
+  ])(
+    'refuses a fee token that %s (T1/go/paymaster/kora/TestKora_FeeTransfer_RejectsInvalidFeeToken)',
+    async (_, account) => {
+      const { fake, kora, mint, signer } = await startKora();
+      fake.accounts.delete(mint);
+      if (account !== undefined) fake.accounts.set(mint, account);
+      expect(await failure(kora.feeTransfer(signer.address))).toBeInstanceOf(InvalidConfigError);
+    },
+  );
 
   it('takes a mint with extensions', async () => {
     const { fake, kora, mint, signer } = await startKora();
@@ -236,7 +242,7 @@ describe('Kora.feeTransfer', () => {
   });
 });
 
-describe('Kora.sign', () => {
+describe('Kora.sign (T1/go/paymaster/kora/TestKora_Sign_ReportsDisabledMethod)', () => {
   it.each([
     ['nothing', ''],
     ['a page', '<html>'],
@@ -260,17 +266,20 @@ describe('a payment through Kora', () => {
     expect(fake.sent[0]?.message.staticAccounts[0]).toBe(payer.address);
   });
 
-  it.each([true, false])('without the server, fallback %s', async (fallback) => {
-    const { fake, fakeKora, kora, newSender, signer } = await startKora({ fallback });
-    fakeKora.close();
-    const sent = newSender({}, { paymaster: kora }).send(signer, [transfer(signer.address, signer.address)]);
-    if (fallback) {
-      expect(await sent).toMatchObject({ feePayer: signer.address, tokenFee: undefined });
-      return;
-    }
-    const error = await failure(sent);
-    expect(error).toBeInstanceOf(UnsentError);
-    expect(findCause(error, TypeError)).toBeDefined();
-    expect(fake.sent).toHaveLength(0);
-  });
+  it.each([true, false])(
+    'without the server, fallback %s (T1/go/paymaster/integration/TestSender_Send_FallsBackWhenKoraUnreachable)',
+    async (fallback) => {
+      const { fake, fakeKora, kora, newSender, signer } = await startKora({ fallback });
+      fakeKora.close();
+      const sent = newSender({}, { paymaster: kora }).send(signer, [transfer(signer.address, signer.address)]);
+      if (fallback) {
+        expect(await sent).toMatchObject({ feePayer: signer.address, tokenFee: undefined });
+        return;
+      }
+      const error = await failure(sent);
+      expect(error).toBeInstanceOf(UnsentError);
+      expect(findCause(error, TypeError)).toBeDefined();
+      expect(fake.sent).toHaveLength(0);
+    },
+  );
 });

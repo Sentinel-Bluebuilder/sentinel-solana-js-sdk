@@ -1,0 +1,14 @@
+the certificate is not compared|src/api/node-transport.ts|s/found !== fingerprint/false/|tests/api/node-transport.test.ts
+the port is lost|src/api/node-transport.ts|s/url\.port === '' \? HTTPS_PORT : Number\(url\.port\)/HTTPS_PORT/|tests/api/node-transport.test.ts
+the headers are lost|src/api/node-transport.ts|s/\.\.\.Object\.fromEntries\(headers\), //|tests/api/node-transport.test.ts
+a mapped address stays mapped|src/api/peer-dialer.ts|s/!bytes\.join\(\)\.startsWith\(V4_IN_V6\)/true/|tests/api/node-transport.test.ts
+one address is tried twice|src/api/peer-dialer.ts|s/\[\.\.\.new Set\(texts\)\]/texts/|tests/api/node-transport.test.ts
+an address is looked up|src/api/peer-dialer.ts|s/parseAddr\(host\) \? \[host\] : await/await/|tests/api/node-transport.test.ts
+plain http is spoken|src/api/node-transport.ts|s/url\.protocol !== 'https:'/false/|tests/api/node-transport.test.ts
+the body is lost|src/api/node-transport.ts|s/sent\.end\(body\)/sent.end()/|tests/api/node-transport.test.ts
+private addresses pass|src/api/peer-dialer.ts|s/if \(!allowPrivateAddress\)/if (false)/|tests/api/node-transport.test.ts
+the order of the resolver is kept|src/api/peer-dialer.ts|s/\.sort\(compare\)//|tests/api/node-transport.test.ts
+only the first address is tried|src/api/peer-dialer.ts|s/errors\.push\(error\);/throw error;/|tests/api/node-transport.test.ts
+no address is no error|src/api/peer-dialer.ts|s/if \(found\.length === 0\) throw[^\n]*//|tests/api/node-transport.test.ts
+node metadata check without its name|src/nodeapi/nodeapi.ts|s/await inStep\('verifying node metadata', \(\) => verifyMetadata\(signed, expected\)\)/await verifyMetadata(signed, expected)/|tests/nodeapi/steps.test.ts
+node uri error without its name|src/nodeapi/nodeapi.ts|s/await inStep\('parsing node uri', \(\) => (parsePeerUrl\(nodeUri\(node\)\))\)/$1/|tests/nodeapi/nodeapi.test.ts

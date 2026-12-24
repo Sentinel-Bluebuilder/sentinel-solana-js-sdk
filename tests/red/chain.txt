@@ -1,0 +1,6 @@
+an event is not in any test|tests/chain/leases.test.ts|s/'LeaseFunded'/'LeaseFunde'/|tests/chain/leases.test.ts
+an error is not in any test|tests/chain/grants.test.ts|s/dvpn\.DVPN_ERROR__PERMISSION_NOT_GRANTED/6047/|tests/chain/grants.test.ts
+an error is not in any test (2)|tests/chain/governance.test.ts|s/dvpn\.DVPN_ERROR__VAULT_FROZEN/6044/|tests/chain/governance.test.ts
+the program bytes differ from SOURCE.md|tests/fixtures/SOURCE.md|s/f073c99e/f073c99f/|tests/generated/fixtures.test.ts
+Go's variant has another state|tests/support/chain.ts|s/capture\(addresses: readonly Address\[\]\): readonly unknown\[\] \{/capture(addresses: readonly Address[]): readonly unknown[] { if (this.#way.writableProgram) return [];/|tests/chain/channels.test.ts
+Go's variant is never sent|tests/support/chain.ts|s/accounts\[to\] = PROGRAM_ID;/accounts[to] = PROGRAM_ID; throw new Error("reached");/|tests/chain/channels.test.ts

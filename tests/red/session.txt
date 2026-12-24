@@ -1,0 +1,22 @@
+an unknown basis passes|src/session/session.ts|s/parseBasis\(basis\) === 'per_hour'/basis === 'per_hour'/|tests/session/session.test.ts
+owed rounds down|src/session/session.ts|s/\(value \+ divisor - 1n\) \/ divisor/value \/ divisor/|tests/session/session.test.ts tests/generated/vectors.test.ts
+results are not capped|src/session/session.ts|s/value < MAX_U64 \? value : MAX_U64/value/|tests/session/session.test.ts tests/generated/vectors.test.ts
+the cap is one too low|src/session/session.ts|s/0xffff_ffff_ffff_ffffn/0xffff_ffff_ffff_fffen/|tests/session/session.test.ts tests/generated/vectors.test.ts
+a GB is 2 to the power of 30|src/session/session.ts|s/1_000_000_000n/1_073_741_824n/|tests/session/session.test.ts tests/generated/vectors.test.ts
+an hour is priced as a GB|src/session/session.ts|s/basis === 'per_hour' \? SECONDS_PER_HOUR : BYTES_PER_GB/BYTES_PER_GB/|tests/session/session.test.ts tests/generated/vectors.test.ts
+time is paid as traffic|src/session/session.ts|s/basis === 'per_hour' \? usage\.seconds : //|tests/session/session.test.ts tests/generated/vectors.test.ts
+sent bytes are free|src/session/session.ts|s/usage\.rxBytes \+ usage\.txBytes/usage.rxBytes/|tests/session/session.test.ts tests/generated/vectors.test.ts
+headroom goes below zero|src/session/session.ts|s/paid > owed \? paid - owed : 0n/paid - owed/|tests/session/session.test.ts tests/generated/vectors.test.ts
+the block is left out of the tolerance|src/session/session.ts|s/\(local \+ block\)/(local)/|tests/session/session.test.ts tests/generated/vectors.test.ts
+every basis is accepted|src/session/session.ts|s/if \(found === undefined\) throw new InvalidBasisError\(text\);\n  return found;/return (found ?? text) as Basis;/|tests/session/session.test.ts tests/generated/vectors.test.ts
+terms are not checked|src/session/session.ts|s/  parseBasis\(terms\.basis\);\n//|tests/session/session.test.ts tests/generated/vectors.test.ts
+a minimum above the maximum is not named|src/session/session.ts|s/if \(minimum > maximum\)/if (false)/|tests/session/session.test.ts tests/generated/vectors.test.ts
+the maximum does not hold|src/session/session.ts|s/wanted < maximum \? wanted : maximum/wanted/|tests/session/session.test.ts tests/generated/vectors.test.ts
+the floor of a block is one too low|src/session/session.ts|s/unitOf\(terms\.basis\) \/ terms\.price \+ 1n/unitOf(terms.basis) \/ terms.price/|tests/session/session.test.ts tests/generated/vectors.test.ts
+the configured size is not used|src/session/session.ts|s/\[configured, minimum, floor\]/[minimum, floor]/|tests/session/session.test.ts tests/generated/vectors.test.ts
+an empty block is accepted|src/session/session.ts|s/if \(block === 0n\)/if (false)/|tests/session/session.test.ts tests/generated/vectors.test.ts
+a block that costs one unit is accepted|src/session/session.ts|s/MIN_PREPAY_PRICE = 2n/MIN_PREPAY_PRICE = 1n/|tests/session/session.test.ts tests/generated/vectors.test.ts
+the wall clock pays by itself|src/session/paidseconds.ts|s/elapsed > node \? elapsed : node/wall/|tests/session/paidseconds.test.ts tests/generated/vectors.test.ts
+the node's count has no limit|src/session/paidseconds.ts|s/claimed < most \? claimed : most/claimed/|tests/session/paidseconds.test.ts tests/generated/vectors.test.ts
+a clock set back limits the payment|src/session/paidseconds.ts|s/elapsed > wall \? elapsed : wall/wall/|tests/session/paidseconds.test.ts tests/generated/vectors.test.ts
+a sleep is not paid|src/session/paidseconds.ts|s/elapsed > wall \? elapsed : wall/elapsed/|tests/session/paidseconds.test.ts tests/generated/vectors.test.ts

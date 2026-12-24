@@ -1,0 +1,34 @@
+status before code|src/tx/rpc-failure.ts|s/if \(rpcCode !== undefined\) return REFUSED_CODES\.includes\(rpcCode\);\n//|tests/tx/rpc-failure.test.ts
+-32429 counts as refused|src/tx/rpc-failure.ts|s/const REFUSED_CODES: readonly number\[\] = \[/const REFUSED_CODES: readonly number[] = [-32429,/|tests/tx/rpc-failure.test.ts
+closed port not seen|src/tx/rpc-failure.ts|s/  'ECONNREFUSED',\n//|tests/tx/rpc-failure.test.ts
+unhealthy server not transient|src/tx/rpc-failure.ts|s/ \x7c\x7c rpcCode === RPC_NODE_UNHEALTHY//|\
+wrong network passes|src/tx/network.ts|s/if \(genesisHash !== expected\)/if (false)/|tests/generated/fixtures.test.ts
+missing method is an error|src/tx/network.ts|s/if \(isMethodNotFound\(error\)\) return;//|tests/generated/fixtures.test.ts
+failed read passes|src/tx/network.ts|s/if \(isMethodNotFound\(error\)\) return;/return;/|tests/generated/fixtures.test.ts
+oldest slots used|src/tx/priority-fee.ts|s/compare\(b\.slot, a\.slot\)/compare(a.slot, b.slot)/|tests/generated/fixtures.test.ts
+rounds down|src/tx/priority-fee.ts|s/ \+ MICRO_LAMPORTS_PER_LAMPORT - 1n//|tests/generated/fixtures.test.ts
+no cap|src/tx/priority-fee.ts|s/total < maxFee \? total : maxFee/total/|tests/generated/fixtures.test.ts
+a payment does not use the money lane|src/tx/tx.ts|s/withLane\(options\.client\.transport, 'money'\)/withLane(options.client.transport, 'normal')/|tests/tx/door.test.ts
+expired without knowing the slot|src/tx/confirm.ts|s/status\.contextSlot >= height\.absoluteSlot/true/|tests/tx/inflight.test.ts
+abort in the wallet is ignored|src/tx/tx.ts|s/signal\?\.throwIfAborted\(\);//|tests/tx/tx.test.ts
+unclear outcome is tried again|src/tx/tx.ts|s/error instanceof IndeterminateError/false/; s/if \(findCause\(error, BlockhashExpiredError\) !== undefined\)/if (sent)/|tests/tx/faults.test.ts
+abort in the record is ignored|src/tx/tx.ts|s/(await record[^\n]+\n\s+)signal\?\.throwIfAborted\(\);/$1/|tests/tx/tx.test.ts
+retry after an expired try is unsent|src/tx/tx.ts|s/everSent \x7c\x7c= sent;//|tests/tx/faults.test.ts
+fallback after giving up|src/tx/paymaster.ts|s/signal\?\.aborted !== true &&//|tests/tx/paymaster.test.ts
+a program error keeps no name|src/tx/program-error.ts|s/decoded\.program === ids\.dvpn/decoded.program === ids.distributor/|tests/tx/tx.test.ts tests/chain/governance.test.ts
+the priority fee is left out of the preview|src/tx/preview.ts|s/const isFinal = [^;]+;/const isFinal = true;/|tests/tx/preview.test.ts tests/chain/sending.test.ts
+a limit of the caller is not tried|src/tx/preview.ts|s/ && job\.computeUnitLimit === undefined//|tests/tx/preview.test.ts tests/chain/sending.test.ts
+a missing fee is taken for zero|src/tx/preview.ts|s/if \(typeof fee !== 'bigint'\) throw[^;]+;/fee ??= 0n;/|tests/tx/preview.test.ts tests/chain/sending.test.ts
+missing balances are taken for none|src/tx/preview.ts|s/if \(!preBalances \x7c\x7c !postBalances\) throw[^;]+;/preBalances ??= accounts.map(() => 0n); postBalances ??= accounts.map(() => 0n);/|tests/tx/preview.test.ts tests/chain/sending.test.ts
+the number of balances before is not checked|src/tx/preview.ts|s/preBalances\.length !== accounts\.length \x7c\x7c //|tests/tx/preview.test.ts tests/chain/sending.test.ts
+the number of balances after is not checked|src/tx/preview.ts|s/ \x7c\x7c postBalances\.length !== accounts\.length//|tests/tx/preview.test.ts tests/chain/sending.test.ts
+gains and losses are swapped|src/tx/preview.ts|s/\(postBalances\[index\] \?\? 0n\) - \(preBalances\[index\] \?\? 0n\)/(preBalances[index] ?? 0n) - (postBalances[index] ?? 0n)/|tests/tx/preview.test.ts tests/chain/sending.test.ts
+accounts without a change are listed|src/tx/preview.ts|s/lamports !== 0n/true/|tests/tx/preview.test.ts tests/chain/sending.test.ts
+a preview does not fall back to the signer|src/tx/preview.ts|s/if \(!shouldFallBack\([^)]+\)\) throw error;/throw error;/|tests/tx/preview.test.ts tests/chain/sending.test.ts
+a preview falls back without permission|src/tx/preview.ts|s/if \(!shouldFallBack\([^)]+\)\) throw error;//|tests/tx/preview.test.ts tests/chain/sending.test.ts
+the signer is named and not the paymaster|src/tx/preview.ts|s/costOf\(draft\.payer/costOf(job.signers[0].address/|tests/tx/preview.test.ts tests/chain/sending.test.ts
+a preview signs and builds the transaction|src/tx/preview.ts|s/const \{ draft, fee, simulation, units \} = await estimate\(job\);/const { draft, fee, simulation, units } = await estimate(job); await (await import(".\/prepare.js")).prepare(job);/|tests/tx/preview.test.ts tests/chain/sending.test.ts
+a preview does not check the network|src/tx/tx.ts|s/const context = this\.#context\(undefined, signal\);\n      await this\.#checkNetwork\(context\);/const context = this.#context(undefined, signal);/|tests/tx/tx.test.ts tests/tx/faults.test.ts tests/chain/sending.test.ts
+an empty preview is asked about|src/tx/tx.ts|s/if \(instructions\.length === 0\) throw new MissingInstructionsError\(\);//|tests/tx/tx.test.ts tests/tx/faults.test.ts tests/chain/sending.test.ts
+the version of the caller is ignored|src/tx/tx.ts|s/version: options\.version \?\? 1/version: 1/|tests/tx/tx.test.ts tests/tx/faults.test.ts tests/chain/sending.test.ts
+a refused preview is another error|src/tx/tx.ts|s/(return await preview\([^\n]+\n    \} catch \(error\) \{\n      throw) new UnsentError\(error\)/$1 new Error("no")/|tests/tx/tx.test.ts tests/tx/faults.test.ts tests/chain/sending.test.ts

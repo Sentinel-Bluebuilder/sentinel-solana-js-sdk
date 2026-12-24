@@ -1,0 +1,17 @@
+the array form is not recognised|src/key/key.ts|s/startsWith\('\['\)/startsWith('{')/|tests/key/key.test.ts
+a sealed file is parsed as an open one|src/key/key.ts|s/  if \(!text\.startsWith\('\['\)\) throw new KeyLockedError\(\);\n//|tests/key/key.test.ts
+an empty file is not named|src/key/key.ts|s/  if \(text === ''\) throw new KeyFileEmptyError\(\);\n//|tests/key/key.test.ts
+create overwrites a key|src/key/key.ts|s/open\(path, 'wx'/open(path, 'w'/|tests/key/key.test.ts
+an existing file is not named|src/key/key.ts|s/'EEXIST'/'EXIST'/|tests/key/key.test.ts
+the key file is readable by all|src/key/key.ts|s/FILE_MODE = 0o600/FILE_MODE = 0o644/|tests/key/key.test.ts
+the key directory is open to all|src/key/key.ts|s/DIRECTORY_MODE = 0o700/DIRECTORY_MODE = 0o755/|tests/key/key.test.ts
+save writes in place, not in one step|src/key/key.ts|s/await rename\(temporary, path\)/await (await import('node:fs\/promises')).copyFile(temporary, path)/|tests/key/key.test.ts
+a copy of the key stays after a failed rename|src/key/key.ts|s/    await rm\(temporary, \{ force: true \}\);\n//|tests/key/key.test.ts
+the loaded key can be read out|src/key/key.ts|s/createKeyPairSignerFromBytes\(bytes\)/createKeyPairSignerFromBytes(bytes, true)/|tests/key/key.test.ts
+the error of a wrong public half carries its cause|src/key/key.ts|s/\} catch \{\n    throw new KeyInvalidError\('the public half does not belong to the secret half'\)/} catch (cause) {\n    throw new KeyInvalidError('the public half does not belong to the secret half', { cause })/|tests/key/key.test.ts
+the error shows the file|src/key/key.ts|s/the file is not a list of/\$\{text\} is not a list of/|tests/key/key.test.ts
+a value above 255 is cut|src/key/key.ts|s/ \x7c\x7c numbers\.some\(\(number\) => number > MAX_BYTE\)//|tests/key/key.test.ts
+the length is not checked|src/key/key.ts|s/numbers\.length !== KEY_BYTES \x7c\x7c //|tests/key/key.test.ts
+the halves are swapped|src/key/key.ts|s/\[\.\.\.secret, \.\.\.publicHalf\]/[...publicHalf, ...secret]/|tests/key/key.test.ts
+a key that cannot be read out is not refused|src/key/key.ts|s/!keyPair\.privateKey\.extractable/false/|tests/key/key.test.ts
+the wrong part of the PKCS form|src/key/key.ts|s/slice\(-SEED_BYTES\)/slice(0, SEED_BYTES)/|tests/key/key.test.ts

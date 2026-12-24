@@ -39,7 +39,7 @@ const dvpnFailed = [
   `Program ${DVPN_PROGRAM_ADDRESS} failed: custom program error: 0x1770`,
 ];
 
-describe('validateTxConfig', () => {
+describe('validateTxConfig (T1/go/tx/tx/TestConfig_Validate)', () => {
   it('accepts the default', () => {
     expect(() => {
       validateTxConfig(DEFAULT_TX_CONFIG);
@@ -68,7 +68,7 @@ describe('validateTxConfig', () => {
   });
 });
 
-describe('writableAccounts', () => {
+describe('writableAccounts (T1/go/tx/tx/TestWritable_KeepsPayerFirstAndDedupes)', () => {
   it('keeps the payer first and names each account once', () => {
     const [payer, written, readOnly] = [blockhashOf(1), blockhashOf(2), blockhashOf(3)].map((text) => address(text));
     if (!payer || !written || !readOnly) throw new Error('three addresses');
@@ -83,7 +83,7 @@ describe('writableAccounts', () => {
 });
 
 describe('Sender.send', () => {
-  it('sends one version 1 transaction and confirms it by asking', async () => {
+  it('sends one version 1 transaction and confirms it by asking (T1/go/tx/tx/TestSend_ConfirmsByPolling, T4/v1-without-data-limit)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.prioritizationFees = [5_000, 6_000, 7_000];
     const receipt = await newSender().send(signer, [transfer(signer.address, signer.address)]);
@@ -113,7 +113,7 @@ describe('Sender.send', () => {
     expect(new Set(programs.slice(0, 3)).size).toBe(1);
   });
 
-  it('gives the logs of the landed transaction, or else those of the simulation', async () => {
+  it('gives the logs of the landed transaction, or else those of the simulation (T1/go/tx/tx/TestSend_UsesLandedLogs)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.simulate = () => ({ logs: ['simulated'], unitsConsumed: 5_000 });
     fake.logs = ['landed'];
@@ -130,14 +130,14 @@ describe('Sender.send', () => {
     });
   });
 
-  it('refuses an empty transaction', async () => {
+  it('refuses an empty transaction (T1/go/tx/tx/TestSend_RejectsEmpty)', async () => {
     const { newSender, signer } = await setUp();
     const error = await failure(newSender().send(signer, []));
     expect(error).toBeInstanceOf(UnsentError);
     expect(error.cause).toBeInstanceOf(MissingInstructionsError);
   });
 
-  it('refuses a transaction that is one byte too large', async () => {
+  it('refuses a transaction that is one byte too large (T1/go/tx/tx/TestSend_TransactionByteBoundary)', async () => {
     const { fake, newSender, signer } = await setUp();
     const config = { priorityFeeMode: 'never' } as const;
     const instructions = [transfer(signer.address, signer.address)];
@@ -151,7 +151,7 @@ describe('Sender.send', () => {
     expect(fake.sent).toHaveLength(2);
   });
 
-  it('refuses what the chain would refuse, whatever the configuration says', async () => {
+  it('refuses what the chain would refuse, whatever the configuration says (T1/go/tx/tx/TestSend_RejectsOversizedTransaction, T1/v1-65-accounts)', async () => {
     const { fake, newSender, signer } = await setUp();
     const large = newSender({ maxTransactionBytes: 5_000 });
     const tooLong = await failure(large.send(signer, [instruction(SYSTEM, new Uint8Array(4_200))]));
@@ -186,7 +186,7 @@ describe('Sender.send', () => {
 });
 
 describe('program errors', () => {
-  it('names an error of the simulation and sends nothing', async () => {
+  it('names an error of the simulation and sends nothing (T1/go/tx/tx/TestSend_ReturnsProgramError, T1/go/tx/tx/TestSend_PreparationFailureIsUnsent)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.simulate = () => ({ err: custom(6000), logs: dvpnFailed });
     const error = await failure(newSender().send(signer, [instruction(DVPN_PROGRAM_ADDRESS)]));
@@ -195,7 +195,7 @@ describe('program errors', () => {
     expect(fake.sent).toHaveLength(0);
   });
 
-  it('decodes an error of the system program', async () => {
+  it('decodes an error of the system program (T1/go/tx/tx/TestSend_DecodesSimulatedSystemError)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.simulate = () => ({
       err: custom(0),
@@ -205,7 +205,7 @@ describe('program errors', () => {
     expect(error.message).toBe('simulation failed: system error: AccountAlreadyInUse (0): account already in use');
   });
 
-  it('does not take the error of another program for ours', async () => {
+  it('does not take the error of another program for ours (T1/go/tx/tx/TestSend_DoesNotAttributeUnrelatedProgramErrorToDVPN)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.landedErr = custom(6000);
     fake.logs = [
@@ -220,7 +220,7 @@ describe('program errors', () => {
     expect(findCause(error, TxError)?.program).toBe('token-2022');
   });
 
-  it('takes the error that ended the transaction, not one that was handled', async () => {
+  it('takes the error that ended the transaction, not one that was handled (T1/go/tx/tx/TestSend_ReturnsFinalLandedDVPNError)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.landedErr = custom(6001);
     fake.logs = [
@@ -243,18 +243,21 @@ describe('program errors', () => {
     ['its error is left out', { transactionMetaErrMissing: true }],
     ['its details are left out', { transactionMetaMissing: true }],
     ['the server does not know it', { transactionMissing: true }],
-  ])('names a landed error without logs: %s', async (_, change) => {
-    for (const [program, code] of [
-      [DVPN_PROGRAM_ADDRESS, DVPN_ERROR__UNAUTHORIZED],
-      [DISTRIBUTOR_PROGRAM_ADDRESS, DISTRIBUTOR_ERROR__UNAUTHORIZED],
-    ] as const) {
-      const { fake, newSender, signer } = await setUp();
-      Object.assign(fake, { landedErr: custom(6000) }, change);
-      const error = await failure(newSender().send(signer, [instruction(program)]));
-      expect(error).toBeInstanceOf(FailedOnChainError);
-      expect(findCause(error, ProgramError)?.code).toBe(code);
-    }
-  });
+  ])(
+    'names a landed error without logs: %s (T1/go/tx/tx/TestSend_ReturnsStatusErrorWhenTransactionMetadataIsIncomplete)',
+    async (_, change) => {
+      for (const [program, code] of [
+        [DVPN_PROGRAM_ADDRESS, DVPN_ERROR__UNAUTHORIZED],
+        [DISTRIBUTOR_PROGRAM_ADDRESS, DISTRIBUTOR_ERROR__UNAUTHORIZED],
+      ] as const) {
+        const { fake, newSender, signer } = await setUp();
+        Object.assign(fake, { landedErr: custom(6000) }, change);
+        const error = await failure(newSender().send(signer, [instruction(program)]));
+        expect(error).toBeInstanceOf(FailedOnChainError);
+        expect(findCause(error, ProgramError)?.code).toBe(code);
+      }
+    },
+  );
 
   it('knows the program under its own address', async () => {
     const { fake, newSender, signer } = await setUp();
@@ -266,24 +269,27 @@ describe('program errors', () => {
   });
 });
 
-describe.concurrent('a failure that may still be dropped', () => {
-  it.for([
-    ['processed', 'confirmed', false],
-    ['confirmed', 'confirmed', true],
-    ['confirmed', 'finalized', false],
-    ['finalized', 'finalized', true],
-  ] as const)('%s while waiting for %s: final %s', async ([status, commitment, isFinal], { expect: check }) => {
-    const { fake, newSender, signer } = await setUp();
-    fake.landedErr = custom(6000);
-    fake.landedStatus = status;
-    const sender = newSender({ commitment, confirmTimeoutMs: 1_500 });
-    const error = await failure(sender.send(signer, [instruction(DVPN_PROGRAM_ADDRESS)]));
-    check(error).toBeInstanceOf(isFinal ? FailedOnChainError : IndeterminateError);
-  });
-});
+describe.concurrent(
+  'a failure that may still be dropped (T1/go/tx/tx/TestSend_ProcessedFailureWaitsForConfirmed)',
+  () => {
+    it.for([
+      ['processed', 'confirmed', false],
+      ['confirmed', 'confirmed', true],
+      ['confirmed', 'finalized', false],
+      ['finalized', 'finalized', true],
+    ] as const)('%s while waiting for %s: final %s', async ([status, commitment, isFinal], { expect: check }) => {
+      const { fake, newSender, signer } = await setUp();
+      fake.landedErr = custom(6000);
+      fake.landedStatus = status;
+      const sender = newSender({ commitment, confirmTimeoutMs: 1_500 });
+      const error = await failure(sender.send(signer, [instruction(DVPN_PROGRAM_ADDRESS)]));
+      check(error).toBeInstanceOf(isFinal ? FailedOnChainError : IndeterminateError);
+    });
+  },
+);
 
 describe('two equal payments', () => {
-  it('get two signatures, also at the same moment', async () => {
+  it('get two signatures, also at the same moment (T4/two-equal-payments)', async () => {
     const { fake, logs, newSender, signer } = await setUp();
     const sender = newSender();
     const pay = (): Promise<unknown> => sender.send(signer, [transfer(signer.address, signer.address)]);
@@ -295,7 +301,7 @@ describe('two equal payments', () => {
     expect(logs.join('\n')).toContain('an equal transaction was sent');
   });
 
-  it('a retry of the same send may use its own message again', async () => {
+  it('a retry of the same send may use its own message again (T1/go/tx/tx/TestSend_RebuildsAfterExpiry)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.blockHeight = 300;
     fake.unconfirmed = true;
@@ -306,7 +312,7 @@ describe('two equal payments', () => {
 });
 
 describe('the priority fee', () => {
-  it('is read once a minute for the same accounts', async () => {
+  it('is read once a minute for the same accounts (T4/fee-kept-60s)', async () => {
     const { fake, newSender, signer } = await setUp();
     newBlockhashEachTry(fake);
     const sender = newSender();
@@ -319,7 +325,7 @@ describe('the priority fee', () => {
 });
 
 describe('giving up', () => {
-  it('before the send means unsent', async () => {
+  it('before the send means unsent (T4/abort-before-send)', async () => {
     const { fake, newSender, signer } = await setUp();
     const stop = new AbortController();
     const options: SendOptions = {
@@ -363,7 +369,7 @@ describe('giving up', () => {
     expect(recorded).toBe(1);
   });
 
-  it('after the send means unclear, with the signature', async () => {
+  it('after the send means unclear, with the signature (T4/abort-after-send)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.unconfirmed = true;
     const stop = new AbortController();
@@ -384,7 +390,7 @@ describe('the network check', () => {
   const mainnet = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
   const network = { mint: SYSTEM, name: 'devnet', programId: DVPN_PROGRAM_ADDRESS } as const;
 
-  it('asks once before the first signature', async () => {
+  it('asks once before the first signature (T1/go/tx/network/TestSender_ChecksTheNetworkOnceBeforeSigning)', async () => {
     const { fake, newSender, signer } = await setUp();
     newBlockhashEachTry(fake);
     fake.fault = (method) => (method === 'getGenesisHash' ? { result: DEVNET } : undefined);
@@ -395,7 +401,7 @@ describe('the network check', () => {
     expect(fake.methods[0]).toBe('getGenesisHash');
   });
 
-  it('signs nothing for another network, and asks again next time', async () => {
+  it('signs nothing for another network, and asks again next time (T4/wrong-network)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.fault = (method) => (method === 'getGenesisHash' ? { result: mainnet } : undefined);
     const sender = newSender({}, { network });
@@ -432,14 +438,14 @@ describe('subscriptions', () => {
     ['no outcome', { context: { slot: 7n }, value: null }],
     ['no result', undefined],
     ['null', null],
-  ])('%s is left to the polling', async (_, notice) => {
+  ])('%s is left to the polling (T1/go/tx/tx/TestWatchWS_ANotificationWithoutResult)', async (_, notice) => {
     const { fake, newSender, signer } = await setUp();
     const sender = newSender({}, { rpcSubscriptions: subscriptions([notice]) });
     const receipt = await sender.send(signer, [transfer(signer.address, signer.address)]);
     expect(receipt.slot).toBe(BigInt(fake.slot));
   });
 
-  it('a websocket that does not connect is only logged', async () => {
+  it('a websocket that does not connect is only logged (T1/go/tx/tx/TestSender_Send_ConfirmsByPollingWhenWSUnreachable)', async () => {
     const { logs, newSender, signer } = await setUp();
     const pending = { subscribe: () => Promise.reject(new Error('connecting websocket')) };
     const rpcSubscriptions = { signatureNotifications: () => pending } as never;

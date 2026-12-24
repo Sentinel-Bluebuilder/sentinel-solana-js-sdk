@@ -9,3 +9,5 @@
 {"date":"2026-12-24","case":"G1/browser-read","run":"headless Edge (Chromium 159), devnet, the real bundle","result":"Config read, 368 nodes (194 live), voucher signed and verified and another amount refused, payment from an empty wallet is an UnsentError"}
 {"date":"2026-12-24","case":"T3/dvpn","run":"local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so","result":"204 passed"}
 {"date":"2026-12-24","case":"T7/live-daemon","run":"devnet, tools/test-daemon.sh, public daemon build 51581394248","result":"5 of 5, now with getLease, sendLeaseVoucher and getLeaseEvents of a real node"}
+{"date":"2026-12-24","case":"T3/dvpn, T3/check-agrees","run":"local Linux, tests/chain file by file","result":"324 of 324 on the real program"}
+{"date":"2026-12-24","case":"T9/mutation","run":"local Linux, src/session","result":"paidseconds.ts 100 % (10 of 10), session.ts 88.8 % (79 of 89)"}

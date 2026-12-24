@@ -1,0 +1,13 @@
+wrong channel domain|src/voucher/voucher.ts|s/0a34aa1e/0a34aa1f/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+wrong lease domain|src/voucher/voucher.ts|s/98a66b3e/98a66b3f/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+lease voucher built as a channel voucher|src/voucher/voucher.ts|s/build\(DOMAIN_LEASE/build(DOMAIN_CHANNEL/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+channel and lease domains swapped|src/voucher/voucher.ts|s/build\(DOMAIN_CHANNEL/build(DOMAIN_LEASE/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+opening time left out|src/voucher/voucher.ts|s/getI64Encoder\(\).write[^;]*;//|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+subject left out|src/voucher/voucher.ts|s/getAddressEncoder\(\).write[^;]*;//|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+amount cut to 64 bits|src/voucher/voucher.ts|s/write\(cumulative,/write(BigInt.asUintN(64, cumulative),/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+amount read from the wrong place|src/voucher/voucher.ts|s/decode\(message, CUMULATIVE_OFFSET\)/decode(message, OPENED_AT_OFFSET)/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+any length is signed|src/voucher/voucher.ts|s/if \(message.length !== MESSAGE_BYTES\)/if (false)/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+voucher signature length not named|src/voucher/voucher.ts|s/if \(signature.length !== SIGNATURE_BYTES\)/if (false)/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+bad voucher signature passes|src/voucher/voucher.ts|s/if \(!\(await verifyBytes[^;]*;//|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+a lease voucher is signed for the channel domain|src/voucher/voucher.ts|s/(function leaseMessage\(.*?)DOMAIN_LEASE/${1}DOMAIN_CHANNEL/s|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+channel message signs another domain|src/voucher/voucher.ts|s/(function channelMessage\(.*?)DOMAIN_CHANNEL/${1}DOMAIN_LEASE/s|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts

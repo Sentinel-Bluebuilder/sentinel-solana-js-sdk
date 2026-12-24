@@ -1,0 +1,36 @@
+a byte order mark is dropped|src/api/event.ts|s/new TextDecoder\('utf-8', \{ ignoreBOM: true \}\)/new TextDecoder('utf-8')/|tests/property/fuzz.test.ts
+an event may be 1 byte longer|src/api/event.ts|s/const MAX_EVENT_BYTES = 65_536;/const MAX_EVENT_BYTES = 65_537;/|tests/property/fuzz.test.ts
+a line may be 1 byte longer|src/api/event.ts|s/const MAX_EVENT_LINE_BYTES = 16_384;/const MAX_EVENT_LINE_BYTES = 16_385;/|tests/property/fuzz.test.ts
+a line may be much longer|src/api/event.ts|s/const MAX_EVENT_LINE_BYTES = 16_384;/const MAX_EVENT_LINE_BYTES = 40_000;/|tests/property/fuzz.test.ts
+the end inside an event is not seen|src/api/event.ts|s/if \(!frame\.isEmpty \x7c\x7c rest\.length > 0\) throw/if (rest.length > 0) throw/|tests/property/fuzz.test.ts
+a carriage return stays|src/api/event.ts|s/return line\.at\(-1\) === CARRIAGE_RETURN \? line\.subarray\(0, -1\) : line;/return line;/|tests/property/fuzz.test.ts
+the rest of a chunk is lost|src/api/event.ts|s/    rest = bytes;\n/    rest = bytes.subarray(1);\n/|tests/property/fuzz.test.ts
+an escaped name is another name|src/api/repeated.ts|s/const name = String\(parseJsonWithBigInts\(new TextDecoder\(\)\.decode\(literal\)\)\);/const name = new TextDecoder().decode(literal).slice(1, -1);/|tests/property/fuzz.test.ts
+no name is repeated|src/api/repeated.ts|s/level\.names\?\.has\(name\) === true/false/|tests/property/fuzz.test.ts
+a quote inside a string ends it|src/api/repeated.ts|s/json\[at\] === BACKSLASH \? ESCAPED_LENGTH : 1/1/|tests/property/fuzz.test.ts
+each step looks at 20 KB again|src/api/repeated.ts|s/    let next = at \+ 1;/    let next = at + 1 + json.slice(0, 20_000).length * 0;/|tests/property/fuzz.test.ts
+each letter of a string looks at 20 KB again|src/api/repeated.ts|s/  let at = start \+ 1;\n/  let at = start + 1;\n  for (let i = 0; i < json.length; i += 1) at += json.slice(0, 20_000).length * 0;\n/|tests/property/fuzz.test.ts
+the space around a value stays|src/api/repeated.ts|s/found = trim\(json\.subarray\(start, end\)\);/found = json.slice(start, end);/|tests/property/fuzz.test.ts
+the error of the parser comes out|src/api/schema.ts|s/    throw new InvalidResponseError\(`decoding json: \$\{messageOf\(error\)\}`, \{ cause: error \}\);/    throw error;/|tests/property/fuzz.test.ts
+the text of an error has no limit|src/api/schema.ts|s/const MAX_SCHEMA_ERROR_BYTES = 256;/const MAX_SCHEMA_ERROR_BYTES = 270;/|tests/property/fuzz.test.ts
+a wrong value gives a plain error|src/api/schema.ts|s/  throw new InvalidResponseError\(`at \/\$\{path\.join/  throw new Error(`at \/\${path.join/|tests/property/fuzz.test.ts
+a body without an error throws|src/api/error.ts|s/if \(typeof parsed !== 'object' \x7c\x7c parsed === null \x7c\x7c !\('error' in parsed\)\) return \{\};/if (typeof parsed !== 'object' \x7c\x7c parsed === null \x7c\x7c !('error' in parsed)) throw new Error('none');/|tests/property/fuzz.test.ts
+a body that is no JSON throws|src/api/error.ts|s/    return \{\}; \/\/ no JSON: the caller reports the status/    throw new Error('no JSON');/|tests/property/fuzz.test.ts
+control characters are taken|src/api/error.ts|s/const MESSAGE_PATTERN = \/\^\[\\x20-\\x7e\]\*\$\/;/const MESSAGE_PATTERN = \/^[\\s\\S]*\$\/;/|tests/property/fuzz.test.ts
+twice as much is read|src/api/validated-transport.ts|s/maxBytes = MAX_RESPONSE_BODY_BYTES/maxBytes = 2 * MAX_RESPONSE_BODY_BYTES/|tests/property/fuzz.test.ts
+a redirect gives a plain error|src/api/validated-transport.ts|s/throw new UnexpectedRedirectError\(isHidden/throw new Error(isHidden/|tests/property/fuzz.test.ts
+any status is taken for a value|src/api/validated-transport.ts|s/if \(status === good\.status\)/if (true)/|tests/property/fuzz.test.ts
+an error may be as large as an answer|src/api/validated-transport.ts|s/const MAX_ERROR_BODY_BYTES = 16_384;/const MAX_ERROR_BODY_BYTES = 1_048_576;/|tests/property/fuzz.test.ts
+a node may answer with 1 MiB|src/nodeapi/nodeapi.ts|s/const MAX_RESPONSE_BYTES = 262_144;/const MAX_RESPONSE_BYTES = 1_048_576;/|tests/nodeapi/nodeapi.test.ts
+a node may answer with less|src/nodeapi/nodeapi.ts|s/const MAX_RESPONSE_BYTES = 262_144;/const MAX_RESPONSE_BYTES = 262_143;/|tests/nodeapi/nodeapi.test.ts
+a failed check of the server counts as not sent|src/tx/rpc-failure.ts|s/  RPC_INVALID_PARAMS,\n  RPC_INVALID_REQUEST,/  -32002,\n  RPC_INVALID_PARAMS,\n  RPC_INVALID_REQUEST,/|tests/property/fuzz.test.ts
+an answer that breaks the parser counts as not sent|src/door/rpc-attempt.ts|s/neverConnected: neverConnected\(error\) \}/neverConnected: true }/|tests/property/fuzz.test.ts
+an answer that is no JSON-RPC counts as not sent|src/door/rpc-attempt.ts|s/cause, neverConnected: unsent/cause, neverConnected: true/|tests/property/fuzz.test.ts
+a code that is no number counts as a refusal|src/door/rpc-attempt.ts|s/code: Number\(code \?\? 0\)/code: Number(code ?? 0) \x7c\x7c -32602/|tests/property/fuzz.test.ts
+data that cannot be written again throws|src/door/rpc-attempt.ts|s/if \(error instanceof RangeError\) return undefined;\n//|tests/property/fuzz.test.ts
+the key alone is shown|src/door/rpc-attempt.ts|s/, username, \.\.\.keys\]/, username]/|tests/property/fuzz.test.ts
+a lost answer is a plain error|src/door/rpc-attempt.ts|s/  return new RpcLostError\(`\$\{calling\}: \$\{clean\(text\)\}`, \{ cause, neverConnected: neverConnected\(error\) \}\);/  return new Error(text);/|tests/property/fuzz.test.ts
+a refusal is a plain error|src/door/rpc-attempt.ts|s/    return new RpcError\(clean\(error\.message\), \{/    if (code === 7) return new Error(String(status));\n    return new Error(clean(error.message), {/|tests/property/fuzz.test.ts
+too many calls go out|src/door/door-limit.ts|s/export const LIMIT_TOTAL = 36;/export const LIMIT_TOTAL = 60;/|tests/property/fuzz.test.ts
+the last period is not counted|src/door/door-limit.ts|s/else if \(age <= elapsed \+ LIMIT_PERIOD_MS\) sum \+= share;//|tests/property/fuzz.test.ts
+the limit of a method is not kept|src/door/door-limit.ts|s/if \(!methodsFit\(call\)\) return false;//|tests/property/fuzz.test.ts

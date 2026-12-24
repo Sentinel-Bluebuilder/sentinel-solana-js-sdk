@@ -61,7 +61,7 @@ async function failure(url: string): Promise<unknown> {
 
 const code = (value: number): Answer => ({ body: { error: { code: value, message: 'blockhash not found' } } });
 
-describe('failures of real calls', () => {
+describe('failures of real calls (T1/go/tx/tx/TestClassify)', () => {
   it.each([
     ['HTTP 429', { status: 429 }, true, true],
     ['HTTP 503', { status: 503 }, false, true],
@@ -126,7 +126,7 @@ describe('checkNetwork', () => {
     await expect(check('mainnet', { body: { result: DEVNET } })).rejects.toThrow(WrongNetworkError);
   });
 
-  it('takes a failed read as an error, but not a server that does not offer the question', async () => {
+  it('takes a failed read as an error, but not a server that does not offer the question (T4/network-check-fails)', async () => {
     await expect(check('devnet', code(-32603))).rejects.toThrow('asking the rpc server for its network');
     await expect(check('devnet', code(-32601))).resolves.toBeUndefined();
   });

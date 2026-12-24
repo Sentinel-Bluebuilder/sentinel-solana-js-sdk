@@ -130,9 +130,25 @@ describe('T1/go/session/payer/TestPrepayBlock', () => {
     ['free terms keep the minimum', 'per_gb', 0n, { maximum: 2_000_000_000n, minimum: 1n }, 1n],
     ['price above the unit', 'per_gb', MAX_U64, { maximum: MAX_U64, minimum: 1n }, 1n],
     ['price of one', 'per_gb', 1n, { maximum: MAX_U64 }, 1_000_000_001n],
+    ['the same minimum and maximum', 'per_gb', 5_000n, { maximum: 300_000n, minimum: 300_000n }, 300_000n],
     ['maximum amounts', 'per_hour', MAX_U64, { configured: MAX_U64, maximum: MAX_U64 }, MAX_U64],
   ] as const)('%s', (_, basis, price, limits, want) => {
     expect(block(basis, price, limits)).toBe(want);
+  });
+
+  it('has errors that say what they are', () => {
+    const errors = [
+      new session.InvalidBasisError('per_day'),
+      new session.PrepayExceedsMaximumError(),
+      new session.PrepayTooSmallError(),
+      new session.PrepayZeroError(),
+    ];
+    expect(errors.map(String)).toEqual([
+      'InvalidBasisError: invalid basis: "per_day"',
+      'PrepayExceedsMaximumError: node minimum prepay exceeds the configured maximum',
+      'PrepayTooSmallError: prepay block costs fewer than two base units',
+      'PrepayZeroError: prepay block is zero',
+    ]);
   });
 
   it('names why there is no block', () => {

@@ -1,0 +1,75 @@
+wrong node permission|src/program/program.ts|s/SIGN_NODE_METADATA = dvpn\.PERM_UPDATE_NODE/SIGN_NODE_METADATA = dvpn.PERM_LIST_NODE/|tests/program/program.test.ts tests/generated/vectors.test.ts
+wrong provider permission|src/program/program.ts|s/SIGN_PROVIDER_METADATA = dvpn\.PERM_UPDATE_PROVIDER/SIGN_PROVIDER_METADATA = dvpn.PERM_OPEN_LEASE/|tests/program/program.test.ts tests/generated/vectors.test.ts
+a listing never ends|src/program/program.ts|s/ && now < node\.listedAt \+ BigInt\(config\.nodeListingTtlSeconds\)//|tests/program/program.test.ts tests/generated/vectors.test.ts
+a listing ends one second late|src/program/program.ts|s/now < node\.listedAt/now <= node.listedAt/|tests/program/program.test.ts tests/generated/vectors.test.ts
+a node that is not listed is live|src/program/program.ts|s/node\.listedAt > 0n && //|tests/program/program.test.ts tests/generated/vectors.test.ts
+a stream has no limit|src/program/program.ts|s/accrued < escrow \? accrued : escrow/accrued/|tests/program/program.test.ts tests/generated/vectors.test.ts
+a clock set back lowers the stream|src/program/program.ts|s/now > startedAt \? now - startedAt : 0n/now - startedAt/|tests/program/program.test.ts tests/generated/vectors.test.ts
+the base of a stream is lost|src/program/program.ts|s/streamBase \+ \(ratePerHour/(ratePerHour/|tests/program/program.test.ts tests/generated/vectors.test.ts
+a stream runs by the minute|src/program/program.ts|s/SECONDS_PER_HOUR = 3600n/SECONDS_PER_HOUR = 60n/|tests/program/program.test.ts tests/generated/vectors.test.ts
+a country stays in lower case|src/program/program.ts|s/text\.toUpperCase\(\)/text/|tests/program/program.test.ts tests/generated/vectors.test.ts
+a country has any length|src/program/program.ts|s/\{2\}/+/|tests/program/program.test.ts tests/generated/vectors.test.ts
+an id has any length|src/program/program.ts|s/\{64\}/*/|tests/program/program.test.ts tests/generated/vectors.test.ts
+a uri keeps its padding|src/program/program.ts|s/raw\.slice\(0, length\)/raw/|tests/program/program.test.ts tests/generated/vectors.test.ts
+a uri length above the field is accepted|src/program/program.ts|s/  if \(length > raw\.length\) return '';\n//|tests/program/program.test.ts tests/generated/vectors.test.ts
+tickets need another permission|src/program/program.ts|s/PERM_ISSUE_TICKETS = dvpn\.PERM_OPEN_LEASE/PERM_ISSUE_TICKETS = dvpn.PERM_FUND_LEASES/|tests/program/program.test.ts tests/generated/vectors.test.ts
+a client may not close a channel|src/program/program.ts|s/  dvpn\.PERM_CLOSE_CHANNEL \x7c\n//|tests/program/program.test.ts tests/generated/vectors.test.ts
+a node may open nodes|src/program/program.ts|s/PERMS_NODE = /PERMS_NODE = dvpn.PERM_OPEN_NODE \x7c /|tests/program/program.test.ts tests/generated/vectors.test.ts
+a provider may not fund leases|src/program/program.ts|s/  dvpn\.PERM_FUND_LEASES \x7c\n//|tests/program/program.test.ts tests/generated/vectors.test.ts
+batches are sorted by text|src/program/batch.ts|s/\.sort\(\(a, b\) => compareBytes\(a\.bytes, b\.bytes\)\)/.sort((a, b) => (a.subject < b.subject ? -1 : 1))/|tests/program/batch.test.ts
+a subject may be there twice|src/program/batch.ts|s/\[\.\.\.new Set\(subjects\)\]/[...subjects]/|tests/program/batch.test.ts
+the last batch is lost|src/program/batch.ts|s/start < sorted\.length; start/start + size < sorted.length; start/|tests/program/batch.test.ts
+one voucher too many|src/program/batch.ts|s/REDEEM_VOUCHERS_PER_ITEM_BYTES = 105/REDEEM_VOUCHERS_PER_ITEM_BYTES = 96/|tests/program/batch.test.ts
+one stream too many|src/program/batch.ts|s/REDEEM_STREAMS_BASE_BYTES = 265/REDEEM_STREAMS_BASE_BYTES = 232/|tests/program/batch.test.ts
+more than 60 addresses|src/program/batch.ts|s/MAX_BATCH_ADDRESSES = 60/MAX_BATCH_ADDRESSES = 64/|tests/program/batch.test.ts
+more than 4096 bytes|src/program/batch.ts|s/Math\.min\(maxBytes, MAX_TRANSACTION_BYTES_V1\)/maxBytes/|tests/program/batch.test.ts
+a negative capacity|src/program/batch.ts|s/free < 0 \? 0 : //|tests/program/batch.test.ts
+the size is not used|src/program/batch.ts|s/capacity\(kind, maxBytes\)/capacity(kind)/|tests/program/batch.test.ts
+funding needs fewer units|src/program/batch.ts|s/FUND_PER_ITEM_COMPUTE_UNITS = 2_700/FUND_PER_ITEM_COMPUTE_UNITS = 2_600/|tests/program/batch.test.ts
+a sweep needs fewer units|src/program/batch.ts|s/SWEEP_BASE_COMPUTE_UNITS = 12_500/SWEEP_BASE_COMPUTE_UNITS = 12_000/|tests/program/batch.test.ts
+streams need fewer units|src/program/batch.ts|s/REDEEM_STREAMS_PER_ITEM_COMPUTE_UNITS = 3_000/REDEEM_STREAMS_PER_ITEM_COMPUTE_UNITS = 2_000/|tests/program/batch.test.ts
+a batch may be too large|src/program/batch.ts|s/if \(subjects\.length > most\)/if (false)/|tests/program/batch.test.ts
+the order is not checked|src/program/batch.ts|s/last !== undefined && compareBytes\(last, bytes\) >= 0/false/|tests/program/batch.test.ts
+two equal subjects are accepted|src/program/batch.ts|s/bytes\) >= 0/bytes) > 0/|tests/program/batch.test.ts
+the network name is not checked|src/program/client.ts|s/    checkNetworkName\(network\.name\);\n//|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the mint is not compared|src/program/client.ts|s/mint !== this\.network\.mint/false/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the generated program id is used|src/program/client.ts|s/programId: network\.programId/programId: dvpn.DVPN_PROGRAM_ADDRESS/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the config of another program|src/program/client.ts|s/findConfigPda\(\{ programAddress: this\.network\.programId \}\)/findConfigPda()/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the old token program|src/program/client.ts|s/TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a grant for every subject is not looked for|src/program/client.ts|s/\[\.\.\.subjects, ANY_SUBJECT\]/[...subjects]/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+only a grant for every subject is looked for|src/program/client.ts|s/\[\.\.\.subjects, ANY_SUBJECT\]/[ANY_SUBJECT]/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+granter and grantee are swapped|src/program/client.ts|s/\{ grantee: signer, granter: owner, target \}/{ grantee: owner, granter: signer, target }/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a grant of another program counts|src/program/client.ts|s/ \x7c\x7c holder !== programId//|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the time passed in is not used|src/program/client.ts|s/query\.now \?\? //|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the granter is not compared|src/program/client.ts|s/grant\.granter === owner &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the grantee is not compared|src/program/client.ts|s/grant\.grantee === signer &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+one of two permissions is enough|src/program/client.ts|s/\(grant\.permissions & permission\) === permission/(grant.permissions & permission) !== 0n/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a grant never expires|src/program/client.ts|s/\(grant\.expiresAt === 0n \x7c\x7c now < grant\.expiresAt\)/true/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a grant without an end has expired|src/program/client.ts|s/grant\.expiresAt === 0n \x7c\x7c //|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a grant ends one second late|src/program/client.ts|s/now < grant\.expiresAt/now <= grant.expiresAt/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the owner needs a grant|src/program/client.ts|s/    if \(query\.signer === query\.owner\) return undefined;\n//|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a failed grant read is "none"|src/program/client.ts|s/const infos = await fetchAccountInfos\(this\.#source, addresses, query\);/const infos = await fetchAccountInfos(this.#source, addresses, query).catch(() => []);/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a failed search is "none"|src/program/client.ts|s/(await this\.channels\.find\([^;]*)\);/${1}).catch(() => []);/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a closing channel is offered|src/program/client.ts|s/value\.status === dvpn\.POSITION_STATUS_OPEN &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a stream is offered|src/program/client.ts|s/value\.mode === dvpn\.POSITION_MODE_VOUCHER &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+another voucher signer is offered|src/program/client.ts|s/value\.voucherSigner === voucherSigner &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a channel to the node before is offered|src/program/client.ts|s/value\.nodeOpenedAt === nodeOpenedAt &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a used-up channel is offered|src/program/client.ts|s/minRoom = 1n/minRoom = 0n/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the redeemed part counts as room|src/program/client.ts|s/value\.escrow - value\.redeemed >= minRoom/value.escrow >= minRoom/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the subjects are read-only|src/program/client.ts|s/AccountRole\.WRITABLE/AccountRole.READONLY/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+plans are read as nodes|src/program/client.ts|s/dvpn\.PLAN_DISCRIMINATOR/dvpn.NODE_DISCRIMINATOR/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the owner is no filter|src/program/client.ts|s/channelOwnerFilter\(owner\), //|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the node is no filter|src/program/client.ts|s/, channelNodeFilter\(node\)\]/]/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the end of a listing counts as live|src/program/program.ts|s/now < node\.listedAt \+/now <= node.listedAt +/|tests/program/program.test.ts tests/generated/vectors.test.ts
+a right that is missing passes|src/program/client.ts|s/\(grant\.permissions & permission\) === permission/permission > 0n/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a stream runs in minutes|src/program/program.ts|s/SECONDS_PER_HOUR = \d[\d_]*n/SECONDS_PER_HOUR = 60n/|tests/program/program.test.ts tests/generated/vectors.test.ts
+a closing channel is offered (2)|src/program/client.ts|s/value\.status === dvpn\.POSITION_STATUS_OPEN &&/value.status >= 0 \&\&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a channel of another key is offered|src/program/client.ts|s/value\.voucherSigner === voucherSigner &&/voucherSigner.length > 0 \&\&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the batch accounts are left out|src/program/client.ts|s/(export function remainingAccounts\([^{]*\{)/$1 return [];/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a token account is created with the other instruction|src/program/client.ts|s/CREATE_IDEMPOTENT = Uint8Array\.of\(1\)/CREATE_IDEMPOTENT = Uint8Array.of(0)/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the token account belongs to the payer|src/program/client.ts|s/address: await this\.associatedTokenAddress\(owner\), role/address: await this.associatedTokenAddress(rentPayer.address), role/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the rent is a number in the source|src/program/client.ts|s/return await pending\.send\([^;]+;/return 2_039_280n;/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the rent is asked for another size|src/program/client.ts|s/ForRentExemption\(space,/ForRentExemption(space + 1n,/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the commitment is not used for the rent|src/program/client.ts|s/ForRentExemption\(space, commitment && \{ commitment \}\)/ForRentExemption(space)/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the signal does not stop the rent|src/program/client.ts|s/pending\.send\(signal && \{ abortSignal: signal \}\)/pending.send()/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the payer does not sign for the token account|src/program/client.ts|s/role: AccountRole\.WRITABLE_SIGNER,\s+signer: rentPayer,?/role: AccountRole.WRITABLE/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts

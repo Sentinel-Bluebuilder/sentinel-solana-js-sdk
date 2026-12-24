@@ -37,7 +37,7 @@ function paymasterWith(key: KeyPairSigner, change: Partial<Paymaster> = {}): Pay
   };
 }
 
-describe('Sender.rentPayer', () => {
+describe('Sender.rentPayer (T1/go/tx/paymaster/TestSender_RentPayer)', () => {
   it('is the signer, or the paymaster when there is one', async () => {
     const { newSender, signer } = await setUp();
     const key = await generateKeyPairSigner();
@@ -58,7 +58,7 @@ describe('Sender.rentPayer', () => {
 });
 
 describe('a paymaster that pays', () => {
-  it('signs as the fee payer', async () => {
+  it('signs as the fee payer (T1/go/tx/paymaster/TestSender_Send_PaymasterPaysFees)', async () => {
     const { fake, newSender, signer } = await setUp();
     const key = await generateKeyPairSigner();
     const sender = newSender({}, { paymaster: paymasterWith(key) });
@@ -68,7 +68,7 @@ describe('a paymaster that pays', () => {
     expect(Object.values(fake.sent[0]?.transaction.signatures ?? {})).not.toContain(null);
   });
 
-  it('is paid back with the quoted transfer', async () => {
+  it('is paid back with the quoted transfer (T1/go/tx/paymaster/TestSender_Send_PaymasterFeeTransfer)', async () => {
     const { fake, newSender, signer } = await setUp();
     const key = await generateKeyPairSigner();
     const fee = { baseUnits: 1_234n, feeToken: SYSTEM };
@@ -87,7 +87,7 @@ describe('a paymaster that pays', () => {
     );
   });
 
-  it('does not hide an error of the program, and nobody else pays then', async () => {
+  it('does not hide an error of the program, and nobody else pays then (T1/go/tx/paymaster/TestSender_Send_PaymasterKeepsProgramError)', async () => {
     const { fake, newSender, signer } = await setUp();
     const key = await generateKeyPairSigner();
     fake.simulate = () => ({
@@ -166,41 +166,44 @@ const FAILURES: Record<string, Failing> = {
   },
 };
 
-describe.each(Object.entries(FAILURES))('paymaster failure: %s', (_, { change, simulated, type }) => {
-  const run = async (fallsBack: boolean): Promise<Setup & { key: KeyPairSigner; sent: Promise<Receipt> }> => {
-    const setup = await setUp();
-    const { fake, newSender, signer } = setup;
-    const key = await generateKeyPairSigner();
-    if (simulated !== undefined) {
-      fake.simulate = (message): SimulateResult =>
-        message.staticAccounts[0] === signer.address ? { unitsConsumed: 5_000 } : { err: simulated };
-    }
-    const paymaster = { ...paymasterWith(key), fallsBack };
-    const sender = newSender({}, { paymaster });
-    const rentPayer = await sender.rentPayer(signer.address);
-    // It works while the rent payer is asked for, and fails in the send.
-    Object.assign(paymaster, change?.(key));
-    const sent = sender.send(signer, [transfer(rentPayer, signer.address)], { label: 'transfer' });
-    return { ...setup, key, sent };
-  };
+describe.each(Object.entries(FAILURES))(
+  'paymaster failure: %s (T1/go/tx/paymaster/TestSender_Send_PaymasterFailure, T4/paymaster-changes-message)',
+  (_, { change, simulated, type }) => {
+    const run = async (fallsBack: boolean): Promise<Setup & { key: KeyPairSigner; sent: Promise<Receipt> }> => {
+      const setup = await setUp();
+      const { fake, newSender, signer } = setup;
+      const key = await generateKeyPairSigner();
+      if (simulated !== undefined) {
+        fake.simulate = (message): SimulateResult =>
+          message.staticAccounts[0] === signer.address ? { unitsConsumed: 5_000 } : { err: simulated };
+      }
+      const paymaster = { ...paymasterWith(key), fallsBack };
+      const sender = newSender({}, { paymaster });
+      const rentPayer = await sender.rentPayer(signer.address);
+      // It works while the rent payer is asked for, and fails in the send.
+      Object.assign(paymaster, change?.(key));
+      const sent = sender.send(signer, [transfer(rentPayer, signer.address)], { label: 'transfer' });
+      return { ...setup, key, sent };
+    };
 
-  it('sends nothing without the fallback', async () => {
-    const { fake, sent } = await run(false);
-    const error = await failure(sent);
-    expect(error).toBeInstanceOf(UnsentError);
-    expect(findCause(error, type)).toBeDefined();
-    expect(findCause(error, PaymasterFailedError)).toBeDefined();
-    expect(fake.sent).toHaveLength(0);
-  });
+    it('sends nothing without the fallback', async () => {
+      const { fake, sent } = await run(false);
+      const error = await failure(sent);
+      expect(error).toBeInstanceOf(UnsentError);
+      expect(findCause(error, type)).toBeDefined();
+      expect(findCause(error, PaymasterFailedError)).toBeDefined();
+      expect(fake.sent).toHaveLength(0);
+    });
 
-  it('lets the signer pay with it', async () => {
-    const { fake, key, logs, sent, signer } = await run(true);
-    expect((await sent).feePayer).toBe(signer.address);
-    expect(fake.sent).toHaveLength(1);
-    expect(fake.sent[0]?.message.staticAccounts).not.toContain(key.address);
-    expect(logs.join('\n')).toContain('transfer: paying fees and rent with the signer: paymaster failed');
-  });
-});
+    it('lets the signer pay with it', async () => {
+      const { fake, key, logs, sent, signer } = await run(true);
+      expect((await sent).feePayer).toBe(signer.address);
+      expect(fake.sent).toHaveLength(1);
+      expect(fake.sent[0]?.message.staticAccounts).not.toContain(key.address);
+      expect(logs.join('\n')).toContain('transfer: paying fees and rent with the signer: paymaster failed');
+    });
+  },
+);
 
 describe('the fallback', () => {
   it('does not happen after the caller gave up', async () => {
@@ -220,7 +223,7 @@ describe('the fallback', () => {
     expect(fake.sent).toHaveLength(0);
   });
 
-  it('is refused when an instruction needs a key that nobody has', async () => {
+  it('is refused when an instruction needs a key that nobody has (T1/go/tx/paymaster/TestSender_Send_PaymasterRefusesUnknownSigner)', async () => {
     const { fake, logs, newSender, signer } = await setUp();
     const key = await generateKeyPairSigner();
     const paymaster = paymasterWith(key, { address: unreachable, fallsBack: true });
@@ -234,7 +237,7 @@ describe('the fallback', () => {
     expect(logs.join('\n')).toContain('not falling back to the signer');
   });
 
-  it('names a missing key, which is not the fault of the paymaster', async () => {
+  it('names a missing key, which is not the fault of the paymaster (T1/go/tx/paymaster/TestSender_Send_PaymasterRejectsMissingSignerKey)', async () => {
     const { fake, newSender, signer } = await setUp();
     const key = await generateKeyPairSigner();
     const missing = address(blockhashOf(1));
@@ -248,20 +251,23 @@ describe('the fallback', () => {
   it.each([
     [1, 'falls back once and asks the paymaster again', BlockhashExpiredError],
     [2, 'never falls back after a send', RetryFailedError],
-  ])('with an expired try, failing simulation %i: %s', async (failing, _, type) => {
-    const { fake, newSender, signer } = await setUp();
-    const key = await generateKeyPairSigner();
-    fake.blockHeight = 300;
-    fake.unconfirmed = true;
-    let simulations = 0;
-    fake.simulate = (message) => {
-      if (message.staticAccounts[0] !== key.address) return { unitsConsumed: 5_000 };
-      simulations += 1;
-      return simulations === failing ? { err: 'AccountNotFound' } : { unitsConsumed: 5_000 };
-    };
-    const sender = newSender({ retries: 1 }, { paymaster: paymasterWith(key, { fallsBack: true }) });
-    const error = await failure(sender.send(signer, [transfer(signer.address, signer.address)]));
-    expect(error).toBeInstanceOf(type);
-    expect(payerOf(fake)).toEqual(failing === 1 ? [signer.address, key.address] : [key.address]);
-  });
+  ])(
+    'with an expired try, failing simulation %i: %s (T1/go/tx/paymaster/TestSender_Send_PaymasterRetriesAfterExpiry, T4/paymaster-down)',
+    async (failing, _, type) => {
+      const { fake, newSender, signer } = await setUp();
+      const key = await generateKeyPairSigner();
+      fake.blockHeight = 300;
+      fake.unconfirmed = true;
+      let simulations = 0;
+      fake.simulate = (message) => {
+        if (message.staticAccounts[0] !== key.address) return { unitsConsumed: 5_000 };
+        simulations += 1;
+        return simulations === failing ? { err: 'AccountNotFound' } : { unitsConsumed: 5_000 };
+      };
+      const sender = newSender({ retries: 1 }, { paymaster: paymasterWith(key, { fallsBack: true }) });
+      const error = await failure(sender.send(signer, [transfer(signer.address, signer.address)]));
+      expect(error).toBeInstanceOf(type);
+      expect(payerOf(fake)).toEqual(failing === 1 ? [signer.address, key.address] : [key.address]);
+    },
+  );
 });
