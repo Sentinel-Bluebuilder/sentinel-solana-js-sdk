@@ -128,7 +128,42 @@ func sessionMath() ([]any, error) {
 		}
 	}
 
-	return out, nil
+	return append(out, sessionTerms()...), nil
+}
+
+// sessionTerms records how Go reads the name of a basis, how large its unit is, and which terms it takes.
+func sessionTerms() []any {
+	var out []any
+
+	for _, basis := range []session.Basis{session.BasisPerGB, session.BasisPerHour} {
+		out = append(out, fields{"basis": basis.String(), "function": "Basis.Unit", "result": u64(basis.Unit())})
+	}
+
+	for _, text := range []string{
+		"per_gb", "per_hour", "", "gb", "per_GB", "PER_HOUR", " per_gb", "per_gb ", "per_day", "unknown", "1", "per_gb\x00",
+	} {
+		vector := fields{"function": "ParseBasis", "result": "", "error": "", "text": text}
+
+		basis, err := session.ParseBasis(text)
+		if err != nil {
+			vector["error"] = err.Error()
+		} else {
+			vector["result"] = basis.String()
+		}
+
+		out = append(out, vector)
+	}
+
+	for basis := range session.Basis(4) {
+		for _, price := range []uint64{0, 1, math.MaxUint64} {
+			terms := session.Terms{Basis: basis, Price: price}
+			out = append(out, fields{
+				"basis": basis.String(), "function": "Terms.Validate", "price": u64(price), "valid": terms.Validate() == nil,
+			})
+		}
+	}
+
+	return out
 }
 
 func streamAccrued() ([]any, error) {

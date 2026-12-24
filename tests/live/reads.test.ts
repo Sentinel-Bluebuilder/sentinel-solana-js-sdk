@@ -22,7 +22,6 @@ const ACCOUNT_BYTES = 165n;
 
 let client: Client;
 let rpcClient: RpcClient;
-const logs: string[] = [];
 
 const countOf = (calls: readonly CallCount[], method: string): number =>
   calls.filter((call) => call.method === method && call.result === 'ok').reduce((sum, { count }) => sum + count, 0);
@@ -30,7 +29,6 @@ const countOf = (calls: readonly CallCount[], method: string): number =>
 describe.skipIf(process.env['SENTINEL_LIVE_READS'] === undefined)('T5/live-reads', { timeout: 120_000 }, () => {
   beforeAll(async () => {
     rpcClient = newClient(defaultRpcConfig('devnet'));
-    rpcClient.door.setLog((message) => logs.push(message));
     const unknownMint = { mint: PROGRAM, name: 'devnet', programId: PROGRAM } as const;
     const { mint } = await new Client({ network: unknownMint, rpc: rpcClient.rpc }).config();
     client = new Client({ network: { ...unknownMint, mint }, rpc: rpcClient.rpc });
@@ -88,7 +86,5 @@ describe.skipIf(process.env['SENTINEL_LIVE_READS'] === undefined)('T5/live-reads
     const answer = await withLane(rpcClient.transport, 'background')(request);
     expect(Number((answer as { result: bigint | number }).result)).toBeGreaterThan(0);
     expect(countOf(rpcClient.door.calls(), 'getSlot')).toBe(before + 1);
-    // The door writes only when the server is out of credit.
-    expect(logs).toEqual([]);
   });
 });

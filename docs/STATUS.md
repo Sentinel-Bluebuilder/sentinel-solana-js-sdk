@@ -12,7 +12,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 
 | Area | State | Names | Verified | Go vectors | Tested | Exists |
 |---|---|---|---|---|---|---|
-| auth | Tested | 17 | 4 | 8 | 5 | 0 |
+| auth | Tested | 17 | 4 | 7 | 6 | 0 |
 | daemon | Tested | 32 | 23 | 0 | 9 | 0 |
 | distributor | Tested | 23 | 17 | 0 | 6 | 0 |
 | dvpn | Tested | 108 | 59 | 0 | 49 | 0 |
@@ -31,7 +31,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | session | Tested | 9 | 3 | 3 | 3 | 0 |
 | tx | Tested | 5 | 3 | 0 | 2 | 0 |
 | voucher | Verified (Go vectors) | 4 | 3 | 1 | 0 | 0 |
-| **all** | | 462 | 205 | 12 | 245 | 0 |
+| **all** | | 462 | 205 | 11 | 246 | 0 |
 
 ## Used in README.md and the examples, and not Verified
 
@@ -72,10 +72,10 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `auth.sha256` | Verified (Go vectors) | T1/go/auth/auth/TestVerifyMetadata<br>T2/bytes-%s-metadata<br>T1/go/auth/request/TestRequestMessage<br>and 2 more | the signature step is not named<br>and 21 more | – | – |
 | `auth.sign` | Verified (Go vectors) | T1/go/auth/auth/TestVerify<br>T1/go/auth/auth/TestVerifyMetadata<br>T2/bytes-%s-metadata<br>and 3 more | the signature step is not named<br>and 20 more | – | – |
 | `auth.signTicketRequest` | Verified | T1/go/auth/ticket/TestSignedTicket_WireContract<br>T1/go/auth/ticket/TestVerifyTicketRequest<br>T2/bytes-ticket-request<br>and 3 more | base64 is not named<br>and 5 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
-| `auth.unixSeconds` | Tested | the numbers that others count on | unixSeconds rounds instead of cutting | – | a real run |
+| `auth.unixSeconds` | Tested | the numbers that others count on | a time before 1970 is cut the wrong way<br>and 1 more | – | a real run |
 | `auth.verify` | Tested | ApiCaller<br>T1/go/auth/auth/TestVerify<br>T1/go/auth/request/TestVerifyRequest<br>and 2 more | the signature step is not named<br>and 5 more | – | a real run |
 | `auth.verifyMetadata` | Tested | T1/go/auth/auth/TestVerifyMetadata<br>T1/go/auth/auth/TestVerifyMetadata_FutureAndWindow<br>T1/go/auth/fuzz/FuzzVerifyMetadata_Window | the signature step is not named<br>and 21 more | – | a real run |
-| `auth.verifySignedMessage` | Verified (Go vectors) | T1/go/auth/auth/TestSignMessage<br>T2/bytes-%s-metadata | the signature step is not named<br>and 9 more | – | – |
+| `auth.verifySignedMessage` | Tested | T1/go/auth/auth/TestSignMessage<br>T2/bytes-%s-metadata | the signature step is not named<br>and 9 more | – | a real run |
 | `auth.verifyTicket` | Verified | T1/go/auth/ticket/TestVerifyTicket<br>T6/live-ticket<br>T9/property-tickets | base64 is not named<br>and 8 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248) | – |
 
 ## daemon
@@ -152,12 +152,12 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `findGrantPda` | Verified | T3/dvpn/delegated-channel-life-cycle<br>T3/dvpn/channel-errors<br>T3/check-agrees/channel<br>and 10 more | findGrantPda uses another seed | T5/grant-life-cycle (2026-12-24, devnet)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 1 more | – |
 | `findLeasePda` | Verified | T3/dvpn/grants<br>T3/dvpn/lease-life-cycle<br>T3/dvpn/lease-errors<br>and 1 more | findLeasePda uses another seed | T5/dvpn/market (2026-12-24, devnet)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 1 more | – |
 | `findNodePda` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 15 more | findNodePda uses another seed | T5/dvpn/market (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 4 more | – |
-| `findNodeUnbondingPda` | Verified | T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/governance<br>T3/dvpn/grants<br>and 9 more | findNodeUnbondingPda uses another seed | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
+| `findNodeUnbondingPda` | Verified | T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/governance<br>T3/dvpn/grants<br>and 9 more | findNodeUnbondingPda uses another seed | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 7 more | – |
 | `findPlanPda` | Verified | T3/check-agrees/subscription<br>T3/dvpn/grants<br>T3/dvpn/lease-life-cycle<br>and 5 more | findPlanPda uses another seed | T5/dvpn/market (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 5 more | – |
 | `findProviderPda` | Verified | T3/check-agrees/subscription<br>T3/dvpn/grants<br>T3/dvpn/lease-life-cycle<br>and 7 more | findProviderPda uses another seed | T5/dvpn/market (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 5 more | – |
-| `findProviderUnbondingPda` | Verified | T3/dvpn/grants<br>T3/dvpn/lease-errors<br>T3/dvpn/provider-life-cycle<br>and 6 more | findProviderUnbondingPda uses another seed | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
+| `findProviderUnbondingPda` | Verified | T3/dvpn/grants<br>T3/dvpn/lease-errors<br>T3/dvpn/provider-life-cycle<br>and 6 more | findProviderUnbondingPda uses another seed | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 7 more | – |
 | `findSubscriptionPda` | Verified | T3/dvpn/grants<br>T3/dvpn/subscription-life-cycle<br>T3/dvpn/subscription-close<br>and 3 more | findSubscriptionPda uses another seed | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 3 more | – |
-| `findUserPda` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 13 more | findUserPda uses another seed | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
+| `findUserPda` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 13 more | findUserPda uses another seed | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 7 more | – |
 | `getAcceptAuthorityInstructionAsync` | Verified | T3/dvpn/governance | getAcceptAuthorityInstructionAsync has another discriminator | T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>T3/dvpn, T3/check-agrees (2026-12-24, local Linux, tests/chain file by file) | – |
 | `getCloseChannelInstructionAsync` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 10 more | an account left out becomes the system program | T5/dvpn/market (2026-12-24, devnet)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 3 more | – |
 | `getCloseGrantInstruction` | Verified | T3/dvpn/grants<br>T5/grant-life-cycle | getCloseGrantInstruction has another discriminator | T5/grant-life-cycle (2026-12-24, devnet)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 1 more | – |
@@ -269,7 +269,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `channelNodeOpenedAtFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
 | `channelOpenedAtFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
 | `channelOpenerFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
-| `channelOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | the owner of a channel is looked for at the node<br>and 1 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 4 more | – |
+| `channelOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | the owner of a channel is looked for at the node<br>and 1 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | – |
 | `channelRatePerHourFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
 | `channelRedeemedFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
 | `channelRentRecipientFilter` | Tested | T2/%s/filters | the owner of a channel is looked for at the node<br>and 1 more | – | a real run |
@@ -314,7 +314,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `leaseNodeOpenedAtFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `leaseOpenedAtFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `leaseOpenerFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
-| `leaseOwnerFilter` | Tested | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | – | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 4 more | a red proof |
+| `leaseOwnerFilter` | Tested | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | – | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | a red proof |
 | `leaseProviderFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `leaseRatePerHourFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `leaseRedeemedFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
@@ -334,7 +334,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `nodeLeasePricePerHourFilter` | Tested | T2/%s/filters | a time is written as an unsigned number of half the size | – | a real run |
 | `nodeListedAtFilter` | Tested | T2/%s/filters | a time is written as an unsigned number of half the size | – | a real run |
 | `nodeOpenedAtFilter` | Tested | T2/%s/filters | a time is written as an unsigned number of half the size | – | a real run |
-| `nodeOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | a time is written as an unsigned number of half the size | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 4 more | – |
+| `nodeOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | a time is written as an unsigned number of half the size | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | – |
 | `nodeProtocolsFilter` | Tested | T2/%s/filters | a time is written as an unsigned number of half the size | – | a real run |
 | `nodeRentRecipientFilter` | Tested | T2/%s/filters | a time is written as an unsigned number of half the size | – | a real run |
 | `nodeReservedFilter` | Tested | T2/%s/filters | a time is written as an unsigned number of half the size | – | a real run |
@@ -344,7 +344,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `nodeUnbondingBumpFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `nodeUnbondingClosedAtFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `nodeUnbondingNodeIdFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
-| `nodeUnbondingOwnerFilter` | Tested | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | – | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 4 more | a red proof |
+| `nodeUnbondingOwnerFilter` | Tested | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | – | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | a red proof |
 | `nodeUnbondingRentRecipientFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `nodeUnbondingReservedFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `nodeUriFilter` | Tested | T2/%s/filters | a time is written as an unsigned number of half the size | – | a real run |
@@ -355,7 +355,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `planIdFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `planMaxConnectionsFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `planPriceFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
-| `planProviderFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | planProviderFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | – |
+| `planProviderFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | planProviderFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
 | `planRentRecipientFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `planReservedFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `planStatusFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
@@ -367,7 +367,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `providerOpenLeasesFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `providerOpenPlansFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `providerOpenedAtFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
-| `providerOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | providerOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | – |
+| `providerOwnerFilter` | Verified | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | providerOwnerFilter looks one byte further | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
 | `providerRentRecipientFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `providerReservedFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `providerRevenueFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
@@ -375,7 +375,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `providerUnbondingBondFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `providerUnbondingBumpFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `providerUnbondingClosedAtFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
-| `providerUnbondingOwnerFilter` | Tested | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | – | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 4 more | a red proof |
+| `providerUnbondingOwnerFilter` | Tested | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | – | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | a red proof |
 | `providerUnbondingProviderIdFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `providerUnbondingRentRecipientFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `providerUnbondingReservedFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
@@ -386,7 +386,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `subscriptionExpiresAtFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `subscriptionMaxConnectionsFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `subscriptionOpenedAtFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
-| `subscriptionOwnerFilter` | Tested | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | – | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 4 more | a red proof |
+| `subscriptionOwnerFilter` | Tested | T2/%s/filters<br>T7/live-daemon<br>T5/dvpn/market<br>and 3 more | – | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | a red proof |
 | `subscriptionPlanFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `subscriptionPriceFilter` | Tested | T2/%s/filters | – | – | a red proof, a real run |
 | `subscriptionProviderFilter` | Verified | T2/%s/filters | subscriptionProviderFilter looks one byte further | T12/example sell-a-plan (2026-12-24, devnet) | – |
@@ -403,8 +403,8 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `computeUnits` | Tested | T1/go/program/batch/TestComputeUnits<br>T1/go/program/batch/TestSplitBatches_UnknownKind | the size is not used<br>and 3 more | – | a real run |
-| `findCause` | Tested | T6/${name}/%s<br>T1/go/auth/auth/TestVerifyMetadata<br>T3/cost-preview<br>and 22 more | findCause looks at the first error only | – | a real run |
+| `computeUnits` | Tested | T5/dvpn/market<br>T1/go/program/batch/TestComputeUnits<br>T1/go/program/batch/TestSplitBatches_UnknownKind | the size is not used<br>and 3 more | – | a real run |
+| `findCause` | Tested | T6/${name}/%s<br>T1/go/auth/auth/TestVerifyMetadata<br>T3/cost-preview<br>and 24 more | findCause looks at the first error only | – | a real run |
 | `live` | Verified | T6/live-session<br>T1/go/program/program/TestLive | a listing never ends<br>and 2 more | T6/live-session (2026-12-24, devnet) | – |
 | `nodeUri` | Tested | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | – | a real run |
 | `parseCountry` | Tested | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | – | a real run |
@@ -412,7 +412,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `parseId` | Tested | T5/live-reads<br>T1/program-texts<br>T9/property-texts | a country stays in lower case<br>and 4 more | – | a real run |
 | `providerUri` | Verified | T1/program-texts | a country stays in lower case<br>and 5 more | T12/example sell-a-plan (2026-12-24, devnet) | – |
 | `sortedUniqueSubjects` | Verified | T3/dvpn/channel-errors<br>T1/go/program/batch/TestSplitBatches<br>T1/go/program/client/TestClient_RemainingAccounts_WritableNonSigners<br>and 1 more | batches are sorted by text<br>and 7 more | T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>T3/dvpn, T3/check-agrees (2026-12-24, local Linux, tests/chain file by file) | – |
-| `splitBatches` | Tested | T1/go/program/batch/TestSplitBatches<br>T1/go/program/batch/TestSplitBatches_UnknownKind<br>T9/property-batches | batches are sorted by text<br>and 7 more | – | a real run |
+| `splitBatches` | Tested | T5/dvpn/market<br>T1/go/program/batch/TestSplitBatches<br>T1/go/program/batch/TestSplitBatches_UnknownKind<br>and 1 more | batches are sorted by text<br>and 7 more | – | a real run |
 | `streamAccrued` | Verified | T3/dvpn/stream-channel-life-cycle<br>T1/go/program/program/TestStreamAccrued<br>T2/stream-accrued-edges<br>and 1 more | a stream has no limit<br>and 6 more | T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>T3/dvpn, T3/check-agrees (2026-12-24, local Linux, tests/chain file by file) | – |
 | `streamEvents` | Verified | T1/go/core/logs/TestStreamEvents<br>T5/grant-life-cycle<br>T13/redaction: the server of the subscriptions | streamEvents gives the events of a failed transaction | T5/grant-life-cycle (2026-12-24, devnet) | – |
 
@@ -420,38 +420,38 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `create` | Tested | T1/go/diskfile/diskfile/TestSyncDir<br>T1/go/key/key/TestCreate_RefusesExisting<br>T1/key-file-keygen-form<br>and 2 more | the array form is not recognised<br>and 7 more | – | a real run |
-| `load` | Verified | T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>T1/go/diskfile/diskfile/TestSyncDir<br>T1/go/key/key/TestCreate_RefusesExisting<br>and 11 more | the array form is not recognised<br>and 16 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 6 more | – |
-| `save` | Tested | T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>T1/go/diskfile/diskfile/TestSyncDir<br>T1/go/key/key/TestSave<br>and 1 more | the array form is not recognised<br>and 10 more | – | a real run |
+| `create` | Tested | T1/go/diskfile/diskfile/TestSyncDir<br>T1/go/key/key/TestCreate_RefusesExisting<br>T1/key-file-keygen-form<br>and 2 more | the folder of a saved key is not synced<br>and 14 more | – | a real run |
+| `load` | Verified | T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>T1/go/diskfile/diskfile/TestSyncDir<br>T1/go/key/key/TestCreate_RefusesExisting<br>and 11 more | the folder of a saved key is not synced<br>and 23 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 7 more | – |
+| `save` | Tested | T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>T1/go/diskfile/diskfile/TestSyncDir<br>T1/go/key/key/TestSave<br>and 1 more | the folder of a saved key is not synced<br>and 17 more | – | a real run |
 
 ## node-transport
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `newNodeTransport` | Verified | T8/node-several-addresses<br>T8/node-closed-pool<br>T1/go/api/transport/TestNewPinnedHTTPClient<br>and 9 more | every certificate is refused | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
+| `newNodeTransport` | Verified | T8/node-several-addresses<br>T8/node-closed-pool<br>T1/go/api/transport/TestNewPinnedHTTPClient<br>and 9 more | every certificate is refused<br>and 1 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
 
 ## nodeapi
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `NodeApi.closeSession` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | closeSession asks another path | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
-| `NodeApi.getChannel` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 1 more | getChannel asks another path | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
-| `NodeApi.getHealth` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T1/go/nodeapi/nodeapi/TestRegisterRoutes_SignedAndUnsigned<br>and 5 more | getHealth asks another path | T6/live-session (2026-12-24, devnet) | – |
-| `NodeApi.getLease` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 1 more | getLease asks another path | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
-| `NodeApi.getLeaseEvents` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon | getLeaseEvents asks another path | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
-| `NodeApi.getMetadata` | Tested | T6/${name}/%s<br>has every operation of ${name} | getMetadata asks another path | – | a real run |
-| `NodeApi.getSession` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | getSession asks another path | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248) | – |
-| `NodeApi.getSessionEvents` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T6/live-session | getSessionEvents asks another path | T6/live-session (2026-12-24, devnet) | – |
-| `NodeApi.openSession` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | openSession asks another path | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
-| `NodeApi.releaseTickets` | Tested | T6/${name}/%s<br>has every operation of ${name}<br>a node without the calls for tickets | – | – | a red proof, a real run |
-| `NodeApi.sendChannelVoucher` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | sendChannelVoucher asks another path<br>and 1 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
-| `NodeApi.sendLeaseVoucher` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon | sendLeaseVoucher asks another path | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
+| `NodeApi.closeSession` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | closeSession asks another path<br>and 2 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
+| `NodeApi.getChannel` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 1 more | getChannel asks another path<br>and 2 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
+| `NodeApi.getHealth` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T1/go/nodeapi/nodeapi/TestRegisterRoutes_SignedAndUnsigned<br>and 5 more | getHealth asks another path<br>and 6 more | T6/live-session (2026-12-24, devnet) | – |
+| `NodeApi.getLease` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 1 more | getLease asks another path<br>and 6 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
+| `NodeApi.getLeaseEvents` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon | getLeaseEvents asks another path<br>and 2 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
+| `NodeApi.getMetadata` | Tested | T6/${name}/%s<br>has every operation of ${name} | getMetadata asks another path<br>and 2 more | – | a real run |
+| `NodeApi.getSession` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | getSession asks another path<br>and 2 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248) | – |
+| `NodeApi.getSessionEvents` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T6/live-session | getSessionEvents asks another path<br>and 2 more | T6/live-session (2026-12-24, devnet) | – |
+| `NodeApi.openSession` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | openSession asks another path<br>and 2 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
+| `NodeApi.releaseTickets` | Tested | T6/${name}/%s<br>has every operation of ${name}<br>a node without the calls for tickets | the tickets are left out of the call<br>and 6 more | – | a real run |
+| `NodeApi.sendChannelVoucher` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | sendChannelVoucher asks another path<br>and 7 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
+| `NodeApi.sendLeaseVoucher` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon | sendLeaseVoucher asks another path<br>and 2 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
 | `decodeEvent` | Tested | T6/${name}/%s<br>has every operation of ${name}<br>T1/go/nodeapi/events/TestDecodeEvent<br>and 2 more | a comment is read<br>and 5 more | – | a real run |
 | `decodeEvents` | Verified | T1/go/api/event/TestEventDecoder_Next<br>T1/go/api/event/TestEventDecoder_Next_Fields<br>T1/go/api/event/TestEventDecoder_Next_LongData<br>and 11 more | a line has no limit<br>and 24 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
 | `decodeValue` | Verified | decodeValue<br>T7/live-daemon<br>T6/live-ticket | the smallest number is not looked at<br>and 2 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
 | `discover` | Verified | T7/live-daemon<br>T6/live-ticket<br>T6/live-session<br>and 3 more | the api urls are not looked at<br>and 6 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
-| `encodeValue` | Verified | T1/schemas/payloads<br>T7/live-daemon<br>T6/live-ticket<br>and 6 more | a repeated name is taken<br>and 9 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
-| `newInsecureClient` | Tested | T1/go/nodeapi/nodeapi/TestRegisterRoutes_SignedAndUnsigned<br>a node without the calls for tickets<br>T1/go/nodeapi/nodeapi/TestNewInsecureClient_RejectsInvalidResponse<br>and 2 more | the url of a node is counted from 1 | – | a real run |
+| `encodeValue` | Verified | T1/schemas/payloads<br>T7/live-daemon<br>T6/live-ticket<br>and 6 more | a repeated name is taken<br>and 23 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
+| `newInsecureClient` | Tested | T1/go/nodeapi/nodeapi/TestRegisterRoutes_SignedAndUnsigned<br>a node without the calls for tickets<br>T1/go/nodeapi/nodeapi/TestNewInsecureClient_RejectsInvalidResponse<br>and 2 more | the url of a node is counted from 1<br>and 1 more | – | a real run |
 | `newPinnedClient` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T1/go/nodeapi/nodeapi/TestRegisterRoutes_SignedAndUnsigned<br>and 6 more | another permission is asked for<br>and 3 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
 | `verifyMetadata` | Tested | T1/go/nodeapi/nodeapi/TestVerifyMetadata<br>T1/go/nodeapi/nodeapi/TestVerifyMetadata_FutureAndOverlong | the subject is taken from the metadata<br>and 7 more | – | a real run |
 
@@ -459,10 +459,10 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `Kora.address` | Tested | T13/redaction: the chain server: %s<br>T13/redaction: what the caller gives<br>Kora.address | the source step is not named<br>and 1 more | – | a real run |
-| `Kora.feeTransfer` | Tested | T13/redaction: the chain server: %s<br>Kora.feeTransfer | the source step is not named<br>and 1 more | – | a real run |
+| `Kora.address` | Tested | T5/kora<br>T13/redaction: the chain server: %s<br>T13/redaction: what the caller gives<br>and 1 more | the source step is not named<br>and 1 more | – | a real run |
+| `Kora.feeTransfer` | Tested | T5/kora<br>T13/redaction: the chain server: %s<br>Kora.feeTransfer | the source step is not named<br>and 1 more | – | a real run |
 | `Kora.sign` | Tested | Kora.sign (T1/go/paymaster/kora/TestKora_Sign_ReportsDisabledMethod) | the source step is not named<br>and 1 more | – | a real run |
-| `new Kora` | Tested | T13/redaction: the chain server: %s<br>T13/redaction: what the caller gives<br>new Kora<br>and 4 more | the source step is not named<br>and 1 more | – | a real run |
+| `new Kora` | Tested | T5/kora<br>T13/redaction: the chain server: %s<br>T13/redaction: what the caller gives<br>and 5 more | the source step is not named<br>and 1 more | – | a real run |
 
 ## providerapi
 
@@ -474,7 +474,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `ProviderApi.getPlanNodes` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 1 more | getPlanNodes asks another path | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
 | `ProviderApi.issueTicket` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 3 more | issueTicket asks another path | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
 | `discover` | Verified | T7/live-daemon<br>T6/live-ticket<br>T1/go/providerapi/providerapi/TestDiscover<br>and 1 more | the api urls are not looked at<br>and 6 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
-| `newInsecureClient` | Tested | T6/${name}/%s<br>has every operation of ${name}<br>the parts of the SDK alone<br>and 1 more | another permission is asked for<br>and 3 more | – | a real run |
+| `newInsecureClient` | Tested | T6/${name}/%s<br>has every operation of ${name}<br>the parts of the SDK alone<br>and 1 more | another permission is asked for<br>and 4 more | – | a real run |
 | `newPinnedClient` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 4 more | another permission is asked for<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
 | `verifyMetadata` | Tested | T1/go/providerapi/providerapi/TestVerifyMetadata<br>T1/go/providerapi/providerapi/TestVerifyMetadata_FutureAndOverlong | the subject is taken from the metadata<br>and 7 more | – | a real run |
 
@@ -484,9 +484,9 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 |---|---|---|---|---|---|
 | `ConnectedRpcClient.transport` | Tested | T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>T4/null-answer<br>T4/silent-server<br>and 6 more | other default values<br>and 2 more | – | a real run |
 | `Door.calls` | Tested | T1/go/cli/door_limit_internal/TestDoor_StaysBelowThePublicLimit (T4/door-window)<br>T1/go/cli/door_limit_internal/TestDoor_TheSameBurstIsRefusedWithoutLimits<br>T4/http-402-credit<br>and 10 more | the limits are switched off<br>and 16 more | – | a real run |
-| `Door.setLog` | Tested | T1/go/cli/door_internal/TestDoor_OutOfCredit<br>T5/live-reads | without credit the call goes on | – | a real run |
-| `connect` | Verified | T8/node-closed-pool<br>T1/go/cli/commitment/TestValidate_RefusesTheProcessedCommitment<br>T7/live-daemon<br>and 9 more | the configuration is not checked<br>and 2 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 6 more | – |
-| `defaultRpcConfig` | Verified | T8/node-closed-pool<br>T1/go/cli/door/TestDoor_CountsWhatReachesTheServer (T4/door-counts-equal-wire)<br>T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>and 27 more | mainnet has a default address<br>and 7 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 6 more | – |
+| `Door.setLog` | Tested | T1/go/cli/door_internal/TestDoor_OutOfCredit | without credit the call goes on | – | a real run |
+| `connect` | Verified | T8/node-closed-pool<br>T1/go/cli/commitment/TestValidate_RefusesTheProcessedCommitment<br>T7/live-daemon<br>and 10 more | the configuration is not checked<br>and 2 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 7 more | – |
+| `defaultRpcConfig` | Verified | T8/node-closed-pool<br>T1/go/cli/door/TestDoor_CountsWhatReachesTheServer (T4/door-counts-equal-wire)<br>T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>and 28 more | mainnet has a default address<br>and 7 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 7 more | – |
 | `newClient` | Tested | T1/go/cli/door/TestDoor_CountsWhatReachesTheServer (T4/door-counts-equal-wire)<br>T1/go/cli/door/TestDoor_CountsEachCallOfABatch<br>T1/go/cli/door/TestDoor_ACallThatNeverLeftIsNotCounted<br>and 14 more | other default values<br>and 3 more | – | a real run |
 | `withLane` | Tested | withLane and withDeadline<br>T5/live-reads | the lane inside wins over the outer one<br>and 1 more | – | a real run |
 
@@ -545,13 +545,13 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 |---|---|---|---|---|---|
 | `AccountReader.fetch` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/channel-errors<br>and 19 more | a missing account is not named<br>and 11 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 7 more | – |
 | `AccountReader.fetchBatch` | Tested | T1/core-fetch<br>T1/batch-101-addresses<br>T1/batch-one-missing<br>and 3 more | a missing account is not named<br>and 16 more | – | a real run |
-| `AccountReader.fetchMaybeBatch` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T1/core-fetch<br>T1/batch-101-addresses<br>and 7 more | a missing account is not named<br>and 16 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 6 more | – |
-| `AccountReader.find` | Verified | T1/core-fetch<br>T4/size-filter-on-wire<br>T4/answer-from-older-slot<br>and 9 more | a missing account is not named<br>and 16 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 6 more | – |
+| `AccountReader.fetchMaybeBatch` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T1/core-fetch<br>T1/batch-101-addresses<br>and 7 more | a missing account is not named<br>and 16 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 7 more | – |
+| `AccountReader.find` | Verified | T1/core-fetch<br>T4/size-filter-on-wire<br>T4/answer-from-older-slot<br>and 9 more | a missing account is not named<br>and 16 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 7 more | – |
 | `Client.accountInfos` | Verified | T3/check-agrees/subscription<br>T3/distributor/claim<br>T3/distributor/vesting<br>and 9 more | a right that is missing passes | T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126)<br>T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>and 1 more | – |
-| `Client.associatedTokenAddress` | Verified | T3/distributor/claim<br>T3/distributor/claim-that-is-wrong<br>T3/distributor/vesting<br>and 14 more | the old token program<br>and 5 more | T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126) | – |
+| `Client.associatedTokenAddress` | Verified | T3/distributor/claim<br>T3/distributor/claim-that-is-wrong<br>T3/distributor/vesting<br>and 15 more | the old token program<br>and 5 more | T5/dvpn/market (2026-12-24, devnet)<br>T3/distributor (2026-12-24, local Linux, distributor.so from public run 51581387126) | – |
 | `Client.checkMint` | Tested | T5/live-reads<br>T1/go/program/client/TestClient_Config | the network name is not checked<br>and 3 more | – | a real run |
-| `Client.config` | Verified | T3/dvpn/initialize-config<br>T3/dvpn/governance<br>T7/live-daemon<br>and 8 more | the network name is not checked<br>and 3 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 8 more | – |
-| `Client.createTokenAccount` | Tested | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 1 more | a token account is created with the other instruction<br>and 4 more | – | a real run |
+| `Client.config` | Verified | T3/dvpn/initialize-config<br>T3/dvpn/governance<br>T7/live-daemon<br>and 8 more | the network name is not checked<br>and 3 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 9 more | – |
+| `Client.createTokenAccount` | Tested | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 2 more | a token account is created with the other instruction<br>and 4 more | – | a real run |
 | `Client.findGrant` | Tested | T5/live-reads<br>T1/go/program/client/TestClient_FindGrant<br>T1/go/program/client/TestClient_FindGrant_ExpiredOrForeignAccountAbsent | a grant for every subject is not looked for<br>and 9 more | – | a real run |
 | `Client.findOpenChannels` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/find-channels<br>T1/find-open-channels<br>and 1 more | the generated program id is used<br>and 11 more | T3/dvpn (2026-12-24, local Linux, tests/chain/coverage.test.ts on dvpn-devnet.so and distributor.so)<br>T3/dvpn, T3/check-agrees (2026-12-24, local Linux, tests/chain file by file) | – |
 | `Client.grantAddress` | Tested | T5/live-reads<br>T1/go/program/client/TestClient_FindGrant<br>T1/go/program/client/TestClient_GrantAddress_OwnerNeedsNone | a grant for every subject is not looked for<br>and 8 more | – | a real run |
@@ -559,8 +559,8 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `Client.rentOf` | Tested | T3/rent-from-chain<br>T3/cost-preview<br>T5/live-reads<br>and 1 more | the payer does not sign for the token account<br>and 5 more | – | a real run |
 | `Client.vaultAddress` | Tested | T5/live-reads<br>T1/client-token-accounts<br>T4/check-before-channel<br>and 1 more | the old token program | – | a real run |
 | `new Client` | Tested | T5/live-reads<br>the parts of the SDK alone<br>Client.createTokenAccount<br>and 11 more | the network name is not checked<br>and 35 more | – | a real run |
-| `newSentinel` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 39 more | newSentinel gives the user the parts of the admin | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 9 more | – |
-| `watch` | Tested | T1/go/core/watch/TestWatch<br>T13/redaction: the server of the subscriptions | watch gives an account of another program | – | a real run |
+| `newSentinel` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/stream-channel-life-cycle<br>T3/dvpn/delegated-channel-life-cycle<br>and 39 more | the admin gets the calls of a user<br>and 1 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 10 more | – |
+| `watch` | Tested | T1/go/core/watch/TestWatch<br>T5/dvpn/market<br>T13/redaction: the server of the subscriptions | watch gives an account of another program | – | a real run |
 
 ## sdk.user
 
@@ -587,28 +587,28 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | `session.amountOf` | Verified (Go vectors) | T9/property-money<br>T1/go/session/session/TestUsage_Amount<br>T2/tolerance-headroom-usage-edges | owed rounds down<br>and 12 more | – | – |
 | `session.headroom` | Verified (Go vectors) | T9/property-money<br>T1/go/session/session/TestHeadroom<br>T2/tolerance-headroom-usage-edges | owed rounds down<br>and 12 more | – | – |
 | `session.owed` | Verified | T7/live-daemon<br>T6/live-session<br>T9/property-money<br>and 4 more | owed rounds down<br>and 10 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
-| `session.parseBasis` | Tested | T1/go/session/session/TestBasis_MarshalText | every basis is accepted | – | a real run |
+| `session.parseBasis` | Tested | T1/go/session/session/TestBasis_MarshalText<br>T2/session-terms | every basis is accepted | – | a real run |
 | `session.prepayBlock` | Verified | T7/live-daemon<br>T6/live-session<br>T9/property-money<br>and 1 more | owed rounds down<br>and 14 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
 | `session.termsOf` | Verified | T7/live-daemon<br>T6/live-session<br>T14/compiler<br>and 1 more | termsOf swaps the prices | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
 | `session.tolerance` | Verified (Go vectors) | T9/property-money<br>T1/go/session/session/TestTolerance<br>T2/tolerance-headroom-usage-edges | owed rounds down<br>and 12 more | – | – |
-| `session.unitOf` | Tested | T1/go/session/fuzz/FuzzOwed | owed rounds down<br>and 1 more | – | a real run |
-| `session.validateTerms` | Tested | T1/go/session/session/TestTerms_Validate | every basis is accepted<br>and 1 more | – | a real run |
+| `session.unitOf` | Tested | T1/go/session/fuzz/FuzzOwed<br>T2/session-terms | owed rounds down<br>and 1 more | – | a real run |
+| `session.validateTerms` | Tested | T1/go/session/session/TestTerms_Validate<br>T2/session-terms | every basis is accepted<br>and 1 more | – | a real run |
 
 ## tx
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `Sender.preview` | Tested | T3/cost-preview<br>T13/redaction: the chain server: %s<br>Sender.preview<br>and 2 more | a preview does not check the network<br>and 3 more | – | a real run |
-| `Sender.rentPayer` | Tested | Sender.rentPayer (T1/go/tx/paymaster/TestSender_RentPayer)<br>paymaster failure: %s (T1/go/tx/paymaster/TestSender_Send_PaymasterFailure, T4/paymaster-changes-message) | rentPayer is always the signer | – | a real run |
-| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 34 more | a preview does not check the network<br>and 8 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 6 more | – |
+| `Sender.preview` | Tested | T3/cost-preview<br>T5/dvpn/market<br>T13/redaction: the chain server: %s<br>and 3 more | a preview does not check the network<br>and 3 more | – | a real run |
+| `Sender.rentPayer` | Tested | T5/dvpn/market<br>Sender.rentPayer (T1/go/tx/paymaster/TestSender_RentPayer)<br>paymaster failure: %s (T1/go/tx/paymaster/TestSender_Send_PaymasterFailure, T4/paymaster-changes-message) | rentPayer is always the signer | – | a real run |
+| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 36 more | a preview does not check the network<br>and 8 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 7 more | – |
 | `Sender.settle` | Verified | T5/grant-life-cycle<br>T13/redaction: the chain server: %s<br>Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-send) | settle asks without looking at the network | T5/grant-life-cycle (2026-12-24, devnet) | – |
-| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 40 more | a preview does not check the network<br>and 8 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 6 more | – |
+| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 42 more | a preview does not check the network<br>and 8 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 7 more | – |
 
 ## voucher
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `voucher.channelMessage` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/channel-errors<br>T3/dvpn/node-life-cycle<br>and 9 more | wrong channel domain<br>and 10 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | – |
-| `voucher.leaseMessage` | Verified | T3/dvpn/lease-life-cycle<br>T3/dvpn/lease-errors<br>T7/live-daemon<br>and 5 more | wrong channel domain<br>and 7 more | T5/dvpn/market (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 4 more | – |
+| `voucher.channelMessage` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/channel-errors<br>T3/dvpn/node-life-cycle<br>and 9 more | a voucher has another length<br>and 11 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | – |
+| `voucher.leaseMessage` | Verified | T3/dvpn/lease-life-cycle<br>T3/dvpn/lease-errors<br>T7/live-daemon<br>and 5 more | a voucher has another length<br>and 8 more | T5/dvpn/market (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 4 more | – |
 | `voucher.sign` | Verified | T3/dvpn/voucher-channel-life-cycle<br>T3/dvpn/channel-errors<br>T3/dvpn/lease-life-cycle<br>and 9 more | wrong channel domain<br>and 10 more | T6/live-session (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet)<br>and 5 more | – |
-| `voucher.verify` | Verified (Go vectors) | T9/property-vouchers<br>T1/go/voucher/voucher/TestSign_RoundTrip<br>T1/go/voucher/voucher/TestVerify_SignatureVectors<br>and 1 more | wrong channel domain<br>and 9 more | – | – |
+| `voucher.verify` | Verified (Go vectors) | T9/property-vouchers<br>T1/go/voucher/voucher/TestSign_RoundTrip<br>T1/go/voucher/voucher/TestVerify_SignatureVectors<br>and 2 more | wrong channel domain<br>and 9 more | – | – |

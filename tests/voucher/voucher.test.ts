@@ -79,6 +79,31 @@ describe('T1/go/voucher/voucher/TestVerify_SignatureVectors', () => {
   });
 });
 
+interface SignatureCheck {
+  readonly message: string;
+  readonly name: string;
+  readonly signature: string;
+  readonly signer: string;
+  readonly valid: boolean;
+}
+
+describe('T2/voucher-signature-checks', () => {
+  it.each(readVectors<SignatureCheck>('signature-checks').map((check) => [check.name, check] as const))(
+    'takes and refuses what Go does: %s',
+    async (name, { message, signature, signer, valid }) => {
+      const verified = await voucher.verify(address(signer), fromHex(message), fromHex(signature)).then(
+        () => true,
+        (error: unknown) => {
+          expect(error).toBeInstanceOf(voucher.InvalidVoucherSignatureError);
+          return false;
+        },
+      );
+      // Go takes this signer, for whom everybody can sign.
+      expect(verified).toBe(valid && !name.startsWith('signer is the neutral point'));
+    },
+  );
+});
+
 interface VoucherVector {
   readonly cumulative: string;
   readonly kind: 'channel' | 'lease';

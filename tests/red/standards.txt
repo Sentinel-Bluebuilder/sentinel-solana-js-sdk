@@ -1,0 +1,44 @@
+an end before the send is not called unsent|src/tx/tx.ts|s/if \(!everSent\) return new UnsentError\(error, label\);/if (!everSent) return error as SendError;/|tests/tx/tx.test.ts
+giving up after the send is called expired|src/tx/confirm.ts|s/throw new IndeterminateError\(signature, label\)/throw new BlockhashExpiredError({ label })/|tests/tx/tx.test.ts
+no status is called expired|src/tx/confirm.ts|s/throw new IndeterminateError\(signature, label\)/throw new BlockhashExpiredError({ label })/|tests/tx/faults.test.ts
+another network passes the check of a send|src/tx/network.ts|s/if \(genesisHash !== expected\)/if (false)/|tests/tx/tx.test.ts
+a refused network is not asked again|src/tx/tx.ts|s/(await checkNetwork\(context\.rpc[^\n]+)\n    this\.#networkChecked = true;/this.#networkChecked = true;\n    $1/|tests/tx/tx.test.ts
+a failed question about the network passes|src/tx/network.ts|s/if \(isMethodNotFound\(error\)\) return;/return;/|tests/tx/rpc-failure.test.ts
+a send does not ask for the network|src/tx/tx.ts|s/try \{\n      await this\.#checkNetwork\(context\);/try {\n      void 0;/|tests/tx/tx.test.ts
+every send asks for the network|src/tx/tx.ts|s/if \(this\.#networkChecked\) return;//|tests/tx/tx.test.ts
+a refusal of the simulation is not looked at|src/tx/prepare.ts|s/if \(txError !== null && txError !== undefined\)/if (false)/|tests/tx/tx.test.ts
+a clear refusal is tried again|src/tx/tx.ts|s/return !sent && findCause\(error, TransientRpcError\) !== undefined;/return !sent;/|tests/tx/faults.test.ts
+a clear refusal is followed|src/tx/tx.ts|s/if \(isRefused\(error\)\)/if (false)/|tests/tx/faults.test.ts
+the compute limit has no margin|src/tx/prepare.ts|s/const withMargin = [^;]+;/const withMargin = consumed;/|tests/tx/tx.test.ts
+version 1 has no limits|src/tx/prepare.ts|s/limited\(createTransactionMessage\(\{ version: 1 \}\)\)/createTransactionMessage({ version: 1 })/|tests/tx/tx.test.ts
+a send takes version 0|src/tx/tx.ts|s/options\.version \?\? 1/options.version ?? 0/|tests/tx/tx.test.ts
+version 0 has no limits|src/tx/prepare.ts|s/limited\(createTransactionMessage\(\{ version: 0 \}\)\)/createTransactionMessage({ version: 0 })/|tests/tx/tx.test.ts
+the size is not looked at|src/tx/prepare.ts|s/if \(bytes > limit\)/if (false)/|tests/tx/tx.test.ts
+the number of accounts is not looked at|src/tx/prepare.ts|s/accounts\.size > MAX_ACCOUNTS_V1/false/|tests/tx/tx.test.ts
+only the configured size counts|src/tx/prepare.ts|s/Math\.min\(config\.maxTransactionBytes, getTransactionMessageSizeLimit\(message\)\)/config.maxTransactionBytes/|tests/tx/tx.test.ts
+nothing is recorded|src/tx/tx.ts|s/await record\(beforeSend, \{[^}]+\}\);/void record;/|tests/tx/inflight.test.ts
+a failed record is passed over|src/tx/tx.ts|s/throw wrapError\('recording the transaction before the send', error\);/void error;/|tests/tx/inflight.test.ts
+the bytes go out once only|src/tx/confirm.ts|s/void rebroadcast\(wait\);/void rebroadcast;/|tests/tx/faults.test.ts
+a lost answer counts as a refusal|src/tx/tx.ts|s/if \(isRefused\(error\)\)/if (true)/|tests/tx/faults.test.ts
+a rate limit inside a 200 counts as a refusal|src/tx/rpc-failure.ts|s/const REFUSED_CODES: readonly number\[\] = \[/const REFUSED_CODES: readonly number[] = [-32429,/|tests/tx/faults.test.ts
+the text of a refusal means expired|src/tx/tx.ts|s/error: wrapError\('sending transaction', cause\)/error: messageOf(error).includes('blockhash') ? new BlockhashExpiredError({ cause }) : cause/|tests/tx/faults.test.ts
+nothing ever expires|src/tx/confirm.ts|s/height\.blockHeight > lastValidBlockHeight &&/false &&/|tests/tx/faults.test.ts
+the slot of the status is not compared|src/tx/confirm.ts|s/status\.contextSlot >= height\.absoluteSlot/true/|tests/tx/faults.test.ts
+a transaction that is not confirmed yet counts as unknown|src/tx/confirm.ts|s/status\.state === 'unknown' &&/status.state !== 'landed' &&/|tests/tx/faults.test.ts
+a failed read of the status counts as unknown|src/tx/confirm.ts|s/(const status = await signatureStatus\(rpc, signed\.signature, \{ commitment, searchHistory: true, signal \}\));/$1.catch(() => ({ contextSlot: height.absoluteSlot, state: 'unknown' }) as const);/|tests/tx/faults.test.ts
+a failed read of the status ends the wait|src/tx/confirm.ts|s/if \(status\?\.state === 'landed'/if (status === undefined) end({ state: 'unclear' });\n    if (status?.state === 'landed'/|tests/tx/faults.test.ts
+processed is enough|src/tx/confirm.ts|s/return status === 'finalized' \x7c\x7c/return status === 'processed' \x7c\x7c status === 'finalized' \x7c\x7c/|tests/tx/tx.test.ts
+the status is read every half second|src/tx/confirm.ts|s/POLL_INTERVAL_MS = 1_000/POLL_INTERVAL_MS = 500/|tests/tx/faults.test.ts
+the status is read every four seconds|src/tx/confirm.ts|s/POLL_INTERVAL_MS = 1_000/POLL_INTERVAL_MS = 4_000/|tests/tx/faults.test.ts
+only the read of the height finds the end|src/tx/confirm.ts|s/void watchStatus\(wait\);/void watchStatus;/|tests/tx/faults.test.ts
+a failed read of the fees stops the payment|src/tx/prepare.ts|s/return 0n;\n      \}\n    case 'fixed'/throw error;\n      }\n    case 'fixed'/|tests/tx/faults.test.ts
+the fees are read each time|src/tx/tx.ts|s/known\.until > now/false/|tests/tx/tx.test.ts
+a failure on the chain does not name its transaction|src/tx/confirm.ts|s/priorIndeterminate: false, signature \}/priorIndeterminate: false, signature: '' as Signature }/|tests/tx/faults.test.ts
+two payments share one signature|src/tx/tx.ts|s/if \(owner !== undefined\) return owner === id;/if (owner !== undefined) return true;/|tests/tx/tx.test.ts
+a sender with subscriptions does not ask|src/tx/confirm.ts|s/void watchStatus\(wait\);/if (context.rpcSubscriptions === undefined) void watchStatus(wait);/|tests/tx/tx.test.ts
+a changed message is taken|src/tx/prepare.ts|s/decoder\.decode\(signed\.messageBytes\) !== decoder\.decode\(transaction\.messageBytes\)/false/|tests/tx/paymaster.test.ts
+a transaction without the signature of the paymaster is sent|src/tx/prepare.ts|s/if \(!valid\)/if (false)/|tests/tx/paymaster.test.ts
+a 429 to a send is followed|src/tx/rpc-failure.ts|s/return httpStatus === HTTP_TOO_MANY_REQUESTS \x7c\x7c notConnected === true/return notConnected === true/|tests/tx/faults.test.ts
+only version 0 is read|src/tx/confirm.ts|s/maxSupportedTransactionVersion: 1/maxSupportedTransactionVersion: 0/|tests/tx/tx.test.ts
+a clock that is off passes|src/sdk/check.ts|s/if \(skew > MAX_CLOCK_SKEW_SECONDS\)/if (false)/|tests/sdk/sdk.test.ts
+a node that is not listed passes|src/sdk/check.ts|s/if \(node\.status !== dvpn\.LISTING_STATUS_LISTED\) throw[^;]+;//|tests/sdk/sdk.test.ts

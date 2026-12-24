@@ -1,4 +1,4 @@
-import { address, generateKeyPairSigner, partiallySignTransaction } from '@solana/kit';
+import { address, generateKeyPairSigner, partiallySignTransaction, signBytes } from '@solana/kit';
 import type { Address, KeyPairSigner, Transaction } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
@@ -163,6 +163,16 @@ const FAILURES: Record<string, Failing> = {
   'rent payer instruction fails': {
     simulated: { InstructionError: [0, { Custom: 1 }] },
     type: PaymasterFailedError,
+  },
+  'signature of another key': {
+    change: (key) => ({
+      sign: async (transaction) => {
+        const other = await generateKeyPairSigner();
+        const signature = await signBytes(other.keyPair.privateKey, transaction.messageBytes);
+        return { ...transaction, signatures: { ...transaction.signatures, [key.address]: signature } };
+      },
+    }),
+    type: PaymasterSignatureError,
   },
 };
 

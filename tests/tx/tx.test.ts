@@ -39,6 +39,31 @@ const dvpnFailed = [
   `Program ${DVPN_PROGRAM_ADDRESS} failed: custom program error: 0x1770`,
 ];
 
+describe('DEFAULT_TX_CONFIG', () => {
+  it('is that of the Go SDK', () => {
+    expect(DEFAULT_TX_CONFIG).toEqual({
+      commitment: 'confirmed',
+      computeUnitMarginPercent: 20,
+      confirmTimeoutMs: 60_000,
+      loadedDataLimitBytes: 8 * 1_024 * 1_024,
+      maxPriorityFeeLamports: 100_000n,
+      maxTransactionBytes: 1_232,
+      priorityFeeLamports: 0n,
+      priorityFeeMode: 'auto',
+      retries: 3,
+      retryDelayMs: 2_000,
+    });
+  });
+});
+
+describe('the first send', () => {
+  it('asks the server for no second check, because the sender has simulated already', async () => {
+    const { fake, newSender, signer } = await setUp();
+    await newSender().send(signer, [transfer(signer.address, signer.address)]);
+    expect(fake.sendOptions[0]).toMatchObject({ encoding: 'base64', skipPreflight: true });
+  });
+});
+
 describe('validateTxConfig (T1/go/tx/tx/TestConfig_Validate)', () => {
   it('accepts the default', () => {
     expect(() => {

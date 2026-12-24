@@ -1,0 +1,14 @@
+a wrong signature of the paymaster is taken|src/tx/prepare.ts|s/    if \(!valid\) throw/    if (signature === undefined \x7c\x7c signature === null) throw/|tests/tx/paymaster.test.ts
+the first send asks for a second check|src/tx/tx.ts|s/skipPreflight: true/skipPreflight: false/|tests/tx/tx.test.ts
+the wait for the outcome is shorter|src/tx/tx.ts|s/confirmTimeoutMs: 60_000/confirmTimeoutMs: 20_000/|tests/tx/tx.test.ts
+an unreachable host is not known as never reached|src/tx/rpc-failure.ts|s/  'EHOSTUNREACH',\n//|tests/tx/rpc-failure.test.ts
+a stop by the caller is tried again|src/tx/rpc-failure.ts|s/ && error\.name === 'TimeoutError'//|tests/tx/rpc-failure.test.ts
+a blockhash is found in an error without a code|src/tx/rpc-failure.ts|s/  if \(readRpcFailure\(error\)\.rpcCode === undefined\) return false;\n//|tests/tx/rpc-failure.test.ts
+an error of Kit counts as a code of the server|src/tx/rpc-failure.ts|s/code > LAST_GENERAL_KIT_CODE && //|tests/tx/rpc-failure.test.ts
+a caught failure is blamed after the next call|src/core/tx-error.ts|s/(=== top\) \{\n)    clearCause\(stack\);\n/$1/|tests/core/tx-error.test.ts
+another code of the instruction is overlooked|src/core/tx-error.ts|s/  return code !== undefined && code !== txCode\n/  return code === -1\n/|tests/core/tx-error.test.ts
+a program that did not run is blamed|src/core/tx-error.ts|s/ \x7c\x7c failed\.program !== program//|tests/core/tx-error.test.ts
+the success of another program ends a call|src/core/tx-error.ts|s/ && stack\.at\(-1\)\?\.program === program//|tests/core/tx-error.test.ts
+any line about a program is a failure|src/core/tx-error.ts|s/else if \(action === 'failed:'\)/else/|tests/core/tx-error.test.ts
+a wallet's blockhash gets the height of ours|src/tx/prepare.ts|s/ : NEVER_REACHED;/ : lifetimeConstraint.lastValidBlockHeight;/|tests/tx/prepare.test.ts
+our own blockhash never expires|src/tx/prepare.ts|s/\? lifetimeConstraint\.lastValidBlockHeight :/? NEVER_REACHED :/|tests/tx/prepare.test.ts

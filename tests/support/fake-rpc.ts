@@ -62,6 +62,8 @@ export class FakeRpc {
   logs: readonly string[] = [];
   readonly methods: string[] = [];
   prioritizationFees: readonly number[] = [];
+  /** The options of each send. */
+  readonly sendOptions: unknown[] = [];
   readonly sent: SentTransaction[] = [];
   simulate: (message: CompiledTransactionMessage) => SimulateResult = () => ({ unitsConsumed: 5_000 });
   slot = 100;
@@ -128,6 +130,7 @@ export class FakeRpc {
       case 'getTransaction':
         return this.#transaction(params[1] as { maxSupportedTransactionVersion?: number });
       case 'sendTransaction':
+        this.sendOptions.push(params[1]);
         return { result: this.#send(params[0] as string) };
       case 'simulateTransaction': {
         const {

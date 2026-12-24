@@ -60,6 +60,7 @@ const MAX_ACCOUNTS_V1 = 64;
 const MAX_COMPUTE_UNITS = 1_400_000;
 const MICRO_LAMPORTS_PER_LAMPORT = 1_000_000n;
 const MIN_COMPUTE_UNITS = 5_000;
+const NEVER_REACHED = 0xffff_ffff_ffff_ffffn;
 const PERCENT = 100;
 
 // Stands in for a blockhash while the transaction is only simulated: the server puts its own there.
@@ -149,7 +150,6 @@ export async function prepare(job: Job): Promise<PreparedTransaction> {
   return {
     computeUnitLimit: units,
     feePayer: draft.payer,
-    // A wallet may have changed the message; Kit then sets a height that is never reached, so nothing "expires".
     lastValidBlockHeight: lastValidHeight(transaction, message),
     programs: readPrograms(transaction),
     raw: getBase64EncodedWireTransaction(transaction),
@@ -314,10 +314,13 @@ function classifyPreparation(error: unknown): unknown {
   return isTransient(error) ? new TransientRpcError(error) : error;
 }
 
-function lastValidHeight(transaction: Transaction, message: Message): bigint {
-  if (!('lifetimeConstraint' in transaction)) return message.lifetimeConstraint.lastValidBlockHeight;
-  const { lastValidBlockHeight } = transaction.lifetimeConstraint as { readonly lastValidBlockHeight: bigint };
-  return lastValidBlockHeight;
+/**
+ * Until when the signed bytes can land. A wallet may have put in another blockhash, and what it says about that one is no
+ * proof: such a transaction never counts as expired, so nobody pays a second time because of it.
+ */
+function lastValidHeight({ messageBytes }: Transaction, { lifetimeConstraint }: Message): bigint {
+  const { lifetimeToken } = getCompiledTransactionMessageDecoder().decode(messageBytes);
+  return lifetimeToken === lifetimeConstraint.blockhash ? lifetimeConstraint.lastValidBlockHeight : NEVER_REACHED;
 }
 
 /** Runs a read before the send; an error says what was being read and whether it may work later. */

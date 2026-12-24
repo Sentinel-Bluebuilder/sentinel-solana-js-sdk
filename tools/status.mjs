@@ -28,7 +28,11 @@ const LEDGERS = ['RED-PROOFS.md', 'RED-PROOFS-B.md', 'RED-PROOFS-LEAD.md'];
 /** Of the generated clients only these are for the users of the SDK; the rest are the parts that they are made of. */
 const GENERATED_FOR_USERS = /^(?:get\w+Instruction(?:Async)?|find\w+Pda|parse\w+Event|\w+Filter)$/;
 /** Calls that a run only saw refused, or did not make at all, whatever the text of its test says. */
-const NOT_PROVEN = { 'T7/live-daemon': ['startSession', 'stopSession', 'getSession', 'watchSession'] };
+const NOT_PROVEN = {
+  // Written after the last run of the market. Take the line out after the next one.
+  'T5/dvpn/market': ['preview', 'rentPayer', 'createTokenAccount', 'computeUnits', 'splitBatches', 'watch'],
+  'T7/live-daemon': ['startSession', 'stopSession', 'getSession', 'watchSession'],
+};
 /** A test that goes through a whole area by a table, and fails when it leaves a name out. The compiler cannot see that. */
 const WHOLE_AREAS = [
   [/^dvpn\/filters /, 'T2/%s/filters'],
@@ -41,6 +45,10 @@ const ONE_LINE_EACH = /^src\/sdk\/(?:admin|operator|user)\.ts$/;
 const CHECKS = /^(?:check|open)(?:Channel|Subscription)$/;
 /** Classes that only the SDK makes. */
 const MADE_BY_THE_SDK = new Set(['Checked', 'Door', 'NodeApi', 'ProviderApi']);
+/** The test gives them a value of Go, but compares nothing that they give back with one. */
+const ONLY_INPUT_FROM_GO = new Set(['auth.verifySignedMessage']);
+/** Their values of Go are not in vectors/session-math.json yet. Take this out when they are. */
+for (const name of ['parseBasis', 'unitOf', 'validateTerms']) ONLY_INPUT_FROM_GO.add(`session.${name}`);
 /** Tests from a table of calls: their title says which call it is about. */
 const TITLE_OF_A_CALL = /^T6\/(?:nodeapi|providerapi)\/(\w+)/;
 /** Where the names of the main entry point belong, by the file that declares them. */
@@ -477,6 +485,7 @@ function build() {
       ),
       runs: runs.filter(isReal),
     };
+    if (ONLY_INPUT_FROM_GO.has(name)) proof.blocks = mine.map((block) => ({ ...block, hasVectors: false }));
     return { ...judge(proof), ...proof, area, key, name };
   });
   const usedBy = users.map(({ calls, file }) => ({

@@ -2,17 +2,21 @@
 // Bonds and what is paid by voucher come back after a wait; the next run collects them.
 import { randomBytes } from 'node:crypto';
 
-import type { Address } from '@solana/kit';
+import { AccountRole, generateKeyPairSigner, type Address } from '@solana/kit';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import * as dvpn from '../../src/generated/dvpn/index.js';
-import { voucher } from '../../src/index.js';
-import { AT, KEY_FILE, Live } from '../support/live.js';
+import { computeUnits, splitBatches, voucher, watch } from '../../src/index.js';
+import { AT, KEY_FILE, Live, PROGRAM } from '../support/live.js';
+import { closeTokenAccount } from '../support/token.js';
 
 const ESCROW = 20_000n;
 const PRICE = 10_000n;
 const RATE_PER_HOUR = 3_600n;
+/** Room for one stream and no more. */
+const ONE_STREAM_BYTES = 300;
 const TOP_UP = 5_000n;
+const WATCH_MS = 60_000;
 
 let live: Live;
 let node: Address;
@@ -29,6 +33,32 @@ describe.skipIf(KEY_FILE === undefined)('T5/dvpn/market', { timeout: 240_000 }, 
   }, 300_000);
 
   afterAll(() => live.sweep(), 300_000);
+
+  it('tells the cost of a token account before, and the chain takes just that', async () => {
+    const { client, owner, sdk, sender, signer } = live;
+    const stranger = await generateKeyPairSigner();
+    const account = await sdk.read.associatedTokenAddress(stranger.address);
+    expect(await sender.rentPayer(owner)).toBe(owner);
+
+    const create = await sdk.read.createTokenAccount(stranger.address, signer);
+    const { changes, feeLamports, feePayer } = await sender.preview(signer, [create]);
+    const rent = changes.find(({ address }) => address === account)?.lamports ?? 0n;
+    expect(feePayer).toBe(owner);
+    expect(rent).toBeGreaterThan(0n);
+    expect(changes.find(({ address }) => address === owner)?.lamports).toBe(-rent - feeLamports);
+
+    const { slot } = await live.sendWith({ label: 'create a token account' }, Promise.resolve(create));
+    const { value } = await client.rpc.getBalance(account, { minContextSlot: slot }).send();
+    expect(value).toBe(rent);
+    // Once more does nothing: it may stand in front of any payment.
+    await live.sendWith({ label: 'create the same token account' }, Promise.resolve(create));
+
+    const close = closeTokenAccount(account, stranger);
+    const [closed, , authority] = close.accounts ?? [];
+    if (closed === undefined || authority === undefined) throw new Error('the instruction names no accounts');
+    const accounts = [closed, { address: owner, role: AccountRole.WRITABLE }, authority];
+    await live.sendWith({ label: 'close the token account' }, Promise.resolve({ ...close, accounts }));
+  });
 
   it('opens a node and a provider, and changes them', async () => {
     const { owner, sdk, signer } = live;
@@ -98,7 +128,17 @@ describe.skipIf(KEY_FILE === undefined)('T5/dvpn/market', { timeout: 240_000 }, 
     const [channel] = await dvpn.findChannelPda({ channelId: byVoucher.plan.channelId, owner }, AT);
     const { openedAt } = (await sdk.read.channels.fetch(channel, { minContextSlot: slot })).value;
     const one = { signer, subjects: [channel] };
-    await live.send('fund_channels', sdk.user.fundChannels({ ...one, amounts: [TOP_UP], owner }));
+    const seen = sees(channel, ESCROW + TOP_UP);
+    // It is enough to add the batches up as the program needs them: no simulation, no margin.
+    for (const subjects of splitBatches('fund', [channel, channel])) {
+      expect(subjects).toEqual([channel]);
+      const amounts = subjects.map(() => TOP_UP);
+      await live.sendWith(
+        { computeUnitLimit: computeUnits('fund', subjects.length), label: 'fund_channels' },
+        sdk.user.fundChannels({ amounts, owner, signer, subjects }),
+      );
+    }
+    expect(await seen).toBe(true);
     const paid = await voucher.sign(signer, voucher.channelMessage(channel, openedAt, ESCROW + TOP_UP));
     await live.send('redeem_channel_vouchers', sdk.operator.redeemChannelVouchers({ ...one, node, vouchers: [paid] }));
     await live.send('start_close_channel', sdk.user.startCloseChannel({ channel, signer }));
@@ -106,7 +146,14 @@ describe.skipIf(KEY_FILE === undefined)('T5/dvpn/market', { timeout: 240_000 }, 
     const byTime = await sdk.user.checkChannel({ ...query, terms: { kind: 'stream', maxRatePerHour: RATE_PER_HOUR } });
     await live.send('open_channel', sdk.user.openChannel(byTime));
     const [stream] = await dvpn.findChannelPda({ channelId: byTime.plan.channelId, owner }, AT);
-    await live.send('redeem_channel_streams', sdk.operator.redeemChannelStreams({ node, signer, subjects: [stream] }));
+    const batches = splitBatches('redeemStreams', [stream], ONE_STREAM_BYTES);
+    expect(batches).toEqual([[stream]]);
+    for (const subjects of batches) {
+      await live.sendWith(
+        { computeUnitLimit: computeUnits('redeemStreams', subjects.length), label: 'redeem_channel_streams' },
+        sdk.operator.redeemChannelStreams({ node, signer, subjects }),
+      );
+    }
   });
 
   it('leases a node by voucher and by time', async () => {
@@ -152,3 +199,19 @@ describe.skipIf(KEY_FILE === undefined)('T5/dvpn/market', { timeout: 240_000 }, 
     expect(value).toMatchObject({ feesAccrued: 0n, revenue: 0n });
   });
 });
+
+/** Tells whether the server reports a channel with this escrow by itself, within a minute. */
+async function sees(channel: Address, escrow: bigint): Promise<boolean> {
+  const type = {
+    decoder: dvpn.getChannelDecoder(),
+    discriminator: dvpn.CHANNEL_DISCRIMINATOR,
+    name: 'channel',
+    size: dvpn.getChannelSize(),
+  };
+  const target = { address: channel, programId: PROGRAM, type };
+  const signal = AbortSignal.timeout(WATCH_MS);
+  for await (const { value } of watch(live.client.rpcSubscriptions, target, { signal })) {
+    if (value.escrow === escrow) return true;
+  }
+  return false;
+}

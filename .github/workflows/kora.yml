@@ -1,0 +1,61 @@
+# T5/kora: our client with a real Kora server, on a new local chain. Runs only in the public test repository, by hand.
+# Every key is made in the run and the money comes from the local faucet, so there is no secret.
+name: kora
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kora
+  cancel-in-progress: true
+
+env:
+  # v3.1.0, by its content: a tag can be moved.
+  SENTINEL_LIVE_KORA: ghcr.io/solana-foundation/kora@sha256:4f120544db3833ca56960d2ad27c74204e3ec0468f3bf2ee080d54dc512ac811
+  # The version that Kora 3.1.0 is built with.
+  SOLANA_VERSION: 4.3.2
+  SOLANA_SHA256: 5c9599d7fa397375df69d58e8d4f550ee45463dd6d1ecad9e5a1f053ce8e0933
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  kora:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: docker pull --quiet "$SENTINEL_LIVE_KORA"
+      - name: Install the Solana tools
+        run: |
+          set -euo pipefail
+          file=solana-release-x86_64-unknown-linux-gnu.tar.bz2
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/anza-xyz/agave/releases/download/v$SOLANA_VERSION/$file"
+          echo "$SOLANA_SHA256  $RUNNER_TEMP/$file" | sha256sum --check
+          tar -xjf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/solana-release/bin" >> "$GITHUB_PATH"
+      - name: Start a chain
+        run: |
+          set -euo pipefail
+          nohup solana-test-validator --reset --ledger "$RUNNER_TEMP/ledger" > "$RUNNER_TEMP/validator.log" 2>&1 &
+          for _ in $(seq 60); do
+            if solana --url http://127.0.0.1:8899 cluster-version; then exit 0; fi
+            sleep 1
+          done
+          tail -n 50 "$RUNNER_TEMP/validator.log"
+          exit 1
+      - run: npx --no-install vitest run tests/live/kora.test.ts
+      - name: What the chain said
+        if: ${{ failure() }}
+        run: tail -n 100 "$RUNNER_TEMP/validator.log" || true

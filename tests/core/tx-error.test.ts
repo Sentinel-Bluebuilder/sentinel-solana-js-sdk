@@ -181,4 +181,177 @@ describe('decodeTxError', () => {
       raw: JSON.stringify(error),
     });
   });
+
+  it.each([
+    null,
+    {},
+    { InstructionError: null },
+    { InstructionError: [0] },
+    { InstructionError: [0, { Custom: 1 }, 2] },
+    instructionError(0, null),
+    instructionError(0, ''),
+    instructionError(0, 7),
+    instructionError(0, { Other: 1 }),
+  ])('keeps the raw error when it has another form: %j', (error) => {
+    const decoded = decodeTxError(error, [], [SYSTEM]);
+    expect(decoded).toMatchObject({ code: undefined, errorName: undefined, name: 'TxError', program: undefined });
+    expect(decoded.message).toBe(JSON.stringify(error));
+  });
+
+  it('takes the largest code', () => {
+    expect(decodeTxError(instructionError(0, { Custom: 2 ** 32 - 1 }), [], [DVPN]).code).toBe(4_294_967_295);
+  });
+});
+
+describe('the names of known errors', () => {
+  it.each([
+    [
+      'system',
+      SYSTEM,
+      [
+        'AccountAlreadyInUse: account already in use',
+        'ResultWithNegativeLamports: account does not have enough SOL to perform the operation',
+        'InvalidProgramId: cannot assign account to this program id',
+        'InvalidAccountDataLength: cannot allocate account data of this length',
+        'MaxSeedLengthExceeded: length of requested seed is too long',
+        'AddressWithSeedMismatch: provided address does not match addressed derived from seed',
+        'NonceNoRecentBlockhashes: advancing stored nonce requires a populated RecentBlockhashes sysvar',
+        'NonceBlockhashNotExpired: stored nonce is still in recent_blockhashes',
+        'NonceUnexpectedBlockhashValue: specified nonce does not match stored nonce',
+      ],
+    ],
+    [
+      'token-2022',
+      TOKEN_2022,
+      [
+        'NotRentExempt: lamport balance below rent-exempt threshold',
+        'InsufficientFunds: insufficient funds',
+        'InvalidMint: invalid mint',
+        'MintMismatch: account not associated with this mint',
+        'OwnerMismatch: owner does not match',
+        'FixedSupply: the total supply of this token is fixed',
+        'AlreadyInUse: account or token already in use',
+        'InvalidNumberOfProvidedSigners: invalid number of provided signers',
+        'InvalidNumberOfRequiredSigners: invalid number of required signers',
+        'UninitializedState: state is uninitialized',
+        'NativeNotSupported: instruction does not support native tokens',
+        'NonNativeHasBalance: non-native account can only be closed if its balance is zero',
+        'InvalidInstruction: invalid instruction',
+        'InvalidState: invalid account state for operation',
+        'Overflow: operation overflowed',
+        'AuthorityTypeNotSupported: account does not support specified authority type',
+        'MintCannotFreeze: this token mint cannot freeze accounts',
+        'AccountFrozen: account is frozen',
+        'MintDecimalsMismatch: decimals different from the Mint decimals',
+        'NonNativeNotSupported: instruction does not support non-native tokens',
+      ],
+    ],
+  ])('%s', (program, address_, known) => {
+    const messages = known.map(
+      (_, code) => decodeTxError(instructionError(0, { Custom: code }), [], [address_]).message,
+    );
+    expect(messages).toEqual(
+      known.map((text, code) => `${program} error: ${text.replace(': ', ` (${code.toString()}): `)}`),
+    );
+    const next = decodeTxError(instructionError(0, { Custom: known.length }), [], [address_]);
+    expect(next).toMatchObject({ code: known.length, errorName: undefined });
+  });
+});
+
+/** Who is blamed for the code 1, where the instruction is one of OUTER. */
+describe('whom the logs blame', () => {
+  const invoked = (program: string, depth: number): string => `Program ${program} invoke [${depth.toString()}]`;
+  const failed = (program: string, code = 1): string =>
+    `Program ${program} failed: custom program error: 0x${code.toString(16)}`;
+  const stopped = (program: string): string => `Program ${program} failed: Program failed to complete`;
+  const succeeded = (program: string): string => `Program ${program} success`;
+  const NAMED = 'Program log: AnchorError occurred. Error Code: Named. Error Number: 1. Error Message: with a name.';
+
+  it.each<[what: string, logs: readonly string[], program: string, errorName: string | undefined]>([
+    ['the start is cut off', [failed(OUTER)], OUTER, undefined],
+    ['the start is cut off after the name', [NAMED, failed(OUTER)], OUTER, 'Named'],
+    ['the start is cut off, and it ended without a code', [NAMED, stopped(OUTER)], OUTER, 'Named'],
+    ['the start is cut off, and another code ended it', [NAMED, failed(OUTER, 2)], OUTER, undefined],
+    ['the start is cut off inside a call', [NAMED, failed(TOKEN_2022), failed(OUTER)], OUTER, 'Named'],
+    ['only the inner failure is there', [NAMED, failed(TOKEN_2022)], OUTER, 'Named'],
+    [
+      'the start is cut off before a call',
+      [NAMED, invoked(TOKEN_2022, 2), failed(TOKEN_2022), failed(OUTER)],
+      OUTER,
+      'Named',
+    ],
+    ['the end is cut off', [NAMED, invoked(OUTER, 1)], OUTER, undefined],
+    ['another instruction failed', [invoked(INNER, 1), failed(INNER)], OUTER, undefined],
+    ['another code ended it', [invoked(OUTER, 1), NAMED, failed(OUTER, 2)], OUTER, undefined],
+    ['it ended without a code', [invoked(OUTER, 1), NAMED, stopped(OUTER)], OUTER, 'Named'],
+    [
+      'the inner code was another one',
+      [invoked(OUTER, 1), invoked(TOKEN_2022, 2), failed(TOKEN_2022, 2), failed(OUTER)],
+      OUTER,
+      undefined,
+    ],
+    [
+      'neither says a code',
+      [invoked(OUTER, 1), invoked(TOKEN_2022, 2), stopped(TOKEN_2022), stopped(OUTER)],
+      OUTER,
+      undefined,
+    ],
+    [
+      'the next call hides a caught failure',
+      [
+        invoked(OUTER, 1),
+        invoked(TOKEN_2022, 2),
+        failed(TOKEN_2022),
+        invoked(INNER, 2),
+        succeeded(INNER),
+        failed(OUTER),
+      ],
+      OUTER,
+      undefined,
+    ],
+    [
+      'the failure of a program that did not run',
+      [invoked(OUTER, 1), invoked(TOKEN_2022, 2), failed(INNER), succeeded(TOKEN_2022), failed(OUTER)],
+      OUTER,
+      undefined,
+    ],
+    [
+      'lines that only look like a failure or a call',
+      [
+        succeeded(INNER),
+        invoked(OUTER, 1),
+        'Program',
+        `Program ${INNER}`,
+        `Program ${INNER} invoke`,
+        `Program ${INNER} invoke [2] again`,
+        `Program ${INNER} waits [2]`,
+        failed(INNER),
+        invoked(TOKEN_2022, 2),
+        `Programs ${TOKEN_2022} failed: custom program error: 0x1`,
+        succeeded(TOKEN_2022),
+        failed(OUTER),
+      ],
+      OUTER,
+      undefined,
+    ],
+    [
+      'the inner program, between lines about others',
+      [
+        `  Program ${OUTER}  invoke  [1]`,
+        invoked(TOKEN_2022, 2),
+        `Program ${TOKEN_2022} consumed 10 of 20 compute units`,
+        succeeded(INNER),
+        failed(TOKEN_2022),
+        failed(OUTER),
+      ],
+      'token-2022',
+      'InsufficientFunds',
+    ],
+  ])('%s', (_, logs, program, errorName) => {
+    expect(decodeTxError(instructionError(0, { Custom: 1 }), logs, [OUTER])).toMatchObject({
+      code: 1,
+      errorName,
+      program,
+    });
+  });
 });

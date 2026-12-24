@@ -1,12 +1,12 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { createSolanaRpc } from '@solana/kit';
+import { createSolanaRpc, SOLANA_ERROR__MALFORMED_BIGINT_STRING, SolanaError } from '@solana/kit';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { RpcError, RpcLostError } from '../../src/door/rpc-error.js';
 import { checkNetwork, WrongNetworkError } from '../../src/tx/network.js';
-import { isRefused, isTransient } from '../../src/tx/rpc-failure.js';
+import { isRefused, isTransient, namesBlockhash, readRpcFailure } from '../../src/tx/rpc-failure.js';
 import { UnknownNetworkError } from '../../src/version/version.js';
 
 type Answer = { readonly body: object } | { readonly reset: true } | { readonly status: number };
@@ -64,7 +64,9 @@ const code = (value: number): Answer => ({ body: { error: { code: value, message
 describe('failures of real calls (T1/go/tx/tx/TestClassify)', () => {
   it.each([
     ['HTTP 429', { status: 429 }, true, true],
+    ['HTTP 500', { status: 500 }, false, true],
     ['HTTP 503', { status: 503 }, false, true],
+    ['HTTP 499', { status: 499 }, false, false],
     ['HTTP 402', { status: 402 }, false, false],
     ['code 429 inside a 200', code(429), true, true],
     ['-32429 inside a 200', code(-32429), false, false],
@@ -108,6 +110,50 @@ describe('failures from the door', () => {
 
   it.each([new Error('test error'), 'text', undefined, null])('proves nothing with %s', (error) => {
     expect({ refused: isRefused(error), transient: isTransient(error) }).toEqual({ refused: false, transient: false });
+  });
+
+  it.each([
+    ['EAI_AGAIN', true],
+    ['ECONNREFUSED', true],
+    ['EHOSTUNREACH', true],
+    ['ENETUNREACH', true],
+    ['ENOTFOUND', true],
+    ['UND_ERR_CONNECT_TIMEOUT', true],
+    ['ECONNRESET', false],
+    ['UND_ERR_HEADERS_TIMEOUT', false],
+    ['', false],
+  ])('the code %j of a connection proves that nothing was sent: %j', (value, refused) => {
+    const cause = Object.assign(new Error('dial'), { code: value });
+    expect(isRefused(new Error('fetch failed', { cause }))).toBe(refused);
+  });
+
+  it('a time limit may be tried again, a stop by the caller not', () => {
+    expect(isTransient(new DOMException('late', 'TimeoutError'))).toBe(true);
+    expect(isTransient(new DOMException('stopped', 'AbortError'))).toBe(false);
+    expect(isTransient(Object.assign(new Error('late'), { name: 'TimeoutError' }))).toBe(false);
+  });
+
+  it('an answer with a code is not tried again because of what caused it', () => {
+    expect(isTransient(new RpcError('no', { cause: new TypeError('x'), code: -32602 }))).toBe(false);
+  });
+
+  it('leaves out what is not known', () => {
+    expect(readRpcFailure(new RpcError('no', { code: 5 }))).toStrictEqual({ rpcCode: 5 });
+    expect(readRpcFailure(new RpcError('no', { status: 503 }))).toStrictEqual({ httpStatus: 503 });
+    expect(readRpcFailure(new RpcLostError('lost', { neverConnected: true }))).toStrictEqual({ notConnected: true });
+    // An error of Kit itself, not of a server.
+    expect(readRpcFailure(new SolanaError(SOLANA_ERROR__MALFORMED_BIGINT_STRING, { value: 'x' }))).toStrictEqual({});
+  });
+});
+
+describe('namesBlockhash', () => {
+  it('needs the words of a server that answered with a code', async () => {
+    expect(namesBlockhash(await failure(await serve(code(-32002))))).toBe(true);
+    const refused = new RpcError('Blockhash not found', { code: -32002 });
+    expect(namesBlockhash(new Error('sending', { cause: refused }))).toBe(true);
+    expect(namesBlockhash(new RpcError('account not found', { code: -32002 }))).toBe(false);
+    expect(namesBlockhash(new RpcError('blockhash not found', { status: 503 }))).toBe(false);
+    expect(namesBlockhash(new Error('blockhash not found'))).toBe(false);
   });
 });
 

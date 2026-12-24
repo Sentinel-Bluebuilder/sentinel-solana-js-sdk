@@ -1,0 +1,44 @@
+# Writes the test vectors from the public Go code, at the commit that vectors/run.sh names. Runs only in the public test
+# repository, by hand. The files come out as an artifact; nothing is pushed.
+name: vectors
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vectors
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  vectors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: vectors/go.mod
+          cache: false
+      - name: Write them twice and compare
+        env:
+          SJS_VECTORS: ${{ runner.temp }}/vectors
+        run: bash vectors/run.sh
+      - name: Say what is new
+        run: |
+          git diff --stat -- vectors | tee -a "$GITHUB_STEP_SUMMARY"
+          (cd vectors && sha256sum -- *.json) | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vectors
+          path: vectors/*.json
+          if-no-files-found: error
+          retention-days: 7

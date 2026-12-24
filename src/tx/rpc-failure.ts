@@ -19,8 +19,9 @@ const RPC_METHOD_NOT_FOUND = -32601;
 const RPC_NODE_UNHEALTHY = -32005;
 const RPC_SIGNATURE_VERIFICATION = -32003;
 
-// Kit gives its own errors positive codes from here on; below are the codes that the server sent.
+// Kit gives its own errors the codes from 1 up and from 1,000,000 up; all others came from the server.
 const FIRST_KIT_CODE = 1_000_000;
+const LAST_GENERAL_KIT_CODE = 99;
 
 const REFUSED_CODES: readonly number[] = [
   HTTP_TOO_MANY_REQUESTS,
@@ -83,7 +84,7 @@ export function readRpcFailure(error: unknown): RpcFailure {
     if (isSolanaError(cause, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR)) return { httpStatus: cause.context.statusCode };
     if (isSolanaError(cause)) {
       const code: number = cause.context.__code;
-      if (code < FIRST_KIT_CODE) return { rpcCode: code };
+      if (code <= 0 || (code > LAST_GENERAL_KIT_CODE && code < FIRST_KIT_CODE)) return { rpcCode: code };
     }
     if (cause instanceof Error && 'code' in cause && DIAL_CODES.includes(cause.code)) return { notConnected: true };
   }

@@ -7,7 +7,7 @@ import type { Address, Instruction, KeyPairSigner } from '@solana/kit';
 import * as filters from '../../src/generated/dvpn/filters/index.js';
 import * as dvpn from '../../src/generated/dvpn/index.js';
 import { connect, defaultRpcConfig, newSentinel, Sender } from '../../src/index.js';
-import type { Receipt, Sentinel } from '../../src/index.js';
+import type { ConnectedRpcClient, Receipt, Sentinel, SendOptions } from '../../src/index.js';
 import { load } from '../../src/key/key.js';
 
 const PAUSE_MS = 7_000;
@@ -19,16 +19,18 @@ export const KEY_FILE = process.env['SENTINEL_LIVE_KEY'];
 export const nowSeconds = (): bigint => BigInt(Math.floor(Date.now() / 1000));
 
 export class Live {
+  readonly client: ConnectedRpcClient;
   readonly owner: Address;
   readonly sdk: Sentinel;
+  readonly sender: Sender;
   readonly signer: KeyPairSigner;
-  readonly #sender: Sender;
 
-  private constructor(signer: KeyPairSigner, sdk: Sentinel, sender: Sender) {
+  private constructor(signer: KeyPairSigner, { client, sdk, sender }: Pick<Live, 'client' | 'sdk' | 'sender'>) {
+    this.client = client;
     this.owner = signer.address;
     this.sdk = sdk;
+    this.sender = sender;
     this.signer = signer;
-    this.#sender = sender;
   }
 
   static async start(): Promise<Live> {
@@ -37,12 +39,22 @@ export class Live {
     const unknownMint = { mint: PROGRAM, name: 'devnet', programId: PROGRAM } as const;
     const { mint } = await newSentinel({ network: unknownMint, rpc: client.rpc }).read.config();
     const network = { ...unknownMint, mint };
-    return new Live(signer, newSentinel({ network, rpc: client.rpc }), new Sender({ client, network }));
+    const sdk = newSentinel({ network, rpc: client.rpc });
+    return new Live(signer, { client, sdk, sender: new Sender({ client, network }) });
   }
 
   /** Sends, says what landed, and leaves the network some time before the next one. */
-  async send(label: string, ...instructions: Promise<Instruction>[]): Promise<Receipt> {
-    const receipt = await this.#sender.send(this.signer, await Promise.all(instructions), { label });
+  send(label: string, ...instructions: Promise<Instruction>[]): Promise<Receipt> {
+    return this.sendWith({ label }, ...instructions);
+  }
+
+  /** The same with more options. */
+  async sendWith(
+    options: SendOptions & { readonly label: string },
+    ...instructions: Promise<Instruction>[]
+  ): Promise<Receipt> {
+    const { label } = options;
+    const receipt = await this.sender.send(this.signer, await Promise.all(instructions), options);
     process.stdout.write(`${label}: ${receipt.signature}\n`);
     await wait(PAUSE_MS);
     return receipt;
