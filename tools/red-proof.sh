@@ -2,6 +2,9 @@
 # Red proof: applies each change to the Linux copy, runs the tests, and says whether they noticed.
 # Usage: tools/red-proof.sh <copy> <test path> <file with lines "name|source file|perl expression|test files">
 export PATH="${SJS_NODE:-$HOME/sjs-spike/node/bin}:$PATH"
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/may-run.sh"
+if [ "$(grep -c . "$3")" -gt 5 ]; then may_run many || exit 3; else may_run one; fi
 cd "$HOME/sjs/$1" || exit 2
 missed=0
 keep=$(mktemp)
