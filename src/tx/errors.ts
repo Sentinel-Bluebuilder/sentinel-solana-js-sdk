@@ -57,10 +57,15 @@ export class FailedOnChainError extends SendError {
 /** The transaction may have landed or may still land. Look the signature up before paying again. */
 export class IndeterminateError extends SendError {
   override readonly name = 'IndeterminateError';
-  readonly signature: Signature;
+  /**
+   * Undefined when a paymaster got the transaction and gave no signature back: it could have sent it. Look then at what
+   * the payment changes.
+   */
+  readonly signature: Signature | undefined;
 
-  constructor(signature: Signature, label?: string) {
-    super(`transaction ${signature} outcome is indeterminate`, { label });
+  constructor(signature: Signature | undefined, label?: string, cause?: unknown) {
+    const text = `transaction ${signature ?? 'at the paymaster'} outcome is indeterminate`;
+    super(cause === undefined ? text : `${text}: ${messageOf(cause)}`, { cause, label });
     this.signature = signature;
   }
 }

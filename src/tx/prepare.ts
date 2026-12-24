@@ -36,7 +36,13 @@ import { decodeTxError } from '../core/tx-error.js';
 import { messageOf, wrapError } from '../core/wrap-error.js';
 import { abortable, present, sleep } from './confirm.js';
 import type { SendContext, SignedTransaction } from './confirm.js';
-import { BlockhashExpiredError, TooManyAccountsError, TransactionTooLargeError, TransientRpcError } from './errors.js';
+import {
+  BlockhashExpiredError,
+  IndeterminateError,
+  TooManyAccountsError,
+  TransactionTooLargeError,
+  TransientRpcError,
+} from './errors.js';
 import {
   blamesPaymaster,
   FeeTransferMismatchError,
@@ -52,7 +58,7 @@ import type { FeeTransfer, Paymaster, TokenFee } from './paymaster.js';
 import { estimatePriorityFee } from './priority-fee.js';
 import type { PriorityFeeSample } from './priority-fee.js';
 import { programError } from './program-error.js';
-import { isTransient, namesBlockhash } from './rpc-failure.js';
+import { isTransient, namesBlockhash, readRpcFailure } from './rpc-failure.js';
 
 const FRESH_BLOCKHASH_ATTEMPTS = 20;
 const FRESH_BLOCKHASH_INTERVAL_MS = 500;
@@ -60,7 +66,8 @@ const MAX_ACCOUNTS_V1 = 64;
 const MAX_COMPUTE_UNITS = 1_400_000;
 const MICRO_LAMPORTS_PER_LAMPORT = 1_000_000n;
 const MIN_COMPUTE_UNITS = 5_000;
-const NEVER_REACHED = 0xffff_ffff_ffff_ffffn;
+// Fits a signed column of 64 bits, where an app may keep its records.
+const NEVER_REACHED = 0x7fff_ffff_ffff_ffffn;
 const PERCENT = 100;
 
 // Stands in for a blockhash while the transaction is only simulated: the server puts its own there.
@@ -362,7 +369,7 @@ async function resolvePriorityFee({ instructions, job, payer }: Draft, units: nu
 }
 
 async function sign(message: Message, draft: Draft): Promise<Transaction> {
-  const { context, paymaster, rentPayer } = draft.job;
+  const { context, isOwnMessage, paymaster, rentPayer } = draft.job;
   let signed: Transaction;
   try {
     signed = await partiallySignTransactionMessageWithSigners(message, abortable(context.signal));
@@ -375,7 +382,20 @@ async function sign(message: Message, draft: Draft): Promise<Transaction> {
     const missing = new Error(`signing: signer key ${address} not found`);
     throw address === rentPayer ? markPaymasterFailed(paymaster, missing) : missing;
   }
-  return paymaster === undefined ? signed : signWithPaymaster(signed, paymaster, context.signal);
+  // A wallet may have put the same blockhash into two equal payments.
+  if (!isOwnMessage(getBase64Decoder().decode(signed.messageBytes))) {
+    throw new Error('signing: the wallet gave back a transaction that another send has used');
+  }
+  if (paymaster === undefined) return signed;
+
+  context.signal?.throwIfAborted();
+  try {
+    return await signWithPaymaster(signed, paymaster, context.signal);
+  } catch (error) {
+    // The paymaster could have sent what the user signed, whatever it says; only without a connection it has nothing.
+    if (readRpcFailure(error).notConnected === true) throw new PaymasterFailedError(error);
+    throw new IndeterminateError(undefined, context.label, error);
+  }
 }
 
 async function signWithPaymaster(
@@ -387,12 +407,12 @@ async function signWithPaymaster(
   try {
     signed = await paymaster.sign(transaction, signal);
   } catch (error) {
-    throw new PaymasterFailedError(wrapError('signing', error));
+    throw wrapError('signing', error);
   }
 
   const decoder = getBase64Decoder();
   if (decoder.decode(signed.messageBytes) !== decoder.decode(transaction.messageBytes)) {
-    throw new PaymasterFailedError(new PaymasterMessageChangedError());
+    throw new PaymasterMessageChangedError();
   }
   for (const address of Object.keys(transaction.signatures) as Address[]) {
     const signature = signed.signatures[address];
@@ -400,7 +420,7 @@ async function signWithPaymaster(
       signature !== undefined &&
       signature !== null &&
       (await verifySignature(await getPublicKeyFromAddress(address), signature, signed.messageBytes));
-    if (!valid) throw new PaymasterFailedError(new PaymasterSignatureError(address));
+    if (!valid) throw new PaymasterSignatureError(address);
   }
   return { ...transaction, signatures: signed.signatures };
 }

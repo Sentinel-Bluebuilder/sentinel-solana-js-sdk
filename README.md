@@ -52,6 +52,10 @@ Every error of a `Sender` says what happened to the money:
 | `FailedOnChainError` | no, only the network fee | read `ProgramError` in its causes                                                       |
 | `IndeterminateError` | **not known**            | ask `sender.settle(...)` with what `beforeSend` recorded; do not send again before that |
 
+A paymaster gets the transaction after the user has signed it. If it fails from then on, the error is an
+`IndeterminateError` too, also without a `signature`: look at the account that the payment changes. Kora has to be
+version 3 or later.
+
 Amounts are always `bigint`, in the smallest unit of the token.
 
 An error says in its text what was being done, and carries the error behind it as its `cause`. So do not compare the

@@ -11,7 +11,7 @@ no cap|src/tx/priority-fee.ts|s/total < maxFee \? total : maxFee/total/|tests/tx
 a payment does not use the money lane|src/tx/tx.ts|s/withLane\(options\.client\.transport, 'money'\)/withLane(options.client.transport, 'normal')/|tests/tx/door.test.ts
 expired without knowing the slot|src/tx/confirm.ts|s/status\.contextSlot >= height\.absoluteSlot/true/|tests/tx/inflight.test.ts
 abort in the wallet is ignored|src/tx/tx.ts|s/signal\?\.throwIfAborted\(\);//|tests/tx/tx.test.ts
-unclear outcome is tried again|src/tx/tx.ts|s/error instanceof IndeterminateError/false/; s/if \(findCause\(error, BlockhashExpiredError\) !== undefined\)/if (sent)/|tests/tx/faults.test.ts
+unclear outcome is tried again|src/tx/tx.ts|s/error instanceof IndeterminateError \x7c\x7c/false \x7c\x7c/; s/if \(findCause\(error, BlockhashExpiredError\) !== undefined\)/if (sent)/|tests/tx/faults.test.ts
 abort in the record is ignored|src/tx/tx.ts|s/(await record[^\n]+\n\s+)signal\?\.throwIfAborted\(\);/$1/|tests/tx/tx.test.ts
 retry after an expired try is unsent|src/tx/tx.ts|s/everSent \x7c\x7c= sent;//|tests/tx/faults.test.ts
 fallback after giving up|src/tx/paymaster.ts|s/signal\?\.aborted !== true &&//|tests/tx/paymaster.test.ts
@@ -28,7 +28,7 @@ a preview does not fall back to the signer|src/tx/preview.ts|s/if \(!shouldFallB
 a preview falls back without permission|src/tx/preview.ts|s/if \(!shouldFallBack\([^)]+\)\) throw error;//|tests/tx/preview.test.ts tests/chain/sending.test.ts
 the signer is named and not the paymaster|src/tx/preview.ts|s/costOf\(draft\.payer/costOf(job.signers[0].address/|tests/tx/preview.test.ts tests/chain/sending.test.ts
 a preview signs and builds the transaction|src/tx/preview.ts|s/const \{ draft, fee, simulation, units \} = await estimate\(job\);/const { draft, fee, simulation, units } = await estimate(job); await (await import(".\/prepare.js")).prepare(job);/|tests/tx/preview.test.ts tests/chain/sending.test.ts
-a preview does not check the network|src/tx/tx.ts|s/const context = this\.#context\(undefined, signal\);\n      await this\.#checkNetwork\(context\);/const context = this.#context(undefined, signal);/|tests/tx/tx.test.ts tests/tx/faults.test.ts tests/chain/sending.test.ts
-an empty preview is asked about|src/tx/tx.ts|s/if \(instructions\.length === 0\) throw new MissingInstructionsError\(\);//|tests/tx/tx.test.ts tests/tx/faults.test.ts tests/chain/sending.test.ts
+a preview does not check the network|src/tx/tx.ts|s/const context = this\.#context\(undefined, signal\);\n      await this\.#checkNetwork\(context\);/const context = this.#context(undefined, signal);/|tests/tx/preview.test.ts
+an empty preview is asked about|src/tx/tx.ts|s/if \(instructions\.length === 0\) throw new MissingInstructionsError\(\);//|tests/tx/preview.test.ts
 the version of the caller is ignored|src/tx/tx.ts|s/version: options\.version \?\? 1/version: 1/|tests/tx/tx.test.ts tests/tx/faults.test.ts tests/chain/sending.test.ts
 a refused preview is another error|src/tx/tx.ts|s/(return await preview\([^\n]+\n    \} catch \(error\) \{\n      throw) new UnsentError\(error\)/$1 new Error("no")/|tests/tx/tx.test.ts tests/tx/faults.test.ts tests/chain/sending.test.ts

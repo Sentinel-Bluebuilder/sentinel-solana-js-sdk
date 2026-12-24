@@ -1,10 +1,11 @@
 import { address, generateKeyPairSigner, partiallySignTransaction, signBytes } from '@solana/kit';
 import type { Address, KeyPairSigner, Transaction } from '@solana/kit';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
 import { DVPN_PROGRAM_ADDRESS } from '../../src/generated/dvpn/index.js';
-import { BlockhashExpiredError, RetryFailedError, UnsentError } from '../../src/tx/errors.js';
+import { BlockhashExpiredError, IndeterminateError, RetryFailedError, UnsentError } from '../../src/tx/errors.js';
+import type { InFlight } from '../../src/tx/inflight.js';
 import {
   FeeTransferMismatchError,
   PaymasterFailedError,
@@ -17,7 +18,7 @@ import { ProgramError } from '../../src/tx/program-error.js';
 import type { Receipt } from '../../src/tx/tx.js';
 import { blockhashOf } from '../support/fake-rpc.js';
 import type { FakeRpc, SimulateResult } from '../support/fake-rpc.js';
-import { failure, instruction, setUp, SYSTEM, transfer } from '../support/sender.js';
+import { failure, instruction, newBlockhashEachTry, setUp, SYSTEM, transfer } from '../support/sender.js';
 import type { Setup } from '../support/sender.js';
 
 class UnreachableError extends Error {
@@ -124,18 +125,6 @@ const quoting = (quote: FeeTransfer['quote']): Partial<Paymaster> => ({
 const fee = { baseUnits: 1n, feeToken: SYSTEM };
 
 const FAILURES: Record<string, Failing> = {
-  'changed message': {
-    change: () => ({
-      sign: (transaction) => {
-        const messageBytes = Uint8Array.from([
-          ...transaction.messageBytes,
-          0,
-        ]) as unknown as Transaction['messageBytes'];
-        return Promise.resolve({ ...transaction, messageBytes });
-      },
-    }),
-    type: PaymasterMessageChangedError,
-  },
   'fee payer not found': { simulated: 'AccountNotFound', type: PaymasterFailedError },
   'fee transfer cannot be asked for': { change: () => ({ feeTransfer: unreachable }), type: UnreachableError },
   'fee transfer fails': {
@@ -149,12 +138,7 @@ const FAILURES: Record<string, Failing> = {
     type: PaymasterFailedError,
   },
   'invalid account for fee': { simulated: 'InvalidAccountForFee', type: PaymasterFailedError },
-  'missing signature': {
-    change: () => ({ sign: (transaction) => Promise.resolve(transaction) }),
-    type: PaymasterSignatureError,
-  },
   'no address': { change: () => ({ address: unreachable }), type: UnreachableError },
-  'no signature': { change: () => ({ sign: unreachable }), type: UnreachableError },
   'quote fails': { change: () => quoting(unreachable), type: UnreachableError },
   'quoted instruction count': {
     change: () => quoting(() => Promise.resolve({ fee, instructions: [placeholder, placeholder] })),
@@ -164,6 +148,27 @@ const FAILURES: Record<string, Failing> = {
     simulated: { InstructionError: [0, { Custom: 1 }] },
     type: PaymasterFailedError,
   },
+};
+
+/** The user has signed and the paymaster has the transaction: it could have sent it, whatever it says. */
+const HANDED_OVER: Record<string, Failing> = {
+  'changed message': {
+    change: () => ({
+      sign: (transaction) => {
+        const messageBytes = Uint8Array.from([
+          ...transaction.messageBytes,
+          0,
+        ]) as unknown as Transaction['messageBytes'];
+        return Promise.resolve({ ...transaction, messageBytes });
+      },
+    }),
+    type: PaymasterMessageChangedError,
+  },
+  'missing signature': {
+    change: () => ({ sign: (transaction) => Promise.resolve(transaction) }),
+    type: PaymasterSignatureError,
+  },
+  'no signature': { change: () => ({ sign: unreachable }), type: UnreachableError },
   'signature of another key': {
     change: (key) => ({
       sign: async (transaction) => {
@@ -177,7 +182,7 @@ const FAILURES: Record<string, Failing> = {
 };
 
 describe.each(Object.entries(FAILURES))(
-  'paymaster failure: %s (T1/go/tx/paymaster/TestSender_Send_PaymasterFailure, T4/paymaster-changes-message)',
+  'paymaster failure: %s (T1/go/tx/paymaster/TestSender_Send_PaymasterFailure)',
   (_, { change, simulated, type }) => {
     const run = async (fallsBack: boolean): Promise<Setup & { key: KeyPairSigner; sent: Promise<Receipt> }> => {
       const setup = await setUp();
@@ -214,6 +219,89 @@ describe.each(Object.entries(FAILURES))(
     });
   },
 );
+
+describe('T4/paymaster-has-the-transaction', () => {
+  const start = async (
+    change: (key: KeyPairSigner) => Partial<Paymaster> = () => ({}),
+  ): Promise<Setup & { key: KeyPairSigner; paymaster: Paymaster }> => {
+    const setup = await setUp();
+    const key = await generateKeyPairSigner();
+    return { ...setup, key, paymaster: paymasterWith(key, { fallsBack: true, ...change(key) }) };
+  };
+
+  it.each(Object.entries(HANDED_OVER))(
+    '%s: nobody pays instead, and it is not called unsent (T4/paymaster-changes-message)',
+    async (_, { change, type }) => {
+      const { fake, newSender, paymaster, signer } = await start(change);
+      const sender = newSender({ retries: 2 }, { paymaster });
+      const error = await failure(sender.send(signer, [transfer(signer.address, signer.address)], { label: 'pay' }));
+      expect(error).toBeInstanceOf(IndeterminateError);
+      expect(error).toMatchObject({ label: 'pay', signature: undefined });
+      expect(error.message).toContain('pay: transaction at the paymaster outcome is indeterminate: ');
+      expect(findCause(error, type)).toBeDefined();
+      expect(fake.sent).toHaveLength(0);
+    },
+  );
+
+  it('lets the signer pay when the connection was never made, as the paymaster has nothing then', async () => {
+    const refused = Object.assign(new Error('connect'), { code: 'ECONNREFUSED' });
+    const sign = (): Promise<never> => Promise.reject(new TypeError('fetch failed', { cause: refused }));
+    const { fake, newSender, paymaster, signer } = await start(() => ({ sign }));
+    const receipt = await newSender({}, { paymaster }).send(signer, [transfer(signer.address, signer.address)]);
+    expect(receipt.feePayer).toBe(signer.address);
+    expect(fake.sent).toHaveLength(1);
+  });
+
+  it('gives the paymaster nothing after the caller gave up', async () => {
+    const stop = new AbortController();
+    const sign = vi.fn<Paymaster['sign']>();
+    const { fake, newSender, paymaster, signer } = await start(() => ({ sign }));
+    const wallet = {
+      address: signer.address,
+      signTransactions: (transactions: Parameters<typeof signer.signTransactions>[0]) => {
+        stop.abort();
+        return signer.signTransactions(transactions);
+      },
+    };
+    const sent = newSender({}, { paymaster }).send(wallet, [transfer(signer.address, signer.address)], {
+      signal: stop.signal,
+    });
+    expect(await failure(sent)).toBeInstanceOf(UnsentError);
+    expect(sign).not.toHaveBeenCalled();
+    expect(fake.sent).toHaveLength(0);
+  });
+
+  it('is unclear, with the signature, when the record fails after the paymaster has signed', async () => {
+    const { fake, newSender, paymaster, signer } = await start();
+    let signature: string | undefined;
+    const beforeSend = (sent: InFlight): never => {
+      signature = sent.signature;
+      throw new Error('the disk is full');
+    };
+    const sent = newSender({}, { paymaster }).send(signer, [transfer(signer.address, signer.address)], { beforeSend });
+    const error = await failure(sent);
+    expect(error).toBeInstanceOf(IndeterminateError);
+    expect(signature).toBeDefined();
+    expect(error).toMatchObject({ signature });
+    expect(error.message).toContain('the disk is full');
+    expect(fake.sent).toHaveLength(0);
+  });
+
+  it('follows a payment that the server refused, and signs no other one', async () => {
+    const { fake, newSender, paymaster, signer } = await start();
+    newBlockhashEachTry(fake);
+    fake.fault = (method) => (method === 'sendTransaction' ? { status: 429 } : undefined);
+    const signatures = new Set<string>();
+    const beforeSend = (sent: InFlight): void => {
+      signatures.add(sent.signature);
+    };
+    const sender = newSender({ confirmTimeoutMs: 1_500, retries: 2 }, { paymaster });
+    const error = await failure(sender.send(signer, [transfer(signer.address, signer.address)], { beforeSend }));
+    expect(error).toBeInstanceOf(IndeterminateError);
+    expect(signatures.size).toBe(1);
+    expect(error).toMatchObject({ signature: [...signatures][0] });
+  });
+});
 
 describe('the fallback', () => {
   it('does not happen after the caller gave up', async () => {

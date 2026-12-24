@@ -72,6 +72,7 @@ export interface Paymaster {
   address(signal?: AbortSignal): Promise<Address>;
   /** Undefined when the paymaster asks for nothing. */
   feeTransfer(signer: Address, signal?: AbortSignal): Promise<FeeTransfer | undefined>;
+  /** The user has signed already, so a failure of this call leaves the outcome open. */
   sign(transaction: Transaction, signal?: AbortSignal): Promise<Transaction>;
 }
 

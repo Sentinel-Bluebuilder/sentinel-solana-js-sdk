@@ -12,3 +12,10 @@ the success of another program ends a call|src/core/tx-error.ts|s/ && stack\.at\
 any line about a program is a failure|src/core/tx-error.ts|s/else if \(action === 'failed:'\)/else/|tests/core/tx-error.test.ts
 a wallet's blockhash gets the height of ours|src/tx/prepare.ts|s/ : NEVER_REACHED;/ : lifetimeConstraint.lastValidBlockHeight;/|tests/tx/prepare.test.ts
 our own blockhash never expires|src/tx/prepare.ts|s/\? lifetimeConstraint\.lastValidBlockHeight :/? NEVER_REACHED :/|tests/tx/prepare.test.ts
+the signer pays while the paymaster has the transaction|src/tx/prepare.ts|s/if \(readRpcFailure\(error\)\.notConnected === true\) throw/throw/|tests/tx/paymaster.test.ts
+no fallback without a connection|src/tx/prepare.ts|s/if \(readRpcFailure\(error\)\.notConnected === true\)/if (false)/|tests/tx/paymaster.test.ts
+a failure at the paymaster is called unsent|src/tx/tx.ts|s/sent: error instanceof IndeterminateError/sent: false/|tests/tx/paymaster.test.ts
+a failed record is called unsent with a paymaster|src/tx/tx.ts|s/if \(paymaster !== undefined\) return/if (false) return/|tests/tx/paymaster.test.ts
+a refused payment is signed again with a paymaster|src/tx/tx.ts|s/isRefused\(error\) && paymaster === undefined/isRefused(error)/|tests/tx/paymaster.test.ts
+the paymaster gets it after the caller gave up|src/tx/prepare.ts|s/  context\.signal\?\.throwIfAborted\(\);\n  try/  try/|tests/tx/paymaster.test.ts
+equal payments of a wallet count twice|src/tx/prepare.ts|s/if \(!isOwnMessage\(getBase64Decoder\(\)\.decode\(signed\.messageBytes\)\)\)/if (false)/|tests/tx/prepare.test.ts

@@ -127,7 +127,7 @@ describe('T4/wallet-changes-the-message', () => {
   it('takes no height from the wallet for another blockhash, because that is no proof', async () => {
     const lifetimeConstraint = { blockhash: blockhashOf(7) as Blockhash, lastValidBlockHeight: 900n };
     const change = (sent: Transaction): object => ({ lifetimeConstraint, messageBytes: withBlockhash(sent, 7) });
-    expect(await lastValidOf(change)).toBe(2n ** 64n - 1n);
+    expect(await lastValidOf(change)).toBe(2n ** 63n - 1n);
   });
 
   it.each([
@@ -150,6 +150,19 @@ describe('T4/wallet-changes-the-message', () => {
   });
 });
 
+describe('T4/wallet-gives-equal-payments', () => {
+  it('does not call one payment two when the wallet puts the same blockhash into both', async () => {
+    const { fake, newSender, signer } = await setUp();
+    const sender = newSender();
+    const wallet = walletOf(signer, (transaction) => ({ messageBytes: withBlockhash(transaction, 7) }));
+    await sender.send(wallet, payOne(signer));
+    fake.blockhash = blockhashOf(8);
+    const error = await failure(sender.send(wallet, payOne(signer)));
+    expect(error).toBeInstanceOf(UnsentError);
+    expect(error.message).toContain('that another send has used');
+    expect(fake.sent).toHaveLength(1);
+  });
+});
 describe('T4/nothing-without-a-signature', () => {
   it('sends nothing when the wallet does not sign', async () => {
     const { fake, newSender, signer } = await setUp();

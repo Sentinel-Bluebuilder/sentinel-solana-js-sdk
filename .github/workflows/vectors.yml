@@ -29,9 +29,7 @@ jobs:
           go-version-file: vectors/go.mod
           cache: false
       - name: Write them twice and compare
-        env:
-          SJS_VECTORS: ${{ runner.temp }}/vectors
-        run: bash vectors/run.sh
+        run: SJS_VECTORS="$RUNNER_TEMP/vectors" bash vectors/run.sh
       - name: Say what is new
         run: |
           git diff --stat -- vectors | tee -a "$GITHUB_STEP_SUMMARY"

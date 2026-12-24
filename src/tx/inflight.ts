@@ -9,6 +9,7 @@ import type { SendContext } from './confirm.js';
  * send, so that a crash cannot make it pay twice.
  */
 export interface InFlight {
+  /** 2^63 - 1 when a wallet has put in a blockhash of its own: such a payment lands, or stays unclear. */
   readonly lastValidBlockHeight: bigint;
   /** The signed bytes in base64. Without them the transaction cannot be sent again. */
   readonly raw?: Base64EncodedWireTransaction;

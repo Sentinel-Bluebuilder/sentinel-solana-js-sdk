@@ -78,7 +78,7 @@ export interface Receipt {
 /** What a single send can be given. */
 export interface SendOptions {
   /**
-   * Called with every signed transaction just before it is sent. When it fails, nothing is sent. A later call in the
+   * Called with every signed transaction just before it is sent. When it fails, we send nothing. A later call in the
    * same send means that the transaction before it was refused or has expired, both with proof, so it may be replaced.
    * Drop the record on an `UnsentError`: `settle` would send it. Where several tabs or processes share the records, hold
    * one lock per payment until the send has ended.
@@ -332,27 +332,34 @@ async function record(beforeSend: SendOptions['beforeSend'], sent: InFlight): Pr
 }
 
 async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promise<Result> {
-  const { context } = job;
-  const { config, log, rpc, signal } = context;
+  const { context, paymaster } = job;
+  const { config, label, log, rpc, signal } = context;
 
   let prepared: PreparedTransaction;
   try {
     prepared = await prepare(job);
-    const { lastValidBlockHeight, raw, signature } = prepared;
+  } catch (error) {
+    return { error, sent: error instanceof IndeterminateError };
+  }
+
+  const { raw, signature } = prepared;
+  try {
+    const { lastValidBlockHeight } = prepared;
     signal?.throwIfAborted();
     await record(beforeSend, { lastValidBlockHeight, raw, signature });
     signal?.throwIfAborted();
   } catch (error) {
+    // A paymaster has the whole transaction by now and could send it.
+    if (paymaster !== undefined) return { error: new IndeterminateError(signature, label, error), sent: true };
     return { error, sent: false };
   }
 
-  const { raw, signature } = prepared;
   const options = { encoding: 'base64', preflightCommitment: config.commitment, skipPreflight: true } as const;
   try {
     await rpc.sendTransaction(raw, options).send(abortable(signal));
   } catch (error) {
-    // Refused: nothing was forwarded, so the transaction cannot land and the caller may try again.
-    if (isRefused(error)) {
+    // Refused: nothing was forwarded, so the transaction cannot land, unless a paymaster has it too.
+    if (isRefused(error) && paymaster === undefined) {
       const cause = isTransient(error) ? new TransientRpcError(error) : error;
       return { error: wrapError('sending transaction', cause), sent: false };
     }

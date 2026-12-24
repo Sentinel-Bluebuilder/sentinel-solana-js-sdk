@@ -19,10 +19,10 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { findAssociatedTokenAddress } from '../../src/core/pda.js';
+import { DVPN_PROGRAM_ADDRESS } from '../../src/generated/dvpn/index.js';
 import { connect, defaultRpcConfig, findCause, Sender, UnsentError } from '../../src/index.js';
 import type { ConnectedRpcClient } from '../../src/index.js';
 import { FeeExceedsMaxError, Kora } from '../../src/paymaster/kora.js';
-import { PROGRAM } from '../support/live.js';
 import { createMint, createTokenAccount, mintTo, TOKEN_2022, transferTokens } from '../support/token.js';
 
 const IMAGE = process.env['SENTINEL_LIVE_KORA'];
@@ -49,7 +49,11 @@ const solOf = async (owner: Address): Promise<bigint> => (await client.rpc.getBa
 const newKora = (maxFeeBaseUnits = 0n): Kora =>
   new Kora(client.rpc, { endpoint: KORA_URL, feeToken: mint, maxFeeBaseUnits });
 const newSender = (paymaster?: Kora): Sender =>
-  new Sender({ client, network: { mint, name: 'localnet', programId: PROGRAM }, ...(paymaster && { paymaster }) });
+  new Sender({
+    client,
+    network: { mint, name: 'localnet', programId: DVPN_PROGRAM_ADDRESS },
+    ...(paymaster && { paymaster }),
+  });
 
 /** Asks again until it is there. */
 async function until(what: string, isDone: () => Promise<boolean>): Promise<void> {

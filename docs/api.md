@@ -315,6 +315,7 @@ A signed transaction whose outcome may be asked for later, also by another proce
 
 ```typescript
 interface InFlight {
+  /** 2^63 - 1 when a wallet has put in a blockhash of its own: such a payment lands, or stays unclear. */
   readonly lastValidBlockHeight: bigint;
   /** The signed bytes in base64. Without them the transaction cannot be sent again. */
   readonly raw?: Base64EncodedWireTransaction;
@@ -329,8 +330,8 @@ The transaction may have landed or may still land. Look the signature up before 
 ```typescript
 class IndeterminateError extends SendError {
   override readonly name: "IndeterminateError";
-  readonly signature: Signature;
-  constructor(signature: Signature, label?: string);
+  readonly signature: Signature | undefined;
+  constructor(signature: Signature | undefined, label?: string, cause?: unknown);
 }
 ```
 
@@ -759,7 +760,7 @@ What a single send can be given.
 ```typescript
 interface SendOptions {
   /**
-   * Called with every signed transaction just before it is sent. When it fails, nothing is sent. A later call in the
+   * Called with every signed transaction just before it is sent. When it fails, we send nothing. A later call in the
    * same send means that the transaction before it was refused or has expired, both with proof, so it may be replaced.
    * Drop the record on an `UnsentError`: `settle` would send it. Where several tabs or processes share the records, hold
    * one lock per payment until the send has ended.

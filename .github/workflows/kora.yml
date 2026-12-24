@@ -55,7 +55,7 @@ jobs:
           done
           tail -n 50 "$RUNNER_TEMP/validator.log"
           exit 1
-      - run: npx --no-install vitest run tests/live/kora.test.ts
+      - run: npx --no-install vitest run tests/paymaster/kora-server.test.ts
       - name: What the chain said
         if: ${{ failure() }}
         run: tail -n 100 "$RUNNER_TEMP/validator.log" || true
