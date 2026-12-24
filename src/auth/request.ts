@@ -9,6 +9,7 @@ import {
   type ReadonlyUint8Array,
 } from '@solana/kit';
 
+import { exactBytes } from '../core/fetch.js';
 import { DOMAIN_API_REQUEST, sha256, sign, unixSeconds } from './auth.js';
 
 const MAX_U16 = 0xffff;
@@ -65,7 +66,7 @@ export async function requestMessage(request: Request, signedUnix: bigint, nonce
     getU16Encoder().encode(Math.min(path.length, MAX_U16)),
     path,
     getI64Encoder().encode(signedUnix),
-    nonce,
+    exactBytes(nonce, NONCE_BYTES),
     await sha256(request.body ?? new Uint8Array()),
   ]);
 }

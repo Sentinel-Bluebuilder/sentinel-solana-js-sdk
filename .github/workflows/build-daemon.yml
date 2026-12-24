@@ -1,0 +1,73 @@
+# Builds the public Go daemon, for tests that talk to a real node, a real provider and a real client on one computer.
+# Runs only in the public test repository, by hand. The network that it belongs to is set at build time.
+name: build-daemon
+
+on:
+  workflow_dispatch:
+    inputs:
+      network:
+        description: Name of the network
+        required: true
+        default: devnet
+      program:
+        description: Address of the program
+        required: true
+      mint:
+        description: Address of the token
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-daemon
+  cancel-in-progress: true
+
+env:
+  SOURCE_COMMIT: 26de52407c5b722cfecad1772dcbeefd984ef6d0
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sentinel-official/sentinel-solana
+          ref: ${{ env.SOURCE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: sentinel-dvpnd/go.mod
+          cache: false
+      - name: Build
+        working-directory: sentinel-dvpnd
+        env:
+          SENTINEL_NETWORK: ${{ inputs.network }}
+          SENTINEL_PROGRAM_ID: ${{ inputs.program }}
+          SENTINEL_MINT: ${{ inputs.mint }}
+        run: |
+          set -euo pipefail
+          for value in "$SENTINEL_NETWORK" "$SENTINEL_PROGRAM_ID" "$SENTINEL_MINT"; do
+            [[ "$value" =~ ^[0-9A-Za-z]+$ ]]
+          done
+          make build
+          ./bin/sentinel-dvpnd --help
+          mkdir ../upload
+          mv bin/sentinel-dvpnd ../upload/
+      - name: Record what was built
+        working-directory: upload
+        run: |
+          set -euo pipefail
+          sha256sum sentinel-dvpnd | tee SHA256SUMS
+          {
+            echo "source: sentinel-official/sentinel-solana $SOURCE_COMMIT"
+            go version
+          } | tee BUILD.txt
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sentinel-dvpnd-linux-amd64
+          path: upload/
+          if-no-files-found: error
+          retention-days: 7

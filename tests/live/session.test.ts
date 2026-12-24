@@ -97,6 +97,8 @@ describe.skipIf(KEY_FILE === undefined)('T6/live-session', { timeout: 180_000 },
     const { ledger } = await api.sendChannelVoucher(channel.address, { voucher: await sign(escrow) });
     expect(ledger.cumulativeBaseUnits).toBe(escrow);
     expect(await api.getSession(opened.sessionId)).toMatchObject({ status: 'active' });
+    expect((await api.getChannel(channel.address)).ledger.cumulativeBaseUnits).toBe(escrow);
+    expect(await api.getHealth()).toBeTypeOf('object');
 
     const events = decodeEvents(await api.getSessionEvents(opened.sessionId));
     await api.closeSession(opened.sessionId);

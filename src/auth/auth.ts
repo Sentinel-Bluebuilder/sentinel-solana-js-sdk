@@ -152,6 +152,7 @@ export interface SignedMessage {
   readonly signer: Address;
 }
 
+/** How signed metadata is read and what it is checked against. */
 export interface VerifyMetadataOptions<M> {
   readonly check: MetadataCheck;
   readonly claims: (metadata: M) => MetadataClaims;

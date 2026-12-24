@@ -1132,6 +1132,17 @@ class GrantUnreadError extends Error {
 }
 ```
 
+### auth.InvalidEncodingError
+
+The text is not what a ticket looks like.
+
+```typescript
+class InvalidEncodingError extends Error {
+  override readonly name: "InvalidEncodingError";
+  constructor(detail: string, options?: ErrorOptions);
+}
+```
+
 ### auth.InvalidSignatureError
 
 The signature does not belong to the signer and the message.
@@ -1256,6 +1267,93 @@ interface SignedMessage {
 }
 ```
 
+### auth.SignedTicket
+
+A ticket with the signature of its provider or of a key that the provider allowed.
+
+```typescript
+interface SignedTicket {
+  readonly signature: ReadonlyUint8Array;
+  readonly signer: Address;
+  readonly ticket: Ticket;
+}
+```
+
+### auth.SignedTicketRequest
+
+A ticket request with the signature of the subscriber or of a key that the subscriber allowed.
+
+```typescript
+interface SignedTicketRequest {
+  readonly request: TicketRequest;
+  readonly signature: ReadonlyUint8Array;
+  readonly signer: Address;
+}
+```
+
+### auth.TICKET_VERSION
+
+```typescript
+const TICKET_VERSION: 1;
+```
+
+### auth.Ticket
+
+What a provider allows a user on one node.
+
+```typescript
+interface Ticket {
+  /** In bytes. */
+  readonly dataCapBytes: bigint;
+  readonly expiresUnix: bigint;
+  readonly issuedUnix: bigint;
+  readonly maxConnections: number;
+  readonly node: Address;
+  readonly nonce: Nonce;
+  readonly provider: Address;
+  readonly subscription: Address;
+  readonly user: Address;
+  readonly version: number;
+}
+```
+
+### auth.TicketExpiredError
+
+The ticket is no longer valid.
+
+```typescript
+class TicketExpiredError extends Error {
+  override readonly name: "TicketExpiredError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### auth.TicketNodeMismatchError
+
+The ticket is for another node.
+
+```typescript
+class TicketNodeMismatchError extends Error {
+  override readonly name: "TicketNodeMismatchError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### auth.TicketRequest
+
+Asks a provider for a ticket.
+
+```typescript
+interface TicketRequest {
+  readonly node: Address;
+  readonly nonce: Nonce;
+  readonly provider: Address;
+  readonly requestedUnix: bigint;
+  readonly subscription: Address;
+  readonly version: number;
+}
+```
+
 ### auth.UnauthorizedError
 
 The signer is not the owner and holds no grant.
@@ -1264,6 +1362,17 @@ The signer is not the owner and holds no grant.
 class UnauthorizedError extends Error {
   override readonly name: "UnauthorizedError";
   constructor(detail?: string, options?: ErrorOptions);
+}
+```
+
+### auth.UnsupportedTicketVersionError
+
+The ticket has a version that this SDK does not know.
+
+```typescript
+class UnsupportedTicketVersionError extends Error {
+  override readonly name: "UnsupportedTicketVersionError";
+  constructor(version: number, options?: ErrorOptions);
 }
 ```
 
@@ -1283,6 +1392,22 @@ interface VerifyMetadataOptions<M> {
 }
 ```
 
+### auth.VerifyTicketOptions
+
+What a ticket is checked against.
+
+```typescript
+interface VerifyTicketOptions {
+  /** Without it only the provider owner's own signature counts. */
+  readonly grants?: GrantSource | undefined;
+  readonly node: Address;
+  /** The caller may pass the time of the chain. */
+  readonly now: Date;
+  readonly providerOwner: Address;
+  readonly signal?: AbortSignal | undefined;
+}
+```
+
 ### auth.authorize
 
 Passes when the signer is the owner or holds a grant with the permission.
@@ -1297,6 +1422,54 @@ Parses the payload; `decode` checks it and gives it its type.
 
 ```typescript
 function decodeSignedMessage<T>(message: SignedMessage, decode: (value: unknown) => T): T;
+```
+
+### auth.decodeTicket
+
+Reads a ticket. It says nothing about the signature: that is `verifyTicket`.
+
+```typescript
+function decodeTicket(encoded: string): SignedTicket;
+```
+
+### auth.encodeSignedTicket
+
+The ticket as text, as a node expects it.
+
+```typescript
+function encodeSignedTicket(signed: SignedTicket): string;
+```
+
+### auth.encodeSignedTicketRequest
+
+The ticket request as text, as a provider expects it.
+
+```typescript
+function encodeSignedTicketRequest(signed: SignedTicketRequest): string;
+```
+
+### auth.encodeTicket
+
+The bytes that the signature of a ticket covers.
+
+```typescript
+function encodeTicket(ticket: Ticket): ReadonlyUint8Array;
+```
+
+### auth.encodeTicketRequest
+
+The bytes that the signature of a ticket request covers.
+
+```typescript
+function encodeTicketRequest(request: TicketRequest): ReadonlyUint8Array;
+```
+
+### auth.hashTicket
+
+The SHA-256 of the ticket without its signature.
+
+```typescript
+function hashTicket(ticket: Ticket): Promise<Uint8Array>;
 ```
 
 ### auth.newDomain
@@ -1321,6 +1494,14 @@ Signs a message for one purpose.
 
 ```typescript
 function sign(signer: MessagePartialSigner, purpose: Domain, message: ReadonlyUint8Array): Promise<Uint8Array>;
+```
+
+### auth.signTicketRequest
+
+Signs a ticket request.
+
+```typescript
+function signTicketRequest(signer: MessagePartialSigner, request: TicketRequest): Promise<SignedTicketRequest>;
 ```
 
 ### auth.unixSeconds
@@ -1356,6 +1537,14 @@ Throws unless the signature is good for the payload as received.
 
 ```typescript
 function verifySignedMessage(message: SignedMessage, purpose: Domain): Promise<void>;
+```
+
+### auth.verifyTicket
+
+Checks signature, signer, node and time of a ticket, in this order.
+
+```typescript
+function verifyTicket(signed: SignedTicket, options: VerifyTicketOptions): Promise<void>;
 ```
 
 ### computeUnits

@@ -1,0 +1,71 @@
+# Builds the distributor program from the public source, for the tests that load it into LiteSVM.
+# Runs only in the public test repository, by hand. The program is not deployed on devnet, so there is nothing to dump.
+name: build-distributor
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-distributor
+  cancel-in-progress: true
+
+env:
+  SOURCE_COMMIT: 26de52407c5b722cfecad1772dcbeefd984ef6d0
+  # From sentinel-programs/Anchor.toml of that commit; the platform tools version comes from its Cargo.toml.
+  SOLANA_VERSION: 4.3.2
+  SOLANA_SHA256: 5c9599d7fa397375df69d58e8d4f550ee45463dd6d1ecad9e5a1f053ce8e0933
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Two builds of the same source: compare their SHA256SUMS.
+        run: [a, b]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sentinel-official/sentinel-solana
+          ref: ${{ env.SOURCE_COMMIT }}
+          persist-credentials: false
+      - name: Install the Solana tools
+        run: |
+          set -euo pipefail
+          file=solana-release-x86_64-unknown-linux-gnu.tar.bz2
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/anza-xyz/agave/releases/download/v$SOLANA_VERSION/$file"
+          echo "$SOLANA_SHA256  $RUNNER_TEMP/$file" | sha256sum --check
+          tar -xjf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/solana-release/bin" >> "$GITHUB_PATH"
+      - name: Build
+        working-directory: sentinel-programs
+        run: |
+          set -euo pipefail
+          cargo build-sbf --version
+          mkdir -p "$RUNNER_TEMP/out"
+          cargo build-sbf --manifest-path programs/distributor/Cargo.toml --sbf-out-dir "$RUNNER_TEMP/out" -- --locked
+          git diff --exit-code
+      - name: Record what was built
+        run: |
+          set -euo pipefail
+          mkdir upload
+          cp "$RUNNER_TEMP/out/distributor.so" upload/
+          cd upload
+          sha256sum distributor.so | tee SHA256SUMS
+          {
+            echo "source: sentinel-official/sentinel-solana $SOURCE_COMMIT"
+            echo "bytes: $(stat -c %s distributor.so)"
+            cargo build-sbf --version
+          } | tee BUILD.txt
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distributor-${{ matrix.run }}
+          path: upload/
+          if-no-files-found: error
+          retention-days: 7

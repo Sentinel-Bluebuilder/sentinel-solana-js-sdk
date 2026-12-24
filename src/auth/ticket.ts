@@ -8,12 +8,14 @@ import {
   getStructCodec,
   getU64Codec,
   getU8Codec,
+  transformCodec,
   type Address,
   type FixedSizeCodec,
   type MessagePartialSigner,
   type ReadonlyUint8Array,
 } from '@solana/kit';
 
+import { exactBytes } from '../core/fetch.js';
 import { PERM_ISSUE_TICKETS } from '../program/program.js';
 import {
   authorize,
@@ -108,6 +110,7 @@ export interface TicketRequest {
   readonly version: number;
 }
 
+/** What a ticket is checked against. */
 export interface VerifyTicketOptions {
   /** Without it only the provider owner's own signature counts. */
   readonly grants?: GrantSource | undefined;
@@ -175,6 +178,11 @@ export async function verifyTicket(signed: SignedTicket, options: VerifyTicketOp
   if (unixSeconds(now) >= ticket.expiresUnix) throw new TicketExpiredError();
 }
 
+/** Kit alone fills up what is too short and cuts what is too long, and then the text is of another ticket. */
+function bytesCodec(size: number): FixedSizeCodec<ReadonlyUint8Array> {
+  return transformCodec(fixCodecSize(getBytesCodec(), size), (bytes: ReadonlyUint8Array) => exactBytes(bytes, size));
+}
+
 function decodeBase64(encoded: string, size: number): ReadonlyUint8Array {
   // As in Go: line breaks are skipped, anything else that is not Base64 is an error. Kit's own decoder is laxer.
   const text = encoded.replace(/[\r\n]/g, '');
@@ -191,7 +199,7 @@ function signedTicketCodec(): FixedSizeCodec<SignedTicket> {
   return getStructCodec([
     ['ticket', ticketCodec()],
     ['signer', getAddressCodec()],
-    ['signature', fixCodecSize(getBytesCodec(), SIGNATURE_BYTES)],
+    ['signature', bytesCodec(SIGNATURE_BYTES)],
   ]);
 }
 
@@ -199,7 +207,7 @@ function signedTicketRequestCodec(): FixedSizeCodec<SignedTicketRequest> {
   return getStructCodec([
     ['request', ticketRequestCodec()],
     ['signer', getAddressCodec()],
-    ['signature', fixCodecSize(getBytesCodec(), SIGNATURE_BYTES)],
+    ['signature', bytesCodec(SIGNATURE_BYTES)],
   ]);
 }
 
@@ -214,7 +222,7 @@ function ticketCodec(): FixedSizeCodec<Ticket> {
     ['expiresUnix', getI64Codec()],
     ['dataCapBytes', getU64Codec()],
     ['maxConnections', getU8Codec()],
-    ['nonce', fixCodecSize(getBytesCodec(), NONCE_BYTES)],
+    ['nonce', bytesCodec(NONCE_BYTES)],
   ]);
 }
 
@@ -225,6 +233,6 @@ function ticketRequestCodec(): FixedSizeCodec<TicketRequest> {
     ['node', getAddressCodec()],
     ['provider', getAddressCodec()],
     ['requestedUnix', getI64Codec()],
-    ['nonce', fixCodecSize(getBytesCodec(), NONCE_BYTES)],
+    ['nonce', bytesCodec(NONCE_BYTES)],
   ]);
 }

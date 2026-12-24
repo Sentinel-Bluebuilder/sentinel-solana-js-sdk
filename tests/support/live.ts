@@ -131,10 +131,11 @@ export class Live {
     }
   }
 
+  /** A free one stays: a provider gave it to this wallet, and it cannot get another by itself. */
   async #closeSubscriptions(): Promise<void> {
     const { owner, sdk, signer } = this;
     const found = await sdk.read.subscriptions.find([filters.subscriptionOwnerFilter(owner)]);
-    for (const { address: subscription, value } of found) {
+    for (const { address: subscription, value } of found.filter(({ value }) => value.price > 0n)) {
       const { rentRecipient } = value;
       await this.send('close_subscription', sdk.user.closeSubscription({ rentRecipient, signer, subscription }));
     }
