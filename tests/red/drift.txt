@@ -10,3 +10,19 @@ a run that saw nothing looks like a good one|tests/support/drift.ts|s/notKnown\.
 what changed is not named|tests/support/drift.ts|s/changed\.length > 0/changed.length < 0/|tests/drift/warnings.test.ts
 what could not be read is not named|tests/support/drift.ts|s/notKnown\.length > 0/notKnown.length < 0/|tests/drift/warnings.test.ts
 a second line of a warning is lost|tests/support/drift.ts|s/\.replaceAll\('\\n', '%0A'\)//|tests/drift/warnings.test.ts
+a file that changed is taken for the same|tests/support/originals.ts|s/now === hash/now !== undefined/|tests/drift/originals.test.ts
+a file that is gone is taken for unknown|tests/support/originals.ts|s/\{ state: 'changed', what: now === undefined/{ state: now === undefined ? 'not known' : 'changed', what: now === undefined/|tests/drift/originals.test.ts
+without an answer every file counts as gone|tests/support/originals.ts|s/if \(tree === undefined\) return[^\n]*\n//; s/tree\.get\(path\)/tree?.get(path)/|tests/drift/originals.test.ts
+a new Go file is not seen|tests/support/originals.ts|s/\.filter\(isNew\)/.filter(() => false)/|tests/drift/originals.test.ts
+a new Go folder is not seen|tests/support/originals.ts|s/ .. !packages\.includes\(folderOf\(path\)\)//|tests/drift/originals.test.ts
+a new Go test counts as code|tests/support/originals.ts|s/\(\?<!_test\)//|tests/drift/originals.test.ts
+a file that nobody needs is reported each week|tests/support/originals.ts|s/!notFollowed\.includes\(path\)/path !== ''/|tests/drift/originals.test.ts
+the header of the account counts as code|tests/support/originals.ts|s/PROGRAM_HEADER_BYTES = 45/PROGRAM_HEADER_BYTES = 0/|tests/drift/originals.test.ts
+what stands behind the program is not looked at|tests/support/originals.ts|s/now\.subarray\(code\.length\)\.every\(\(byte\) => byte === 0\)/now.length > 0/|tests/drift/originals.test.ts
+room behind the program counts as a change|tests/support/originals.ts|s/now\.subarray\(code\.length\)\.every\(\(byte\) => byte === 0\)/now.length === code.length/|tests/drift/originals.test.ts
+a program that is gone is taken for unknown|tests/support/originals.ts|s/account === null\) return \{ state: 'changed'/account === null) return { state: 'not known'/|tests/drift/originals.test.ts
+a list that was cut off is believed|tests/support/originals.ts|s/ .. answer\.truncated !== false//|tests/drift/originals.test.ts
+a refused answer is believed|tests/support/originals.ts|s/response\.ok \?/response.status > 0 ?/|tests/drift/originals.test.ts
+an answer that is no JSON ends the run|tests/support/originals.ts|s/return undefined; \/\/ no answer[^\n]*/throw new Error('no answer');/|tests/drift/originals.test.ts
+the token is not sent|tests/support/originals.ts|s/token !== undefined && token !== ''/token === ''/|tests/drift/originals.test.ts
+git hashes without the length|tests/support/originals.ts|s/blob \$\{String\(bytes\.length\)\}/blob/|tests/drift/originals.test.ts
