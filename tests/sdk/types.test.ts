@@ -7,8 +7,15 @@ import type { Address, TransactionSigner } from '@solana/kit';
 
 import type { ChannelPlan, ChannelQuery } from '../../src/sdk/check.js';
 import type { Sentinel } from '../../src/sdk/sdk.js';
+import { termsOf, type ChannelPrices } from '../../src/session/session.js';
 
-type Never = (sdk: Sentinel, node: Address, signer: TransactionSigner, plan: ChannelPlan) => void;
+type Never = (
+  sdk: Sentinel,
+  node: Address,
+  signer: TransactionSigner,
+  plan: ChannelPlan,
+  prices: ChannelPrices,
+) => void;
 
 const wrong: Record<string, Never> = {
   'T14/bigint-only': (sdk, node, signer) => {
@@ -28,10 +35,18 @@ const wrong: Record<string, Never> = {
     // @ts-expect-error -- an operator does not govern
     void sdk.operator.setParams;
   },
+  'T14/wrong-unit': (_sdk, _node, _signer, _plan, prices) => {
+    // @ts-expect-error -- a price does not say what it is for
+    void termsOf(prices.channelPricePerHour, prices);
+    // @ts-expect-error -- nothing is sold by the day
+    void termsOf('per_day', prices);
+    // @ts-expect-error -- the price of a lease is not the price of a channel
+    void termsOf('per_hour', { leasePricePerHour: 1n });
+  },
 };
 
 describe('T14/compiler', () => {
   it('has a case for each rule', () => {
-    expect(Object.keys(wrong)).toHaveLength(3);
+    expect(Object.keys(wrong)).toHaveLength(4);
   });
 });

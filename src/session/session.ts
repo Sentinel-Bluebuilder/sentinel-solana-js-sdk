@@ -50,6 +50,12 @@ export class PrepayZeroError extends Error {
 /** What is paid for: traffic or time. */
 export type Basis = (typeof BASES)[number];
 
+/** The prices of a node for a channel, from its account or its metadata. */
+export interface ChannelPrices {
+  readonly channelPricePerGb: bigint;
+  readonly channelPricePerHour: bigint;
+}
+
 /** The limits of a prepaid block, in bytes or in seconds, as the basis says. */
 export interface PrepayLimits {
   readonly configured: bigint;
@@ -103,6 +109,11 @@ export function prepayBlock(terms: Terms, { configured, maximum, minimum }: Prep
   if (block === 0n) throw new PrepayZeroError();
   if (terms.price > 0n && owed(terms.basis, terms.price, block) < MIN_PREPAY_PRICE) throw new PrepayTooSmallError();
   return block;
+}
+
+/** The terms of a node for a channel. The price comes with its basis, so that the two cannot be mixed up. */
+export function termsOf(basis: Basis, { channelPricePerGb, channelPricePerHour }: ChannelPrices): Terms {
+  return { basis, price: parseBasis(basis) === 'per_hour' ? channelPricePerHour : channelPricePerGb };
 }
 
 /** By how much two counts of the same usage may differ: a part of the local count and one block, rounded up. */

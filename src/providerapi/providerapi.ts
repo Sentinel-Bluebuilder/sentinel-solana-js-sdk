@@ -1,0 +1,103 @@
+import type { Address } from '@solana/kit';
+
+import { parsePeerUrl, peerUrlText, type PeerUrl } from '../api/peer-url.js';
+import { decodeJson } from '../api/schema.js';
+import { ApiCaller, type ClientOptions, type HttpTransport } from '../api/validated-transport.js';
+import {
+  DOMAIN_PROVIDER_METADATA,
+  METADATA_TTL_SECONDS,
+  METADATA_VERSION,
+  verifyMetadata as verify,
+} from '../auth/auth.js';
+import type { GrantSource, MetadataClaims, SignedMessage } from '../auth/auth.js';
+import type { Provider } from '../generated/dvpn/accounts/provider.js';
+import { PERM_SIGN_PROVIDER_METADATA, providerUri } from '../program/program.js';
+import { metadataSchema, ProviderApi, type Metadata } from './api.js';
+
+export interface DiscoverOptions extends ClientOptions {
+  /** Says whether the operator may sign for the owner, normally the program client. */
+  readonly grants?: GrantSource | undefined;
+  /** The local clock when it is not given. */
+  readonly now?: Date | undefined;
+  readonly programId: Address;
+  /** The provider as it is on the chain. */
+  readonly provider: Pick<Provider, 'owner' | 'uri' | 'uriLen'>;
+  readonly providerAddress: Address;
+  readonly signal?: AbortSignal | undefined;
+}
+
+/** Metadata that is proved, and where it came from. */
+export interface Discovered {
+  readonly metadata: Metadata;
+  readonly url: PeerUrl;
+}
+
+export interface PinnedClientOptions extends Omit<ClientOptions, 'transport'> {
+  /** The SHA-256 of the certificate, from the metadata of the provider. */
+  readonly fingerprint: string;
+  /** It must check the certificate. `fetch` cannot. */
+  readonly transport: HttpTransport;
+}
+
+export interface VerifyMetadataOptions {
+  readonly grants?: GrantSource | undefined;
+  readonly now: Date;
+  readonly owner: Address;
+  readonly programId: Address;
+  readonly providerAddress: Address;
+  readonly signal?: AbortSignal | undefined;
+}
+
+/** Asks a provider for its metadata, at the address that it has on the chain, and proves who wrote it. */
+export async function discover(options: DiscoverOptions): Promise<Discovered> {
+  const { grants, now, programId, provider, providerAddress, signal } = options;
+  const url = parsePeerUrl(providerUri(provider));
+  const signed = await newInsecureClient(peerUrlText(url), options).getMetadata({ signal });
+  const metadata = await verifyMetadata(signed, {
+    grants,
+    now: now ?? new Date(),
+    owner: provider.owner,
+    programId,
+    providerAddress,
+    signal,
+  });
+
+  metadata.api.urls.forEach(parsePeerUrl);
+  return { metadata, url };
+}
+
+/** A client that does not check who the server is. It is only for answers that are signed themselves. */
+export function newInsecureClient(baseUrl: string, options: ClientOptions = {}): ProviderApi {
+  const { allowPrivateAddress, timeoutMs, transport } = options;
+  return new ProviderApi(new ApiCaller({ allowPrivateAddress, baseUrl, timeoutMs, transport }));
+}
+
+/** A client that checks the certificate of the provider. */
+export function newPinnedClient(baseUrl: string, options: PinnedClientOptions): ProviderApi {
+  const { allowPrivateAddress, fingerprint, timeoutMs, transport } = options;
+  return new ProviderApi(new ApiCaller({ allowPrivateAddress, baseUrl, fingerprint, timeoutMs, transport }));
+}
+
+/** Checks the signature, the content and the age of the metadata of a provider, and gives the metadata. */
+export function verifyMetadata(signed: SignedMessage, options: VerifyMetadataOptions): Promise<Metadata> {
+  const { grants, now, owner, programId, providerAddress, signal } = options;
+  return verify(signed, {
+    check: {
+      domain: DOMAIN_PROVIDER_METADATA,
+      expected: { operator: signed.signer, owner, programId, subject: providerAddress, version: METADATA_VERSION },
+      now,
+      permission: PERM_SIGN_PROVIDER_METADATA,
+      ttlSeconds: METADATA_TTL_SECONDS,
+    },
+    claims,
+    // Read from the bytes, because only there a name that is given twice can be seen.
+    decode: () => decodeJson(metadataSchema, new Uint8Array(signed.payload)),
+    grants,
+    signal,
+  });
+}
+
+function claims(metadata: Metadata): MetadataClaims {
+  const { expiresAt, issuedAt, operator, owner, programId, provider, version } = metadata;
+  return { expiresUnix: expiresAt, issuedUnix: issuedAt, operator, owner, programId, subject: provider, version };
+}

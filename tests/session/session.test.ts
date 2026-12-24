@@ -199,3 +199,16 @@ describe('T2/tolerance-headroom-usage-edges', () => {
     }
   });
 });
+
+describe('T1/go/session/termsOf', () => {
+  const prices = { channelPricePerGb: 7n, channelPricePerHour: 11n };
+
+  it('gives the price that belongs to the basis', () => {
+    expect(session.termsOf('per_gb', prices)).toEqual({ basis: 'per_gb', price: 7n });
+    expect(session.termsOf('per_hour', prices)).toEqual({ basis: 'per_hour', price: 11n });
+  });
+
+  it('refuses a basis that does not exist, also from plain JavaScript', () => {
+    expect(() => session.termsOf('per_day' as never, prices)).toThrow(session.InvalidBasisError);
+  });
+});

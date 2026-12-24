@@ -14,8 +14,11 @@
     "./dvpn": "./dist/generated/dvpn/index.js",
     "./dvpn/filters": "./dist/generated/dvpn/filters/index.js",
     "./keys": "./dist/key/key.js",
+    "./node-transport": "./dist/api/node-transport.js",
+    "./nodeapi": "./dist/nodeapi/index.js",
     "./paymaster": "./dist/paymaster/kora.js",
-    "./testing": "./dist/testing/auth.js"
+    "./providerapi": "./dist/providerapi/index.js",
+    "./testing": "./dist/testing/index.js"
   },
   "files": [
     "dist"
@@ -64,6 +67,7 @@
     "@connectrpc/connect": "2.4.2",
     "@connectrpc/connect-node": "2.4.2",
     "@eslint/js": "10.0.1",
+    "@noble/hashes": "2.5.1",
     "@types/node": "^22.0.0",
     "@types/ws": "8.18.2",
     "@vitest/coverage-v8": "5.1.2",

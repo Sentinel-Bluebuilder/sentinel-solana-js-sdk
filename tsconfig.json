@@ -19,7 +19,20 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "declaration": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "sentinel-solana-js-sdk": ["./src/index.ts"],
+      "sentinel-solana-js-sdk/daemon": ["./src/daemon/daemon.ts"],
+      "sentinel-solana-js-sdk/distributor": ["./src/generated/distributor/index.ts"],
+      "sentinel-solana-js-sdk/dvpn": ["./src/generated/dvpn/index.ts"],
+      "sentinel-solana-js-sdk/dvpn/filters": ["./src/generated/dvpn/filters/index.ts"],
+      "sentinel-solana-js-sdk/keys": ["./src/key/key.ts"],
+      "sentinel-solana-js-sdk/node-transport": ["./src/api/node-transport.ts"],
+      "sentinel-solana-js-sdk/nodeapi": ["./src/nodeapi/index.ts"],
+      "sentinel-solana-js-sdk/paymaster": ["./src/paymaster/kora.ts"],
+      "sentinel-solana-js-sdk/providerapi": ["./src/providerapi/index.ts"],
+      "sentinel-solana-js-sdk/testing": ["./src/testing/index.ts"]
+    }
   },
   "include": ["src", "tests", "examples"]
 }
