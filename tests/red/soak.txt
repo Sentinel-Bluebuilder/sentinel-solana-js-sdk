@@ -1,0 +1,16 @@
+the record is written after the send|tests/support/soak.ts|s/          journal\.add\(\{\n(            amount.*?)\n          \}\);/          setTimeout(() => { journal.add({\n$1\n          }); }, 500);/s|tests/tx/soak.test.ts
+a kill makes the next process pay again|tests/support/soak.ts|s/if \(open === undefined\) \{/if (open === undefined \x7c\x7c tries === 1) {/|tests/tx/soak.test.ts
+a payment that is not clear is made again|tests/support/soak.ts|s/if \(outcome\.state === 'unknown'\) return;/if (outcome.state === 'unknown') { this.#end(bill, 'unpaid'); return; }/|tests/tx/soak.test.ts
+expired is taken for unpaid without a look at the account|tests/support/soak.ts|s/ \x7c\x7c \(outcome\.state === 'expired' && \(await this\.#options\.isPaid\(bill, outcome\.slot\)\)\)//|tests/tx/soak.test.ts
+nothing is disturbed|tests/support/soak.ts|s/if \(next === undefined \x7c\x7c /if (next !== null \x7c\x7c /|tests/tx/soak.test.ts
+a line that was cut off stays|tests/support/soak.ts|s/const whole = text\.slice\([^;]+;/const whole = text;/|tests/tx/soak.test.ts
+two payments of one bill are not seen|tests/support/soak.ts|s/size \?\? 0\) > 1/size ?? 0) > 2/|tests/tx/soak.test.ts
+a payment that the chain does not have is not seen|tests/support/soak.ts|s/lost: \[\.\.\.landed\]\.filter\(\(bill\) => !onChain\.has\(bill\)\)/lost: []/|tests/tx/soak.test.ts
+a payment that the journal does not know is not seen|tests/support/soak.ts|s/unnoticed: paid\.filter\(\(bill\) => !landed\.has\(bill\)\)/unnoticed: []/|tests/tx/soak.test.ts
+a signature that was not written down is not seen|tests/support/soak.ts|s/\.filter\(\(signature\) => !recorded\.has\(signature\)\)/.filter(() => false)/|tests/tx/soak.test.ts
+the run goes on after a double payment|tests/support/soak.ts|s/if \(paidTwice\.length > 0\) throw new PaidTwiceError\(paidTwice\);//|tests/tx/soak.test.ts
+the limit is not held|tests/support/soak.ts|s/if \(spent > limit\) throw new SpendingLimitError\(what, spent, limit\);//|tests/tx/soak.test.ts
+every instruction is a payment|tests/support/soak.ts|s/bytes !== undefined && isFunding\(bytes\)/bytes !== undefined/|tests/tx/soak.test.ts
+more money than expected is only noted|tests/support/soak.ts|s/  throw new UnexplainedEscrowError\(got, expected\);/  return false;/|tests/tx/soak.test.ts
+a wrong escrow does not look for a double payment|tests/support/soak.ts|s/    refusePaidTwice\(journal\.lines, payments\);\n//|tests/tx/soak.test.ts
+a history that comes late ends the look for it|tests/support/soak.ts|s/const HISTORY_TRIES = 3;/const HISTORY_TRIES = 1;/|tests/tx/soak.test.ts

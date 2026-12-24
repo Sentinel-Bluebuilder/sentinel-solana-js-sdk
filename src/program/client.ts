@@ -17,6 +17,9 @@ import { wrapError } from '../core/wrap-error.js';
 import { channelNodeFilter, channelOwnerFilter } from '../generated/dvpn/filters/index.js';
 import * as dvpn from '../generated/dvpn/index.js';
 import { checkNetworkName, type Network } from '../version/version.js';
+import { checkNames } from '../validate/validate.js';
+
+const NAMES: Readonly<Record<keyof ClientOptions, true>> = { commitment: true, network: true, rpc: true };
 
 const MS_PER_SECOND = 1000;
 
@@ -90,7 +93,9 @@ export class Client implements GrantSource {
   readonly #rpc: ClientOptions['rpc'];
   readonly #source: AccountSource;
 
-  constructor({ commitment, network, rpc }: ClientOptions) {
+  constructor(options: ClientOptions) {
+    checkNames(options, NAMES);
+    const { commitment, network, rpc } = options;
     checkNetworkName(network.name);
     this.network = network;
     this.#rpc = rpc;

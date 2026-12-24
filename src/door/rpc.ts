@@ -19,6 +19,8 @@ const NAMES: Readonly<Record<keyof RpcConfig, true>> = {
   wsUrl: true,
 };
 
+const OPTION_NAMES: Readonly<Record<keyof ClientOptions, true>> = { transport: true };
+
 /** The public mainnet address is not for apps, so mainnet has none. */
 const DEFAULT_URLS: Readonly<Partial<Record<NetworkName, RpcUrls>>> = {
   devnet: { url: 'https://api.devnet.solana.com', wsUrl: 'wss://api.devnet.solana.com' },
@@ -82,6 +84,7 @@ export function dialWs(config: RpcConfig): RpcSubscriptions<SolanaRpcSubscriptio
 /** A client for the configured address. All clients for one address share its door. */
 export function newClient(config: RpcConfig, options: ClientOptions = {}): RpcClient {
   checkNames(config, NAMES);
+  checkNames(options, OPTION_NAMES);
   const door = doorOf(config.url);
   const attempt = createAttempt(config, options.transport ?? fetchTransport(config.url));
   const transport = createDoorTransport({ attempt, door, off: config.useDoor === false });

@@ -1,0 +1,19 @@
+an error always has a cause|src/tx/errors.ts|s/cause === undefined \? undefined : \{ cause \}/{ cause }/|tests/tx/errors.test.ts
+the label is not said|src/tx/errors.ts|s/label === undefined \? message : [^,]+,/message,/|tests/tx/errors.test.ts
+a failed retry does not say what came before|src/tx/errors.ts|s/an earlier try expired, and the next one was not sent: //|tests/tx/errors.test.ts
+a failed retry loses its cause|src/tx/errors.ts|s/(not sent: [^\n]+), \{ cause, label \}/$1, { label }/|tests/tx/errors.test.ts
+an unclear outcome does not name the transaction|src/tx/errors.ts|s/transaction \$\{signature \?\? 'at the paymaster'\}/transaction/|tests/tx/errors.test.ts
+the size and the limit are not said|src/tx/errors.ts|s/transaction too large: [^`]+`/transaction too large`/|tests/tx/errors.test.ts
+a transient error loses its cause|src/tx/errors.ts|s/(transient rpc error: [^\n]+), \{ cause \}/$1/|tests/tx/errors.test.ts
+an error of a program loses its cause|src/tx/program-error.ts|s/, \{ cause \}\);/);/|tests/tx/errors.test.ts
+a code that the program does not have gets a name|src/tx/program-error.ts|s/if \(message !== undefined\) return new ProgramError\('dvpn'/return new ProgramError('dvpn'/|tests/tx/errors.test.ts
+a code that the distributor does not have gets a name|src/tx/program-error.ts|s/if \(message !== undefined\) return new ProgramError\('distributor'/return new ProgramError('distributor'/|tests/tx/errors.test.ts
+an error that the logs name is named again|src/tx/program-error.ts|s/ && decoded\.errorName === undefined//|tests/tx/errors.test.ts
+the programs are mixed up|src/tx/program-error.ts|s/new ProgramError\('distributor'/new ProgramError('dvpn'/|tests/tx/errors.test.ts
+the key for the server may break the header|src/paymaster/kora.ts|s/!HEADER_VALUE\.test\([^\n]+\)\) \{/false) {/|tests/paymaster/kora.test.ts
+the user pays without being asked|src/paymaster/kora.ts|s/config\.fallback \?\? false/config.fallback ?? true/|tests/paymaster/kora.test.ts
+the server does not get its key|src/paymaster/kora.ts|s/\{ apiKey: config\.apiKey \}/{}/|tests/paymaster/kora.test.ts
+every refusal is taken for a method that is off|src/paymaster/kora.ts|s/if \(findCause\(error, UnexpectedStatusError\)\?\.status !== HTTP_METHOD_NOT_ALLOWED\) throw error;//|tests/paymaster/kora.test.ts
+a transaction without a payer goes to the server|src/paymaster/kora.ts|s/if \(feePayer === undefined\) throw[^;]+;//|tests/paymaster/kora.test.ts
+the read of the mint cannot be stopped|src/paymaster/kora.ts|s/send\(signal && \{ abortSignal: signal \}\)/send()/|tests/paymaster/kora.test.ts
+the price and the limit are not said|src/paymaster/kora.ts|s/fee exceeds max: [^`]+`/fee exceeds max`/|tests/paymaster/kora.test.ts

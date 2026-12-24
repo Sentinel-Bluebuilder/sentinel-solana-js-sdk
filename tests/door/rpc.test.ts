@@ -83,6 +83,8 @@ describe('T1/go/cli/commitment/TestValidate_RefusesTheProcessedCommitment', () =
       validateRpcConfig(wrong);
     }).toThrow(want);
     expect(() => newClient(wrong)).toThrow(want);
+    const options = { transprt: () => Promise.reject(new Error('not this one')) } as object;
+    expect(() => connect(defaultRpcConfig('devnet'), options)).toThrow('transprt is not known');
     const open = { ...defaultRpcConfig('devnet'), useDoor: undefined } as unknown as RpcConfig;
     expect(connect(open)).toHaveProperty('rpc');
   });

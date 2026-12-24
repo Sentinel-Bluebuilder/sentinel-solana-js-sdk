@@ -45,6 +45,25 @@ const MAX_PERCENT = 100;
 const MAX_USED_MESSAGES = 1_000;
 const RETRY_JITTER = 0.2;
 
+const SENDER_NAMES: Readonly<Record<keyof SenderOptions, true>> = {
+  client: true,
+  config: true,
+  distributorId: true,
+  log: true,
+  network: true,
+  paymaster: true,
+  rpcSubscriptions: true,
+};
+
+const SEND_NAMES: Readonly<Record<keyof SendOptions, true>> = {
+  beforeSend: true,
+  computeUnitLimit: true,
+  label: true,
+  signal: true,
+  signers: true,
+  version: true,
+};
+
 /** Works for every Sentinel instruction. Give single fields to the `Sender` to change them. */
 export const DEFAULT_TX_CONFIG: TxConfig = {
   commitment: 'confirmed',
@@ -144,6 +163,7 @@ export class Sender {
   readonly #used = new Map<string, symbol>();
 
   constructor(options: SenderOptions) {
+    checkNames(options, SENDER_NAMES);
     this.config = { ...DEFAULT_TX_CONFIG, ...options.config };
     validateTxConfig(this.config);
     this.#log = options.log ?? ((): void => undefined);
@@ -167,6 +187,7 @@ export class Sender {
   ): Promise<CostPreview> {
     const { signal } = options;
     try {
+      checkNames(options, SEND_NAMES);
       if (instructions.length === 0) throw new MissingInstructionsError();
       const context = this.#context(undefined, signal);
       await this.#checkNetwork(context);
@@ -201,6 +222,7 @@ export class Sender {
 
     const context = this.#context(label, signal);
     try {
+      checkNames(options, SEND_NAMES);
       await this.#checkNetwork(context);
     } catch (error) {
       throw new UnsentError(error, label);

@@ -185,7 +185,7 @@ class Client implements GrantSource {
   readonly providers: AccountReader<dvpn.Provider>;
   readonly subscriptions: AccountReader<dvpn.Subscription>;
   readonly users: AccountReader<dvpn.User>;
-  constructor({ commitment, network, rpc }: ClientOptions);
+  constructor(options: ClientOptions);
   accountInfos(addresses: readonly Address[], options?: FetchOptions): Promise<readonly AccountInfo[]>;
   associatedTokenAddress(owner: Address): Promise<Address>;
   checkMint(options?: FetchOptions): Promise<void>;

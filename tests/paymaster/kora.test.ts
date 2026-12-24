@@ -10,9 +10,10 @@ import {
   getTransactionEncoder,
   partiallySignTransaction,
 } from '@solana/kit';
-import type { Address, Instruction, KeyPairSigner } from '@solana/kit';
+import type { Address, Instruction, KeyPairSigner, RpcTransport, Transaction } from '@solana/kit';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
+import { UnexpectedStatusError } from '../../src/api/transport.js';
 import { findAssociatedTokenAddress } from '../../src/core/pda.js';
 import { findCause } from '../../src/core/wrap-error.js';
 import {
@@ -112,10 +113,26 @@ describe('new Kora', () => {
   it.each([
     ['feeToken', { feeToken: 'invalid' }],
     ['endpoint', { endpoint: 'kora' }],
+    ['maxFeeBaseUnits', { maxFeeBaseUnits: undefined as unknown as bigint }],
+    ['maxFeeBaseUnits', { maxFeeBaseUnits: -1n }],
+    ['maxFee', { maxFee: 5n } as Partial<KoraConfig>],
+    ['apiKey has a character that no header can carry', { apiKey: 'a\nb' }],
   ])('refuses a wrong %s (T1/go/paymaster/kora/TestNewKora_RejectsInvalidFeeToken)', async (name, config) => {
     const error = await failure(startKora(config));
     expect(error).toBeInstanceOf(InvalidConfigError);
     expect(error.message).toContain(name);
+  });
+
+  it('keeps the reason why the token is no address', async () => {
+    expect((await failure(startKora({ feeToken: 'invalid' }))).cause).toBeInstanceOf(Error);
+  });
+
+  it('lets the user pay only when that was asked for, and shows the key to the server', async () => {
+    const { fakeKora, kora } = await startKora({ apiKey: ' secret\n' });
+    expect(kora.fallsBack).toBe(false);
+    await kora.address();
+    expect(Object.values(fakeKora.headers[0] ?? {})).toContain('secret');
+    expect((await startKora({ fallback: true })).kora.fallsBack).toBe(true);
   });
 });
 
@@ -171,6 +188,7 @@ describe('Kora.feeTransfer', () => {
   it('refuses a price above the limit, and takes one at the limit (T1/go/paymaster/kora/TestKora_FeeTransfer_RejectsAboveMax)', async () => {
     const error = await failure(startKora({ maxFeeBaseUnits: 1233n }).then(quoteOf));
     expect(error).toBeInstanceOf(FeeExceedsMaxError);
+    expect(error).toMatchObject({ message: 'fee exceeds max: 1234 > 1233 base units', name: 'FeeExceedsMaxError' });
     expect((await quoteOf(await startKora({ maxFeeBaseUnits: 1234n }))).fee.baseUnits).toBe(1234n);
   });
 
@@ -179,7 +197,11 @@ describe('Kora.feeTransfer', () => {
     async (field) => {
       const fixture = await startKora();
       fixture.estimate[field] = await newAddress();
-      expect(await failure(quoteOf(fixture))).toBeInstanceOf(EstimateMismatchError);
+      const error = await failure(quoteOf(fixture));
+      expect(error).toBeInstanceOf(EstimateMismatchError);
+      const { payment_address: paymentAddress, signer_pubkey: signer } = fixture.estimate;
+      const message = `estimate mismatch: signer ${signer}, payment address ${paymentAddress}`;
+      expect(error).toMatchObject({ message, name: 'EstimateMismatchError' });
     },
   );
 
@@ -202,9 +224,26 @@ describe('Kora.feeTransfer', () => {
       const { fake, kora, mint, signer } = await startKora();
       fake.accounts.delete(mint);
       if (account !== undefined) fake.accounts.set(mint, account);
-      expect(await failure(kora.feeTransfer(signer.address))).toBeInstanceOf(InvalidConfigError);
+      const error = await failure(kora.feeTransfer(signer.address));
+      expect(error).toBeInstanceOf(InvalidConfigError);
+      expect(error.message).toContain(`feeToken ${mint} ${account === undefined ? 'not found' : 'is not a mint'}`);
     },
   );
+
+  it('stops reading the mint when the caller gives up', async () => {
+    const { fakeKora, mint, signer } = await startKora();
+    const signals: (AbortSignal | undefined)[] = [];
+    const rpc = createSolanaRpcFromTransport(({ signal }: Parameters<RpcTransport>[0]) => {
+      signals.push(signal);
+      return Promise.reject(new Error('stop here'));
+    });
+    const kora = new Kora(rpc, { endpoint: fakeKora.url, feeToken: mint, maxFeeBaseUnits: 0n });
+    const stop = new AbortController();
+    await failure(kora.feeTransfer(signer.address));
+    await failure(kora.feeTransfer(signer.address, stop.signal));
+    stop.abort();
+    expect(signals.map((signal) => signal?.aborted)).toEqual([undefined, true]);
+  });
 
   it('takes a mint with extensions', async () => {
     const { fake, kora, mint, signer } = await startKora();
@@ -254,6 +293,25 @@ describe('Kora.sign (T1/go/paymaster/kora/TestKora_Sign_ReportsDisabledMethod)',
     fakeKora.results.set('signTransaction', body);
     const error = await failure(kora.sign(compileTransaction(newMessage(payer.address))));
     expect(error.message).toContain("unexpected status 405: enable sign_transaction in kora's enabled_methods");
+    expect(findCause(error, UnexpectedStatusError)).toMatchObject({ status: 405 });
+  });
+
+  it.each([
+    ['another refusal', 500],
+    ['an answer that is no JSON', 200],
+  ])('leaves %s as it is', async (_, status) => {
+    const { fakeKora, kora, payer } = await startKora();
+    fakeKora.status = status;
+    fakeKora.results.set('signTransaction', '<html>');
+    const error = await failure(kora.sign(compileTransaction(newMessage(payer.address))));
+    expect(error.message).not.toContain('enabled_methods');
+  });
+
+  it('refuses a transaction that names nobody', async () => {
+    const { fakeKora, kora } = await startKora();
+    const nobody = { messageBytes: new Uint8Array(37), signatures: {} } as unknown as Transaction;
+    expect((await failure(kora.sign(nobody))).message).toBe('the transaction has no fee payer');
+    expect(fakeKora.methods).toEqual([]);
   });
 });
 

@@ -305,6 +305,13 @@ describe('T4/channel-search-fails', () => {
   });
 });
 
+describe('new Client', () => {
+  it('refuses an option that it does not know', () => {
+    const options = { comitment: 'finalized', network: NETWORK, rpc: fake.rpc };
+    expect(() => new program.Client(options)).toThrow('invalid configuration: comitment is not known');
+  });
+});
+
 describe('T1/client-readers', () => {
   const kinds = [
     ['channels', dvpn.CHANNEL_DISCRIMINATOR, 299],

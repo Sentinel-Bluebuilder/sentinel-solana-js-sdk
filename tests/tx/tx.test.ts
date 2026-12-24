@@ -22,7 +22,7 @@ import { WrongNetworkError } from '../../src/tx/network.js';
 import { writableAccounts } from '../../src/tx/prepare.js';
 import { ProgramError } from '../../src/tx/program-error.js';
 import { DEFAULT_TX_CONFIG, validateTxConfig } from '../../src/tx/tx.js';
-import type { SendOptions, TxConfig } from '../../src/tx/tx.js';
+import type { SenderOptions, SendOptions, TxConfig } from '../../src/tx/tx.js';
 import { InvalidConfigError } from '../../src/validate/validate.js';
 import { blockhashOf, programsOf } from '../support/fake-rpc.js';
 import { failure, instruction, newBlockhashEachTry, setUp, SYSTEM, transfer } from '../support/sender.js';
@@ -99,6 +99,23 @@ describe('validateTxConfig (T1/go/tx/tx/TestConfig_Validate)', () => {
     const { newSender } = await setUp();
     expect(() => newSender(config)).toThrow('invalid configuration: maxPriorityFee is not known');
   });
+
+  it('a sender refuses an option that it does not know, which would drop the whole configuration', async () => {
+    const { newSender } = await setUp();
+    expect(() => newSender({}, { confg: {} } as Partial<SenderOptions>)).toThrow('confg is not known');
+  });
+
+  it.each(['send', 'preview'] as const)(
+    '%s refuses an option that it does not know, with nothing sent',
+    async (name) => {
+      const { fake, newSender, signer } = await setUp();
+      const options = { beforeSnd: () => undefined } as SendOptions;
+      const error = await failure(newSender()[name](signer, [transfer(signer.address, signer.address)], options));
+      expect(error).toBeInstanceOf(UnsentError);
+      expect(findCause(error, InvalidConfigError)?.message).toBe('invalid configuration: beforeSnd is not known');
+      expect(fake.sendOptions).toEqual([]);
+    },
+  );
 });
 
 describe('writableAccounts (T1/go/tx/tx/TestWritable_KeepsPayerFirstAndDedupes)', () => {
