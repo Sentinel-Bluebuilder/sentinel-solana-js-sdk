@@ -16,6 +16,11 @@ may_run() { # $1: the copy that is used; $2: "network" for a test that changes t
   exec 9> "$HOME/sjs/.running"
   wait_for 9 "$kind" 'the runs before'
 
+  # A limit of 0 is none, so there is nothing to ask Windows.
+  if [ "$least" = 0 ]; then
+    export SJS_GUARDED=1
+    return 0
+  fi
   free=$(powershell.exe -NoProfile -Command \
     '[int][Math]::Floor((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)' < /dev/null | tr -dc 0-9)
   if [ -z "$free" ] || [ "$free" -lt "$least" ]; then
