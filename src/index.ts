@@ -49,10 +49,12 @@ export { newUser, type User } from './sdk/user.js';
 export * from './tx/errors.js';
 export { settle, type InFlight, type Outcome } from './tx/inflight.js';
 export { WrongNetworkError } from './tx/network.js';
+export { PreviewUnavailableError, type BalanceChange, type CostPreview } from './tx/preview.js';
 export { ProgramError } from './tx/program-error.js';
 export {
   DEFAULT_TX_CONFIG,
   Sender,
+  type PreviewOptions,
   type Receipt,
   type SenderOptions,
   type SendOptions,

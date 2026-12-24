@@ -40,7 +40,11 @@ export interface SentTransaction {
 
 export interface SimulateResult {
   readonly err?: unknown;
+  readonly fee?: number | null;
   readonly logs?: readonly string[];
+  /** In the order of the accounts of the message. */
+  readonly postBalances?: readonly number[] | null;
+  readonly preBalances?: readonly number[] | null;
   readonly unitsConsumed?: number;
 }
 
@@ -126,8 +130,13 @@ export class FakeRpc {
       case 'sendTransaction':
         return { result: this.#send(params[0] as string) };
       case 'simulateTransaction': {
-        const { err = null, logs = [], unitsConsumed = 0 } = this.simulate(decode(params[0] as string).message);
-        return { result: { context, value: { err, logs, unitsConsumed } } };
+        const {
+          err = null,
+          logs = [],
+          unitsConsumed = 0,
+          ...costs
+        } = this.simulate(decode(params[0] as string).message);
+        return { result: { context, value: { ...costs, err, logs, unitsConsumed } } };
       }
       default:
         return { error: { code: -32601, message: `method not found: ${method}` } };

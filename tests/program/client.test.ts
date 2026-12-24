@@ -1,4 +1,4 @@
-import { AccountRole, address, type Address } from '@solana/kit';
+import { AccountRole, address, generateKeyPairSigner, type Address } from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { InvalidAccountError, ServerBehindError } from '../../src/core/fetch.js';
@@ -51,6 +51,49 @@ async function setGrant(target: Address, change: Partial<dvpn.GrantArgs> = {}, h
   fake.set(address, holder, dvpn.getGrantEncoder().encode(grant));
   return address;
 }
+
+describe('Client.createTokenAccount', () => {
+  it('asks the associated token program, idempotently, with the payer as signer', async () => {
+    const payer = await generateKeyPairSigner();
+    const { accounts, data, programAddress } = await client.createTokenAccount(OWNER, payer);
+    // eslint-disable-next-line sentinel/no-address -- the same on every network
+    const tokenProgram = address('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
+    // eslint-disable-next-line sentinel/no-address -- the same on every network
+    const associated = address('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
+    const [token] = await findAssociatedTokenAddress({ mint: NETWORK.mint, owner: OWNER, tokenProgram });
+    expect(programAddress).toBe(associated);
+    expect(data).toEqual(Uint8Array.of(1));
+    expect(accounts).toEqual([
+      { address: payer.address, role: AccountRole.WRITABLE_SIGNER, signer: payer },
+      { address: token, role: AccountRole.WRITABLE },
+      { address: OWNER, role: AccountRole.READONLY },
+      { address: NETWORK.mint, role: AccountRole.READONLY },
+      { address: addressOf(), role: AccountRole.READONLY },
+      { address: tokenProgram, role: AccountRole.READONLY },
+    ]);
+  });
+});
+
+describe('Client.rentOf', () => {
+  it('asks the server with the commitment of the client', async () => {
+    expect(await client.rentOf(165n)).toBe(1_234_567n);
+    const finalized = new program.Client({ commitment: 'finalized', network: NETWORK, rpc: fake.rpc });
+    await finalized.rentOf(200n);
+    expect(fake.requests).toMatchObject([
+      { config: { commitment: 'confirmed' }, method: 'getMinimumBalanceForRentExemption', target: 165 },
+      { method: 'getMinimumBalanceForRentExemption', target: 200 },
+    ]);
+    // Kit adds `confirmed` by itself, and leaves out `finalized`, which is what a server does without a word.
+    expect(fake.requests[1]?.config).not.toMatchObject({ commitment: 'confirmed' });
+  });
+
+  it('says what failed, and stops with the signal', async () => {
+    fake.fault = () => new Error('gone');
+    await expect(client.rentOf(165n)).rejects.toThrow('fetching the rent of 165 bytes: gone');
+    fake.fault = () => undefined;
+    await expect(client.rentOf(165n, { signal: AbortSignal.abort(new Error('enough')) })).rejects.toThrow('enough');
+  });
+});
 
 const query = (...subjects: readonly Address[]): program.FindGrantQuery => ({
   owner: OWNER,

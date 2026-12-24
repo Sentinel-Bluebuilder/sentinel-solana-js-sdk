@@ -28,6 +28,7 @@ exports[`T10/entry-points > the main one offers exactly these names 1`] = `
   "PERM_USE_CHANNEL",
   "PERM_USE_LEASE",
   "PERM_USE_SUBSCRIPTION",
+  "PreviewUnavailableError",
   "ProgramError",
   "RetryFailedError",
   "RpcError",

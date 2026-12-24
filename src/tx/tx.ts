@@ -33,6 +33,7 @@ import { resolvePayer, shouldFallBack, toSelfPaid } from './paymaster.js';
 import type { Paymaster, TokenFee } from './paymaster.js';
 import { prepare } from './prepare.js';
 import type { Job, PreparedTransaction } from './prepare.js';
+import { preview, type CostPreview } from './preview.js';
 import type { PriorityFeeSample } from './priority-fee.js';
 import type { ProgramIds } from './program-error.js';
 import { isRefused, isTransient } from './rpc-failure.js';
@@ -57,6 +58,9 @@ export const DEFAULT_TX_CONFIG: TxConfig = {
   retries: 3,
   retryDelayMs: 2_000,
 };
+
+/** The options that change what a transaction costs, and the signal that gives up. */
+export type PreviewOptions = Pick<SendOptions, 'computeUnitLimit' | 'signal' | 'signers' | 'version'>;
 
 export interface Receipt {
   readonly computeUnitLimit: number;
@@ -146,6 +150,27 @@ export class Sender {
     this.#transport = withLane(options.client.transport, 'money');
   }
 
+  /**
+   * Tells who would pay how much SOL for a transaction, without a signature and without sending it. The priority fee
+   * follows the recent ones, so with the mode `auto` it can be another one by the time of the send. What a paymaster asks
+   * for in tokens is not part of it.
+   */
+  async preview(
+    signer: TransactionSigner,
+    instructions: readonly Instruction[],
+    options: PreviewOptions = {},
+  ): Promise<CostPreview> {
+    const { signal } = options;
+    try {
+      if (instructions.length === 0) throw new MissingInstructionsError();
+      const context = this.#context(undefined, signal);
+      await this.#checkNetwork(context);
+      return await preview(this.#job(signer, instructions, { context, options }));
+    } catch (error) {
+      throw new UnsentError(error);
+    }
+  }
+
   /** Gives the address that pays the rent of new accounts: the paymaster, or else the signer. */
   async rentPayer(signer: Address, signal?: AbortSignal): Promise<Address> {
     const { paymaster } = this.#options;
@@ -176,21 +201,7 @@ export class Sender {
       throw new UnsentError(error, label);
     }
 
-    const id = Symbol('send');
-    const receipt = await sendWithRetries(
-      {
-        computeUnitLimit: options.computeUnitLimit,
-        context,
-        instructions,
-        isOwnMessage: (message) => this.#claim(message, id),
-        paymaster: this.#options.paymaster,
-        readFees: (accounts) => this.#readFees(context, accounts),
-        rentPayer: this.#rentPayer,
-        signers: [signer, ...(options.signers ?? [])],
-        version: options.version ?? 1,
-      },
-      options.beforeSend,
-    );
+    const receipt = await sendWithRetries(this.#job(signer, instructions, { context, options }), options.beforeSend);
     context.log(`transaction confirmed: ${receipt.signature} in slot ${receipt.slot.toString()}`);
     return receipt;
   }
@@ -236,6 +247,25 @@ export class Sender {
       rpcSubscriptions: this.#options.rpcSubscriptions,
       signal,
       transport: this.#transport,
+    };
+  }
+
+  #job(
+    signer: TransactionSigner,
+    instructions: readonly Instruction[],
+    { context, options }: { readonly context: SendContext; readonly options: PreviewOptions },
+  ): Job {
+    const id = Symbol('send');
+    return {
+      computeUnitLimit: options.computeUnitLimit,
+      context,
+      instructions,
+      isOwnMessage: (message) => this.#claim(message, id),
+      paymaster: this.#options.paymaster,
+      readFees: (accounts) => this.#readFees(context, accounts),
+      rentPayer: this.#rentPayer,
+      signers: [signer, ...(options.signers ?? [])],
+      version: options.version ?? 1,
     };
   }
 

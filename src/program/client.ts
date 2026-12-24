@@ -1,17 +1,30 @@
-import { AccountRole, type AccountMeta, type Address } from '@solana/kit';
+import { AccountRole } from '@solana/kit';
+import type {
+  AccountMeta,
+  AccountSignerMeta,
+  Address,
+  GetMinimumBalanceForRentExemptionApi,
+  Instruction,
+  Rpc,
+  TransactionSigner,
+} from '@solana/kit';
 
 import type { GrantQuery, GrantSource } from '../auth/auth.js';
 import { AccountReader, decodeAccount, fetchAccountInfos } from '../core/fetch.js';
 import type { AccountInfo, AccountSource, AccountType, FetchOptions, Keyed } from '../core/fetch.js';
-import { findAssociatedTokenAddress } from '../core/pda.js';
+import { ASSOCIATED_TOKEN_PROGRAM, findAssociatedTokenAddress } from '../core/pda.js';
+import { wrapError } from '../core/wrap-error.js';
 import { channelNodeFilter, channelOwnerFilter } from '../generated/dvpn/filters/index.js';
 import * as dvpn from '../generated/dvpn/index.js';
 import { checkNetworkName, type Network } from '../version/version.js';
 
 const MS_PER_SECOND = 1000;
 
+const SYSTEM_PROGRAM = '11111111111111111111111111111111' as Address;
 // A grant for every subject names this one.
-const ANY_SUBJECT = '11111111111111111111111111111111' as Address;
+const ANY_SUBJECT = SYSTEM_PROGRAM;
+// The instruction of the associated token program that does nothing when the account is there.
+const CREATE_IDEMPOTENT = Uint8Array.of(1);
 // eslint-disable-next-line sentinel/no-address -- the same on every network
 const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' as Address;
 
@@ -36,7 +49,7 @@ export interface ClientOptions {
   readonly commitment?: AccountSource['commitment'];
   readonly network: Network;
   /** The `rpc` of `newClient` or `connect`, or any client of Kit. */
-  readonly rpc: AccountSource['rpc'];
+  readonly rpc: AccountSource['rpc'] & Rpc<GetMinimumBalanceForRentExemptionApi>;
 }
 
 /** Who acts for whom, and with which permission. */
@@ -73,11 +86,13 @@ export class Client implements GrantSource {
   readonly providers: AccountReader<dvpn.Provider>;
   readonly subscriptions: AccountReader<dvpn.Subscription>;
   readonly users: AccountReader<dvpn.User>;
+  readonly #rpc: ClientOptions['rpc'];
   readonly #source: AccountSource;
 
   constructor({ commitment, network, rpc }: ClientOptions) {
     checkNetworkName(network.name);
     this.network = network;
+    this.#rpc = rpc;
     const source = { commitment, programId: network.programId, rpc };
     this.#source = source;
     this.channels = new AccountReader(source, {
@@ -168,6 +183,30 @@ export class Client implements GrantSource {
     return value;
   }
 
+  /**
+   * Creates the token account of an owner. Nothing happens when there is one, so put it in front of any transaction that
+   * pays somebody who may not have one yet.
+   */
+  async createTokenAccount(owner: Address, rentPayer: TransactionSigner): Promise<Instruction> {
+    const payer: AccountSignerMeta = {
+      address: rentPayer.address,
+      role: AccountRole.WRITABLE_SIGNER,
+      signer: rentPayer,
+    };
+    return {
+      accounts: [
+        payer,
+        { address: await this.associatedTokenAddress(owner), role: AccountRole.WRITABLE },
+        { address: owner, role: AccountRole.READONLY },
+        { address: this.network.mint, role: AccountRole.READONLY },
+        { address: SYSTEM_PROGRAM, role: AccountRole.READONLY },
+        { address: TOKEN_2022_PROGRAM, role: AccountRole.READONLY },
+      ],
+      data: CREATE_IDEMPOTENT,
+      programAddress: ASSOCIATED_TOKEN_PROGRAM,
+    };
+  }
+
   /** Finds a valid grant. `undefined` means that there is none; a failed read is an error. */
   async findGrant(query: FindGrantQuery): Promise<Keyed<dvpn.Grant> | undefined> {
     const { owner, signer, subjects = [] } = query;
@@ -216,6 +255,17 @@ export class Client implements GrantSource {
   /** Tells whether there is a valid grant. */
   async hasGrant(query: FindGrantQuery): Promise<boolean> {
     return (await this.findGrant(query)) !== undefined;
+  }
+
+  /** The lamports that an account with this many bytes has to hold. Whoever pays them gets them back when it is closed. */
+  async rentOf(space: bigint, { signal }: Pick<FetchOptions, 'signal'> = {}): Promise<bigint> {
+    const { commitment } = this.#source;
+    const pending = this.#rpc.getMinimumBalanceForRentExemption(space, commitment && { commitment });
+    try {
+      return await pending.send(signal && { abortSignal: signal });
+    } catch (error) {
+      throw wrapError(`fetching the rent of ${String(space)} bytes`, error);
+    }
   }
 
   /** The account that holds all tokens of the program. */

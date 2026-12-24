@@ -80,6 +80,8 @@ export class FakeAccounts {
         );
         return { context, value: found.map(([pubkey]) => ({ account: this.#wire(pubkey), pubkey })) };
       }
+      case 'getMinimumBalanceForRentExemption':
+        return 1_234_567;
       default:
         throw new Error(`the fake chain has no ${method}`);
     }

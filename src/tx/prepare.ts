@@ -86,10 +86,32 @@ export interface PreparedTransaction extends SignedTransaction {
   readonly tokenFee: TokenFee | undefined;
 }
 
-interface Draft {
+/** A transaction before its limits are known. */
+export interface Draft {
   readonly instructions: readonly Instruction[];
   readonly job: Job;
   readonly payer: Address;
+}
+
+/** What a transaction needs, from a simulation of it. */
+export interface Estimate {
+  readonly draft: Draft;
+  /** The priority fee, in lamports. */
+  readonly fee: bigint;
+  readonly feeTransfer: FeeTransfer | undefined;
+  readonly simulation: Simulation;
+  readonly units: number;
+}
+
+/** What the server says about a transaction that it only ran. Any server may leave the numbers out. */
+export interface Simulation {
+  /** In the order of the balances. */
+  readonly accounts: readonly Address[];
+  readonly fee: bigint | null | undefined;
+  readonly logs: readonly string[];
+  readonly postBalances: readonly bigint[] | null | undefined;
+  readonly preBalances: readonly bigint[] | null | undefined;
+  readonly unitsConsumed: bigint | undefined;
 }
 
 interface Limits {
@@ -100,10 +122,10 @@ interface Limits {
 
 type Message = TransactionMessage & TransactionMessageWithBlockhashLifetime & TransactionMessageWithFeePayer;
 
-/** Simulates, prices, builds and signs a transaction. Nothing is sent. */
-export async function prepare(job: Job): Promise<PreparedTransaction> {
+/** Finds out who pays, how many compute units it takes and what priority fee to offer. Nothing is signed. */
+export async function estimate(job: Job): Promise<Estimate> {
   const { context, paymaster } = job;
-  const { signal } = context;
+  const { config, signal } = context;
   signal?.throwIfAborted();
 
   const [signer] = job.signers;
@@ -111,22 +133,69 @@ export async function prepare(job: Job): Promise<PreparedTransaction> {
   const feeTransfer = await resolveFeeTransfer(paymaster, signer.address, signal);
   const draft: Draft = { instructions: [...job.instructions, ...(feeTransfer?.instructions ?? [])], job, payer };
 
-  const { logs, units } = await simulate(draft);
-  const fee = await resolvePriorityFee(draft, units);
+  const simulation = await simulate(draft, { fee: 0n, units: MAX_COMPUTE_UNITS });
+  const consumed = Math.max(MIN_COMPUTE_UNITS, Number(simulation.unitsConsumed ?? 0n));
+  const withMargin = consumed + Math.floor((consumed * config.computeUnitMarginPercent) / PERCENT);
+  const units = job.computeUnitLimit ?? Math.min(withMargin, MAX_COMPUTE_UNITS);
+  return { draft, fee: await resolvePriorityFee(draft, units), feeTransfer, simulation, units };
+}
+
+/** Simulates, prices, builds and signs a transaction. Nothing is sent. */
+export async function prepare(job: Job): Promise<PreparedTransaction> {
+  const { draft, fee, feeTransfer, simulation, units } = await estimate(job);
   const { message, tokenFee } = await buildFresh(draft, { fee, units }, feeTransfer);
   const transaction = await sign(message, draft);
 
   return {
     computeUnitLimit: units,
-    feePayer: payer,
+    feePayer: draft.payer,
     // A wallet may have changed the message; Kit then sets a height that is never reached, so nothing "expires".
     lastValidBlockHeight: lastValidHeight(transaction, message),
     programs: readPrograms(transaction),
     raw: getBase64EncodedWireTransaction(transaction),
     signature: getSignatureFromTransaction(transaction),
-    simulatedLogs: logs,
+    simulatedLogs: simulation.logs,
     tokenFee,
   };
+}
+
+/** Lets the server run the transaction without a signature and without a trace. A refusal is an error. */
+export async function simulate(draft: Draft, limits: Omit<Limits, 'lifetime'>): Promise<Simulation> {
+  const { job } = draft;
+  const { config, programIds, rpc, signal } = job.context;
+
+  let probe: Message;
+  try {
+    probe = build(draft, { ...limits, lifetime: NO_BLOCKHASH });
+  } catch (error) {
+    throw markOversizeFailed(job.paymaster, error);
+  }
+  const transaction = compileTransaction(probe);
+  const result = await read('simulating', async () => {
+    const options = { commitment: config.commitment, encoding: 'base64', replaceRecentBlockhash: true } as const;
+    const raw = getBase64EncodedWireTransaction(transaction);
+    return present(present(await rpc.simulateTransaction(raw, options).send(abortable(signal))).value);
+  });
+
+  const logs = result.logs ?? [];
+  const txError: unknown = result.err;
+  if (txError !== null && txError !== undefined) {
+    const decoded = decodeTxError(txError, logs, readPrograms(transaction));
+    const failed = wrapError('simulation failed', programError(decoded, programIds));
+    // Version 0 puts its limits in front, as instructions of their own.
+    const added = probe.instructions.length - draft.instructions.length;
+    const blamed = blamesPaymaster(txError, {
+      firstFeeTransfer: added + job.instructions.length,
+      instructions: probe.instructions,
+      payer: draft.payer,
+      rentPayer: job.rentPayer,
+    });
+    throw blamed ? markPaymasterFailed(job.paymaster, failed) : failed;
+  }
+
+  const { fee, postBalances, preBalances, unitsConsumed } = result;
+  const { staticAccounts } = getCompiledTransactionMessageDecoder().decode(transaction.messageBytes);
+  return { accounts: staticAccounts, fee, logs, postBalances, preBalances, unitsConsumed };
 }
 
 /** The accounts whose fees count: the payer first, then every written account once. */
@@ -331,43 +400,4 @@ async function signWithPaymaster(
     if (!valid) throw new PaymasterFailedError(new PaymasterSignatureError(address));
   }
   return { ...transaction, signatures: signed.signatures };
-}
-
-async function simulate(draft: Draft): Promise<{ readonly logs: readonly string[]; readonly units: number }> {
-  const { job } = draft;
-  const { config, programIds, rpc, signal } = job.context;
-
-  let probe: Message;
-  try {
-    probe = build(draft, { fee: 0n, lifetime: NO_BLOCKHASH, units: MAX_COMPUTE_UNITS });
-  } catch (error) {
-    throw markOversizeFailed(job.paymaster, error);
-  }
-  const transaction = compileTransaction(probe);
-  const result = await read('simulating', async () => {
-    const options = { commitment: config.commitment, encoding: 'base64', replaceRecentBlockhash: true } as const;
-    const raw = getBase64EncodedWireTransaction(transaction);
-    return present(present(await rpc.simulateTransaction(raw, options).send(abortable(signal))).value);
-  });
-
-  const logs = result.logs ?? [];
-  const txError: unknown = result.err;
-  if (txError !== null && txError !== undefined) {
-    const decoded = decodeTxError(txError, logs, readPrograms(transaction));
-    const failed = wrapError('simulation failed', programError(decoded, programIds));
-    // Version 0 puts its limits in front, as instructions of their own.
-    const added = probe.instructions.length - draft.instructions.length;
-    const blamed = blamesPaymaster(txError, {
-      firstFeeTransfer: added + job.instructions.length,
-      instructions: probe.instructions,
-      payer: draft.payer,
-      rentPayer: job.rentPayer,
-    });
-    throw blamed ? markPaymasterFailed(job.paymaster, failed) : failed;
-  }
-
-  if (job.computeUnitLimit !== undefined) return { logs, units: job.computeUnitLimit };
-  const consumed = Math.max(MIN_COMPUTE_UNITS, Number(result.unitsConsumed ?? 0n));
-  const withMargin = consumed + Math.floor((consumed * config.computeUnitMarginPercent) / PERCENT);
-  return { logs, units: Math.min(withMargin, MAX_COMPUTE_UNITS) };
 }

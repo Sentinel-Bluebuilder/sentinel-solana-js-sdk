@@ -9,8 +9,6 @@ import {
   createTransactionMessage,
   createKeyPairSignerFromPrivateKeyBytes,
   getAddressEncoder,
-  getBase58Encoder,
-  getBase64Decoder,
   getCompiledTransactionMessageDecoder,
   getCompiledTransactionMessageEncoder,
   lamports,
@@ -28,17 +26,20 @@ import {
   type Transaction,
   type TransactionMessageBytes,
 } from '@solana/kit';
-import { stringifyJsonWithBigInts } from '@solana/rpc-spec-types';
-import type { FailedTransactionMetadata, LiteSVM, TransactionMetadata } from 'litesvm';
+import type { LiteSVM, TransactionMetadata } from 'litesvm';
 import { describe } from 'vitest';
 
 import { parseEvents } from '../../src/core/logs.js';
 import { findAssociatedTokenAddress, findProgramDataAddress } from '../../src/core/pda.js';
 import { decodeTxError } from '../../src/core/tx-error.js';
+import { DISTRIBUTOR_PROGRAM_ADDRESS } from '../../src/generated/distributor/index.js';
 import * as dvpn from '../../src/generated/dvpn/index.js';
 import type { Client } from '../../src/program/client.js';
 import { newSentinel, type Sentinel } from '../../src/sdk/sdk.js';
 import { programError } from '../../src/tx/program-error.js';
+import { Sender, type TxConfig } from '../../src/tx/tx.js';
+import type { Network } from '../../src/version/version.js';
+import { errorOf, isFailed, transportOf } from './chain-rpc.js';
 import {
   createMint,
   createTokenAccount,
@@ -120,7 +121,9 @@ export class Chain {
   readonly sdk: Sentinel;
   readonly vault: Address;
   #keys = 0;
+  readonly #network: Network;
   readonly #svm: LiteSVM;
+  readonly #transport: RpcTransport;
   readonly #way: Way;
 
   private constructor(svm: LiteSVM, parts: ChainParts) {
@@ -130,8 +133,9 @@ export class Chain {
     this.mint = parts.mint;
     this.programData = parts.programData;
     this.vault = parts.vault;
-    const network = { mint: parts.mint, name: 'localnet', programId: PROGRAM_ID } as const;
-    this.sdk = newSentinel({ network, rpc: createSolanaRpcFromTransport(transportOf(svm)) });
+    this.#network = { mint: parts.mint, name: 'localnet', programId: PROGRAM_ID };
+    this.#transport = transportOf(svm);
+    this.sdk = newSentinel({ network: this.#network, rpc: createSolanaRpcFromTransport(this.#transport) });
   }
 
   /** Starts a chain where the program has no settings yet: with a mint, the token accounts, and all the tokens. */
@@ -144,7 +148,7 @@ export class Chain {
     svm.setClock(clock);
     const signer = await keyOf(254);
     const mint = await keyOf(255);
-    const programData = await deploy(svm, signer.address);
+    const programData = await deploy(svm, { code: readProgram(), id: PROGRAM_ID, upgradeAuthority: signer.address });
     svm.airdrop(signer.address, LAMPORTS);
 
     const [config] = await dvpn.findConfigPda({ programAddress: PROGRAM_ID });
@@ -203,6 +207,11 @@ export class Chain {
     });
   }
 
+  /** Puts another program on the chain, which the authority of the chain may upgrade. Gives where its code is. */
+  deploy(id: Address, code: Uint8Array): Promise<Address> {
+    return deploy(this.#svm, { code, id, upgradeAuthority: this.authority.address });
+  }
+
   /** The error of a transaction that must not land. */
   async fail(instructions: readonly Instruction[], options: SendOptions): Promise<Error> {
     const result = await this.#run(instructions, options);
@@ -219,6 +228,11 @@ export class Chain {
   newKey(): Promise<KeyPairSigner> {
     this.#keys += 1;
     return keyOf(this.#keys);
+  }
+
+  /** The sender of the SDK on this chain. The other methods here build their transactions without it. */
+  newSender(config: Partial<TxConfig> = {}): Sender {
+    return new Sender({ client: { transport: this.#transport }, config, network: this.#network });
   }
 
   /** A new wallet. */
@@ -279,8 +293,7 @@ export class Chain {
     if (!isFailed(result)) return landed(result);
 
     const decoded = decodeTxError(errorOf(result), result.meta().logs(), programsOf(transaction));
-    // There is no distributor on this chain; the loader stands for it and never fails with one of its codes.
-    return programError(decoded, { distributor: LOADER, dvpn: PROGRAM_ID });
+    return programError(decoded, { distributor: DISTRIBUTOR_PROGRAM_ADDRESS, dvpn: PROGRAM_ID });
   }
 }
 
@@ -290,12 +303,12 @@ export function describeChain(name: string, tests: () => void): void {
   describe.skipIf(isWindows)(isWindows ? `${name} (skipped: LiteSVM has no build for Windows)` : name, tests);
 }
 
-/** The program, checked against the hash in SOURCE.md. */
-export function readProgram(): Uint8Array {
-  const bytes = readFileSync('tests/fixtures/dvpn-devnet.so');
+/** A program, checked against the hash in SOURCE.md. */
+export function readProgram(name = 'dvpn-devnet.so'): Uint8Array {
+  const bytes = readFileSync(`tests/fixtures/${name}`);
   const hash = createHash('sha256').update(bytes).digest('hex');
   if (!readFileSync('tests/fixtures/SOURCE.md', 'utf8').includes(`\`${hash}\``)) {
-    throw new Error(`tests/fixtures/dvpn-devnet.so is not the program that SOURCE.md names: ${hash}`);
+    throw new Error(`tests/fixtures/${name} is not the program that SOURCE.md names: ${hash}`);
   }
   return new Uint8Array(bytes);
 }
@@ -340,90 +353,25 @@ function programsOf({ messageBytes }: Transaction): readonly Address[] {
  * Puts the program on the chain. This is the only state that no instruction makes: the program takes its settings only
  * from the one who may upgrade it, and LiteSVM loads a program without anybody who may.
  */
-async function deploy(svm: LiteSVM, upgradeAuthority: Address): Promise<Address> {
-  const program = readProgram();
-  const programData = await findProgramDataAddress(PROGRAM_ID);
+async function deploy(
+  svm: LiteSVM,
+  { code, id, upgradeAuthority }: { code: Uint8Array; id: Address; upgradeAuthority: Address },
+): Promise<Address> {
+  const programData = await findProgramDataAddress(id);
   const { encode } = getAddressEncoder();
   // The layout of the loader: kind, slot, "has an authority", authority, then the code.
   const data = Uint8Array.of(3, 0, 0, 0, ...new Uint8Array(8), 1, ...encode(upgradeAuthority));
-  const all = new Uint8Array(data.length + program.length);
+  const all = new Uint8Array(data.length + code.length);
   all.set(data);
-  all.set(program, data.length);
+  all.set(code, data.length);
   write(svm, programData, all, false);
-  write(svm, PROGRAM_ID, Uint8Array.of(2, 0, 0, 0, ...encode(programData)), true);
+  write(svm, id, Uint8Array.of(2, 0, 0, 0, ...encode(programData)), true);
   return programData;
-}
-
-/** The error in the form that a server gives. */
-function errorOf(result: FailedTransactionMetadata): object {
-  const error = result.err();
-  if (typeof error === 'object' && 'index' in error && 'err' in error) {
-    const inner = error.err();
-    if (typeof inner === 'object' && 'code' in inner)
-      return { InstructionError: [error.index, { Custom: inner.code }] };
-  }
-  throw new Error(`not refused by a program: ${result.toString()}\n${result.meta().logs().join('\n')}`);
-}
-
-function isFailed(result: FailedTransactionMetadata | TransactionMetadata): result is FailedTransactionMetadata {
-  return 'err' in result;
 }
 
 function landed(result: TransactionMetadata): Landed {
   const logs = result.logs();
   return { events: parseEvents(logs, PROGRAM_ID, dvpn.parseDvpnEvent), logs, units: result.computeUnitsConsumed() };
-}
-
-/** Lets Kit's client, and so the SDK, read this chain as it reads a server. */
-function transportOf(svm: LiteSVM): RpcTransport {
-  const wire = (address: Address): object | null => {
-    const account = svm.getAccount(address);
-    if (!account.exists) return null;
-    const { data, executable, programAddress: owner } = account;
-    const text = getBase64Decoder().decode(data);
-    return { data: [text, 'base64'], executable, lamports: Number(account.lamports), owner, space: data.length };
-  };
-  const answer = (method: string, [target, config]: readonly [unknown, unknown]): unknown => {
-    switch (method) {
-      case 'getAccountInfo':
-        return wire(target as Address);
-      case 'getMultipleAccounts':
-        return (target as readonly Address[]).map(wire);
-      case 'getProgramAccounts': {
-        const { filters } = config as { filters: readonly Filter[] };
-        return svm
-          .getProgramAccounts(target as Address)
-          .filter(({ data }) => filters.every((filter) => isMatch(new Uint8Array(data), filter)))
-          .map(({ address }) => ({ account: wire(address), pubkey: address }));
-      }
-      default:
-        throw new Error(`the test chain has no ${method}`);
-    }
-  };
-  return (({ payload }) => {
-    const { id, method, params } = JSON.parse(stringifyJsonWithBigInts(payload)) as {
-      id: unknown;
-      method: string;
-      params: [unknown, unknown];
-    };
-    const context = { slot: Number(svm.getClock().slot) };
-    return Promise.resolve({ id, jsonrpc: '2.0', result: { context, value: answer(method, params) } });
-  }) as RpcTransport;
-}
-
-interface Filter {
-  readonly dataSize?: number;
-  readonly memcmp?: { readonly bytes: string; readonly offset: number };
-}
-
-function isMatch(data: Uint8Array, { dataSize, memcmp }: Filter): boolean {
-  if (dataSize !== undefined && data.length !== dataSize) return false;
-  return (
-    !memcmp ||
-    getBase58Encoder()
-      .encode(memcmp.bytes)
-      .every((byte, i) => data[memcmp.offset + i] === byte)
-  );
 }
 
 /** The same number gives the same key. */
