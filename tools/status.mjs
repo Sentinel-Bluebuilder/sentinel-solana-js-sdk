@@ -29,8 +29,6 @@ const LEDGERS = ['RED-PROOFS.md', 'RED-PROOFS-B.md', 'RED-PROOFS-LEAD.md'];
 const GENERATED_FOR_USERS = /^(?:get\w+Instruction(?:Async)?|find\w+Pda|parse\w+Event|\w+Filter)$/;
 /** Calls that a run only saw refused, or did not make at all, whatever the text of its test says. */
 const NOT_PROVEN = {
-  // Written after the last run of the market. Take the line out after the next one.
-  'T5/dvpn/market': ['preview', 'rentPayer', 'createTokenAccount', 'computeUnits', 'splitBatches', 'watch'],
   'T7/live-daemon': ['startSession', 'stopSession', 'getSession', 'watchSession'],
 };
 /** A test that goes through a whole area by a table, and fails when it leaves a name out. The compiler cannot see that. */
