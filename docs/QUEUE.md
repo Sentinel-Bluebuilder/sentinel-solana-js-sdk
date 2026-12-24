@@ -19,13 +19,13 @@ Every task of the plan. A row is never deleted. States: queued / in work / done 
 | Q13 | Gate G0 report; both ratings redone | 0 | lead | done, gate passed 2026-12-24 |
 | Q14 | Toolchain spike: Codama on the IDL, v1 and v0 transaction on devnet, LiteSVM, size budget | 1 | lead | done (`tools/generate.mjs`; paid v0 and v1 landed) |
 | Q15 | Public test repo, mirror tool with self-test, push job | 1 | worker A | in work |
-| Q16 | Vectors job from the public upstream Go code | 1 | worker B | in work |
-| Q17 | `generated/*`, `lane`, `door`, `version`, errors | 2 | worker A (lane, door), lead (rest) | in work |
-| Q18 | `tx`, `paymaster` | 2 | lead | in work |
-| Q19 | `voucher`, `auth`, `key`, `session` | 3 | - | queued |
-| Q20 | `program`, audience namespaces, events, watch, distributor | 3 | - | queued |
+| Q16 | Vectors job from the public upstream Go code | 1 | worker B | done (2,345 values, 15 files; paid-seconds open: Go original not public) |
+| Q17 | `generated/*`, `lane`, `door`, `version`, errors | 2 | worker A (lane, door), lead (rest) | done (6463069; red proofs recorded) |
+| Q18 | `tx`, `paymaster` | 2 | lead | done (add583a and later; 25 + 20 red proofs); live on devnet 2026-12-24, versions 0 and 1 (tests/live/grant.test.ts) |
+| Q19 | `voucher`, `auth`, `key`, `session` | 3 | worker B | done; left: SignMetadata fixtures with Q22 |
+| Q20 | `program`, audience namespaces, events, watch, distributor | 3 | worker B (program, T3), lead (`sdk/`, entry points) | code done, 36 red proofs for `sdk/`; left: T3 for all 47, distributor in T3 |
 | Q21 | Consumer check: provider and plan flows as an example | 3 | - | queued |
-| Q22 | `api`, `nodeapi`, `providerapi` with event streams | 4 | - | queued |
+| Q22 | `api`, `nodeapi`, `providerapi` with event streams | 4 | worker A | in work |
 | Q23 | `./daemon` client, pinned TLS dialer | 4 | - | queued |
 | Q24 | Hardening: mutation, property, fuzz, matrix, soak, security | 5 | - | queued |
 | Q25 | Docs, example, API reference, STATUS, migration reports | 6 | - | queued |
