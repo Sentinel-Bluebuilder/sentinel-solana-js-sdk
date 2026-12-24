@@ -34,7 +34,11 @@ export interface Subjects {
 /** Makes one kind of instruction. */
 export type Build<TBuilder> = (input: BuildInput<InputOf<TBuilder>>) => Promise<Instruction>;
 
-/** Makes one instruction for many accounts, which must be sorted: see `sortedUniqueSubjects` and `splitBatches`. */
+/**
+ * Makes one instruction for many accounts, which must be sorted: see `sortedUniqueSubjects` and `splitBatches`. A list
+ * beside `subjects`, such as `amounts` or `vouchers`, must have the same order, and nothing can check that: take both
+ * from `splitPairs`.
+ */
 export type BuildBatch<TBuilder> = (input: BuildInput<InputOf<TBuilder>> & Subjects) => Promise<Instruction>;
 
 /** The fields that an instruction can leave as they are. */

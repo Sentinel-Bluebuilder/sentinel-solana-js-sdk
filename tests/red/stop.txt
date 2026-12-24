@@ -1,0 +1,39 @@
+the error of a stop reads as never sent|src/tx/tx.ts|s/if \(signal\?\.aborted !== true\) return isRefused\(error\);/return isRefused(error);/|tests/tx/stop.test.ts
+the door is not believed after a stop|src/tx/tx.ts|s/return error instanceof RpcRefusedError [^;]+;/return false;/|tests/tx/stop.test.ts
+a refusal that the app gave to abort is believed|src/tx/tx.ts|s/ && error !== signal\.reason//|tests/tx/stop.test.ts
+the error of a stop says that the paymaster has nothing|src/tx/prepare.ts|s/signal\?\.aborted !== true && readRpcFailure/readRpcFailure/|tests/tx/stop.test.ts
+the reason of a stop is the end of the send|src/tx/tx.ts|s/  return everSent \? new/  if (error instanceof BlockhashExpiredError) return error;\n  return everSent ? new/|tests/tx/stop.test.ts
+an unclear outcome of another payment is the end of this one|src/tx/tx.ts|s/    if \(!\(error instanceof HandedOverError\)\)/    const found = findCause(error, IndeterminateError);\n    if (found !== undefined) return { error: found, sent: true };\n    if (!(error instanceof HandedOverError))/|tests/tx/stop.test.ts
+an error while the send is followed is passed on|src/tx/confirm.ts|s/throw new IndeterminateError\(inFlightOf\(signed\), label, error\);/throw error;/|tests/tx/stop.test.ts
+a wallet that never ends is waited for|src/tx/prepare.ts|s/untilAborted\(signal, \(\) => (partiallySign\w+\(message, abortable\(signal\)\))\)/$1/|tests/tx/stop.test.ts
+a paymaster that never gives its address is waited for|src/tx/paymaster.ts|s/untilAborted\(signal, \(\) => (paymaster\.address\(signal\))\)/$1/|tests/tx/stop.test.ts
+a paymaster that never names its fee is waited for|src/tx/paymaster.ts|s/untilAborted\(signal, \(\) => (paymaster\?\.feeTransfer\(signer, signal\))\)/$1/|tests/tx/stop.test.ts
+a paymaster that never gives a quote is waited for|src/tx/prepare.ts|s/untilAborted\(signal, \(\) => (feeTransfer\.quote\(compileTransaction\(message\), signal\))\)/$1/|tests/tx/stop.test.ts
+a paymaster that never signs is waited for|src/tx/prepare.ts|s/untilAborted\(signal, \(\) => (paymaster\.sign\(transaction, signal\))\)/$1/|tests/tx/stop.test.ts
+a record that is never written is waited for|src/tx/tx.ts|s/untilAborted\(signal, \(\) => (beforeSend\?\.\(sent\))\)/$1/|tests/tx/stop.test.ts
+an unclear outcome at the paymaster has no record|src/tx/tx.ts|s/new IndeterminateError\(inFlight, label, error\)/new IndeterminateError(undefined, label, error)/|tests/tx/stop.test.ts
+an unclear outcome after the send has no record|src/tx/confirm.ts|s/new IndeterminateError\(inFlightOf\(signed\), label\)/new IndeterminateError(undefined, label)/|tests/tx/stop.test.ts tests/tx/confirm.test.ts
+the record of an unclear outcome cannot be read|src/tx/errors.ts|s/return this\.#inFlight;/return undefined;/|tests/tx/errors.test.ts
+the record of an unclear outcome stands in a log|src/tx/errors.ts|s/this\.#inFlight/this.record/g; s/readonly #inFlight:/readonly record:/|tests/tx/errors.test.ts
+a status answer that is no list is looked into|src/tx/confirm.ts|s/!Array\.isArray\(entries\) \x7c\x7c entries\.length !== 1/(entries as unknown[]).length !== 1/|tests/tx/confirm.test.ts
+no status entry reads as unknown|src/tx/confirm.ts|s/entries\.length !== 1\) throw/entries.length > 1) throw/; s/if \(entry === null\)/if (entry === null \x7c\x7c entry === undefined)/|tests/tx/confirm.test.ts
+two status entries read as one|src/tx/confirm.ts|s/entries\.length !== 1\) throw/entries.length < 1) throw/|tests/tx/confirm.test.ts
+a status that is a text is looked into|src/tx/confirm.ts|s/typeof entry !== 'object' \x7c\x7c !\('err' in entry\)/!('err' in (entry as object))/|tests/tx/confirm.test.ts
+a status without its error reads as an end|src/tx/confirm.ts|s/typeof entry !== 'object' \x7c\x7c !\('err' in entry\) \x7c\x7c entry\.err === undefined/typeof entry !== 'object'/|tests/tx/confirm.test.ts
+a message belongs to every send|src/tx/used-messages.ts|s/return owner\.id === id;/return true;/|tests/tx/used-messages.test.ts
+a try may not use its own message again|src/tx/used-messages.ts|s/return owner\.id === id;/return false;/|tests/tx/used-messages.test.ts
+many messages push out the first|src/tx/used-messages.ts|s/(used\[network\])(\.set\(message, )/if ($1.size > 1_000) $1.clear();\n  $1$2/|tests/tx/used-messages.test.ts
+a message is forgotten while it can land|src/tx/used-messages.ts|s/lastValidBlockHeight < newest - VALID_BLOCKS/lastValidBlockHeight <= newest - VALID_BLOCKS/|tests/tx/used-messages.test.ts
+a message is forgotten 150 blocks too early|src/tx/used-messages.ts|s/newest - VALID_BLOCKS/newest/|tests/tx/used-messages.test.ts
+the height of one network counts for all|src/tx/used-messages.ts|s/used\[network\]/used.devnet/g|tests/tx/used-messages.test.ts
+the height of a local chain is believed|src/tx/used-messages.ts|s/  if \(network === 'localnet'\) return;\n//|tests/tx/used-messages.test.ts
+no message is ever forgotten|src/tx/prepare.ts|s/    forgetExpired\(network, lastValidBlockHeight\);\n//|tests/tx/used-messages.test.ts
+a function of the app begins after a stop|src/core/wait.ts|s/  signal\.throwIfAborted\(\);\n//|tests/core/wait.test.ts
+a function of the app is waited for after a stop|src/core/wait.ts|s/Promise\.race\(\[done, aborted\]\)/done/|tests/core/wait.test.ts
+a function that aborts and throws leaves a lost rejection|src/core/wait.ts|s/  const done = new Promise<T>\(\(resolve\) => \{\n    resolve\(run\(\)\);\n  \}\);\n  try \{\n    return await Promise\.race\(\[done, aborted\]\)/  try {\n    return await Promise.race([run(), aborted])/|tests/core/wait.test.ts
+a wait leaves its listener behind|src/core/wait.ts|s/    signal\.removeEventListener\('abort', stop\);\n//|tests/core/wait.test.ts
+one reached address of two counts as none|src/door/rpc-attempt.ts|s/error\.errors\.every\(/error.errors.some(/|tests/tx/rpc-failure.test.ts
+any code of a connection proves that nothing was sent|src/door/rpc-attempt.ts|s/error\.code === CONNECT_TIMEOUT/typeof error.code === 'string'/|tests/tx/rpc-failure.test.ts
+an expiry inside a send is proven by a height that is not final|src/tx/confirm.ts|s/getEpochInfo\(\{ commitment: 'finalized' \}\)/getEpochInfo({ commitment })/|tests/tx/confirm.test.ts
+settle proves an expiry by a height that is not final|src/tx/inflight.ts|s/getEpochInfo\(\{ commitment: 'finalized' \}\)/getEpochInfo({ commitment })/|tests/tx/inflight.test.ts
+the wait ends before an expiry can be final|src/tx/tx.ts|s/confirmTimeoutMs: 90_000/confirmTimeoutMs: 60_000/|tests/tx/tx.test.ts

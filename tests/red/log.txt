@@ -1,4 +1,4 @@
-an unknown error after the send reads as unsent|src/tx/tx.ts|s/error: error instanceof SendError \? error : new IndeterminateError\(signature, label, error\), sent: true/error, sent: true/|tests/tx/log.test.ts
+an unknown error after the send reads as unsent|src/tx/confirm.ts|s/throw new IndeterminateError\(inFlightOf\(signed\), label, error\);/throw error;/|tests/tx/log.test.ts
 the log of the app is not guarded|src/tx/tx.ts|s/guardLog\((options\.log \?\? \(\(\): void => undefined\))\)/($1)/|tests/tx/log.test.ts
 a missing slot takes the receipt away|src/tx/tx.ts|s/String\(receipt\.slot\)/receipt.slot.toString()/|tests/tx/log.test.ts
 a long wait between two tries is left out|src/tx/tx.ts|s/Math\.min\(delayMs, MAX_TIMER_MS\)/delayMs/|tests/tx/log.test.ts

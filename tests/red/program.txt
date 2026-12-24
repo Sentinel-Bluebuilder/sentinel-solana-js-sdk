@@ -35,7 +35,7 @@ the network name is not checked|src/version/version.ts|s/  checkNetworkName\(nam
 the mint is not compared|src/program/client.ts|s/mint !== this\.network\.mint/false/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 the generated program id is used|src/program/client.ts|s/programId: network\.programId/programId: dvpn.DVPN_PROGRAM_ADDRESS/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 the config of another program|src/program/client.ts|s/findConfigPda\(\{ programAddress: this\.network\.programId \}\)/findConfigPda()/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
-the old token program|src/program/client.ts|s/TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the old token program|src/core/programs.ts|s/TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 a grant for every subject is not looked for|src/program/client.ts|s/\[\.\.\.subjects, ANY_SUBJECT\]/[...subjects]/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 only a grant for every subject is looked for|src/program/client.ts|s/\[\.\.\.subjects, ANY_SUBJECT\]/[ANY_SUBJECT]/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 granter and grantee are swapped|src/program/client.ts|s/\{ grantee: signer, granter: owner, target \}/{ grantee: owner, granter: signer, target }/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
@@ -71,5 +71,8 @@ the token account belongs to the payer|src/program/client.ts|s/address: await th
 the rent is a number in the source|src/program/client.ts|s/return await pending\.send\([^;]+;/return 2_039_280n;/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 the rent is asked for another size|src/program/client.ts|s/ForRentExemption\(space,/ForRentExemption(space + 1n,/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 the commitment is not used for the rent|src/program/client.ts|s/ForRentExemption\(space, commitment && \{ commitment \}\)/ForRentExemption(space)/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
-the signal does not stop the rent|src/program/client.ts|s/pending\.send\(signal && \{ abortSignal: signal \}\)/pending.send()/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the signal does not stop the rent|src/program/client.ts|s/pending\.send\(abortable\(signal\)\)/pending.send()/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 the payer does not sign for the token account|src/program/client.ts|s/role: AccountRole\.WRITABLE_SIGNER,\s+signer: rentPayer,?/role: AccountRole.WRITABLE/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a size that is no number loses the subjects|src/program/batch.ts|s/!Number\.isSafeInteger\(maxBytes\)/false/|tests/program/batch.test.ts
+a size of nothing is taken|src/program/batch.ts|s/maxBytes <= 0/maxBytes < 0/|tests/program/batch.test.ts
+the amounts keep their old order|src/program/batch.ts|s/values: subjects\.map\([^\n]*/values: [...pairs.values()].slice(0, subjects.length),/|tests/program/batch.test.ts

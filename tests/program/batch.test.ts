@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest';
 import * as dvpn from '../../src/generated/dvpn/index.js';
 import * as batch from '../../src/program/batch.js';
 import { remainingAccounts } from '../../src/program/client.js';
+import { InvalidConfigError } from '../../src/validate/validate.js';
 import { addressOf } from '../support/fake-accounts.js';
 
 describe('T1/go/program/batch/TestCapacityFor', () => {
@@ -117,5 +118,35 @@ describe('T1/go/program/batch/TestSplitBatches_UnknownKind', () => {
     expect(batch.splitBatches('redeemVouchers', [addressOf()], 100)).toEqual([]);
     // @ts-expect-error -- an unknown kind does not compile
     batch.computeUnits('other', 1);
+  });
+});
+
+describe('T1/batch-size-refused', () => {
+  it.each([0, -1, 1.5, NaN, Infinity, '1232' as never, null as never])(
+    '%s bytes: an error, no lost subject',
+    (size) => {
+      for (const kind of ['fund', 'redeemStreams', 'redeemVouchers', 'sweep'] as const) {
+        expect(() => batch.splitBatches(kind, [addressOf()], size)).toThrow(InvalidConfigError);
+      }
+    },
+  );
+});
+
+describe('T1/split-pairs', () => {
+  it('keeps each value with its subject, in the order of the bytes', () => {
+    const pairs = new Map([3, 1, 2].map((i) => [addressOf(i), BigInt(i)]));
+    expect(batch.splitPairs('fund', pairs)).toEqual([
+      { subjects: [addressOf(1), addressOf(2), addressOf(3)], values: [1n, 2n, 3n] },
+    ]);
+  });
+
+  it('splits like splitBatches, and leaves no value out', () => {
+    const pairs = new Map(Array.from({ length: 60 }, (_, i) => [addressOf(59 - i), 59 - i]));
+    const batches = batch.splitPairs('fund', pairs);
+    expect(batches.map(({ subjects }) => subjects)).toEqual(batch.splitBatches('fund', [...pairs.keys()]));
+    expect(batches.map(({ values }) => values.length)).toEqual([50, 10]);
+    expect(batches.flatMap(({ values }) => values)).toEqual(Array.from({ length: 60 }, (_, i) => i));
+    expect(batch.splitPairs('redeemVouchers', pairs, 4096).map(({ values }) => values.length)).toEqual([36, 24]);
+    expect(batch.splitPairs('fund', new Map())).toEqual([]);
   });
 });

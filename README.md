@@ -54,29 +54,39 @@ that back, and [`docs/api.md`](docs/api.md) has every function and type.
 The class of the error says what happened to the money. `CheckError` comes from the checks, the next five from
 `Sender.send`:
 
-| Error                   | The money               | What to do                                                                  |
-| ----------------------- | ----------------------- | --------------------------------------------------------------------------- |
-| `CheckError`            | nothing paid            | `reason` says why; for `channelExists`, use one of its `channels`           |
-| `UnsentError`           | nothing paid            | read its cause, then send again                                             |
-| `BlockhashExpiredError` | nothing paid            | send again: the old one can never land any more                             |
-| `RetryFailedError`      | nothing paid            | read its cause, then send again                                             |
-| `FailedOnChainError`    | only the network fee    | read `ProgramError` in its causes                                           |
-| `IndeterminateError`    | **unclear: look first** | ask `sender.settle(...)` with what `beforeSend` recorded; do not send again |
+| Error                   | The money               | What to do                                                            |
+| ----------------------- | ----------------------- | --------------------------------------------------------------------- |
+| `CheckError`            | nothing paid            | `reason` says why; for `channelExists`, use one of its `channels`     |
+| `UnsentError`           | nothing paid            | drop the record first, read its cause, then send again                |
+| `BlockhashExpiredError` | nothing paid            | drop the record, then send again: the old one can never land any more |
+| `RetryFailedError`      | nothing paid            | drop the record first, read its cause, then send again                |
+| `FailedOnChainError`    | only the network fee    | read `ProgramError` in its causes                                     |
+| `IndeterminateError`    | **unclear: look first** | do not send again; give `error.inFlight` to `sender.settle(...)`      |
 
-When `settle` itself fails, or says `unknown`, the payment stays unclear: ask again later.
+The record is what `beforeSend` was given; `error.inFlight` is the same. After an `UnsentError` or a
+`RetryFailedError` it can still hold a signed transaction that never left, and `settle` would send it: together with a
+new payment that would be two. After a `BlockhashExpiredError` the record can do no harm on the chain, but `settle` goes
+on calling it `expired`, also when the new payment has landed: whoever reads that as "not paid" pays twice.
+
+The error of `send` is itself one of the last five, so ask with `error instanceof UnsentError`. Do not search its causes
+for one of them: an `IndeterminateError` can have an `UnsentError` of another payment behind it.
+
+When `settle` itself fails, or says `unknown`, the payment stays unclear: ask again later. When it says `expired` of an
+old record, read what the payment changes, from the `slot` of the answer on, before you pay again: a server that keeps a
+short history also says this of a payment that landed long ago.
 
 When something fails after a channel was opened, for example the call to the node, **the escrow is locked and comes back**,
 except for what the node may redeem. Use the channel with this node again, or get the rest back: `startCloseChannel`, and
 after the waiting time of the program `closeChannel` and `withdrawBalance`.
 
 A paymaster gets the transaction after the user has signed it. If it fails from then on, the error is an
-`IndeterminateError` too, also without a `signature`: look at the account that the payment changes. Kora has to be
-version 3 or later.
+`IndeterminateError` too, sometimes without `inFlight` and `signature`: look at the account that the payment changes.
+Kora has to be version 3 or later.
 
 Amounts are always `bigint`, in the smallest unit of the token.
 
-An error says in its text what was being done, and carries the error behind it as its `cause`. So do not compare the
-outer error with `instanceof`; look through its causes:
+Every other error says in its text what was being done, and carries the error behind it as its `cause`. So do not compare
+the outer error with `instanceof`; look through its causes:
 
 ```ts
 import { findCause } from 'sentinel-solana-js-sdk';

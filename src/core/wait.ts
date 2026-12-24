@@ -18,3 +18,29 @@ export function sleep(ms: number, signal?: AbortSignal, wakers?: Set<() => void>
     wakers?.add(wake);
   });
 }
+
+/**
+ * Runs what an app gave us, and ends the wait for it with the signal: it may look at none. What it gives after that is
+ * dropped. The error is the reason of the abort, and that can be any error of the app, also one of our own classes.
+ */
+export async function untilAborted<T>(signal: AbortSignal | undefined, run: () => Promise<T> | T): Promise<T> {
+  if (signal === undefined) return run();
+
+  signal.throwIfAborted();
+  let stop = (): void => undefined;
+  const aborted = new Promise<never>((_, reject) => {
+    stop = (): void => {
+      reject(signal.reason as Error);
+    };
+  });
+  signal.addEventListener('abort', stop);
+  // Inside a promise, so that a function that aborts and then throws leaves no rejection that nobody handles.
+  const done = new Promise<T>((resolve) => {
+    resolve(run());
+  });
+  try {
+    return await Promise.race([done, aborted]);
+  } finally {
+    signal.removeEventListener('abort', stop);
+  }
+}

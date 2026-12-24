@@ -13,6 +13,8 @@ import type { GrantQuery, GrantSource } from '../auth/auth.js';
 import { AccountReader, checkFetchOptions, decodeAccount, fetchAccountInfos } from '../core/fetch.js';
 import type { AccountInfo, AccountSource, AccountType, FetchOptions, Keyed } from '../core/fetch.js';
 import { ASSOCIATED_TOKEN_PROGRAM, findAssociatedTokenAddress } from '../core/pda.js';
+import { TOKEN_2022_PROGRAM } from '../core/programs.js';
+import { abortable } from '../core/wait.js';
 import { wrapError } from '../core/wrap-error.js';
 import { channelNodeFilter, channelOwnerFilter } from '../generated/dvpn/filters/index.js';
 import * as dvpn from '../generated/dvpn/index.js';
@@ -33,8 +35,6 @@ const SYSTEM_PROGRAM = '11111111111111111111111111111111' as Address;
 const ANY_SUBJECT = SYSTEM_PROGRAM;
 // The instruction of the associated token program that does nothing when the account is there.
 const CREATE_IDEMPOTENT = Uint8Array.of(1);
-// eslint-disable-next-line sentinel/no-address -- the same on every network
-const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' as Address;
 
 const GRANT_TYPE: AccountType<dvpn.Grant> = {
   decoder: dvpn.getGrantDecoder(),
@@ -285,7 +285,7 @@ export class Client implements GrantSource {
     const { commitment } = this.#source;
     const pending = this.#rpc.getMinimumBalanceForRentExemption(space, commitment && { commitment });
     try {
-      return await pending.send(signal && { abortSignal: signal });
+      return await pending.send(abortable(signal));
     } catch (error) {
       throw wrapError(`fetching the rent of ${String(space)} bytes`, error);
     }

@@ -155,7 +155,7 @@ describe.concurrent('a send that is refused', () => {
     const transport: DoorTransport = (request) => {
       if ((request.payload as { method: string }).method !== 'sendTransaction') return fake.client.transport(request);
       dials += 1;
-      const cause = Object.assign(new Error('connect'), { code: 'ECONNREFUSED' });
+      const cause = Object.assign(new Error('connect'), { code: 'ECONNREFUSED', syscall: 'connect' });
       return Promise.reject(new TypeError('fetch failed', { cause }));
     };
     const sender = newSender({ retries: 1 }, { client: { transport } });

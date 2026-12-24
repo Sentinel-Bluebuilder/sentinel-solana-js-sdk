@@ -3,6 +3,7 @@ import type { Address, ReadonlyUint8Array, TransactionSigner } from '@solana/kit
 
 import { isSmallOrder } from '../auth/ed25519.js';
 import type { AccountInfo, FetchOptions, Keyed } from '../core/fetch.js';
+import { TOKEN_2022_PROGRAM } from '../core/programs.js';
 import * as dvpn from '../generated/dvpn/index.js';
 import { CLOCK, clockTime, MintMismatchError, type Client, type FindGrantQuery } from '../program/client.js';
 import { live } from '../program/program.js';
@@ -11,9 +12,6 @@ const CHANNEL_ID_BYTES = 32;
 // Nodes refuse a request that is 60 s off, so stop before that.
 const MAX_CLOCK_SKEW_SECONDS = 50;
 const MS_PER_SECOND = 1000;
-
-// eslint-disable-next-line sentinel/no-address -- the same on every network
-const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' as Address;
 
 // How a token account is laid out.
 const TOKEN_AMOUNT_OFFSET = 64;

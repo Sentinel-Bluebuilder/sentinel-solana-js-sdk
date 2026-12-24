@@ -1,6 +1,7 @@
 import type { Signature } from '@solana/kit';
 
 import { messageOf } from '../core/wrap-error.js';
+import type { InFlight } from './inflight.js';
 
 /** A send that did not end with a receipt. Its class says what happened to the money. */
 export abstract class SendError extends Error {
@@ -13,7 +14,10 @@ export abstract class SendError extends Error {
   }
 }
 
-/** Nothing was sent, so nothing can be paid. */
+/**
+ * Nothing was sent, so nothing can be paid. Drop what `beforeSend` recorded before you send again: `settle` would send
+ * it, and both could be paid.
+ */
 export class UnsentError extends SendError {
   override readonly name = 'UnsentError';
 
@@ -22,7 +26,10 @@ export class UnsentError extends SendError {
   }
 }
 
-/** The transaction can never land any more, with proof: nothing was paid. */
+/**
+ * The transaction can never land any more, with proof: nothing was paid. Drop what `beforeSend` recorded before you send
+ * again: `settle` goes on calling it `expired`, also when the new payment has landed.
+ */
 export class BlockhashExpiredError extends SendError {
   override readonly name = 'BlockhashExpiredError';
 
@@ -31,7 +38,10 @@ export class BlockhashExpiredError extends SendError {
   }
 }
 
-/** An earlier try was sent and has expired; the next one failed before it was sent. */
+/**
+ * An earlier try was sent and has expired; the next one was not sent. Nothing was paid. Drop what `beforeSend` recorded
+ * before you send again: `settle` would send it, and both could be paid.
+ */
 export class RetryFailedError extends SendError {
   override readonly name = 'RetryFailedError';
 
@@ -57,7 +67,7 @@ export class FailedOnChainError extends SendError {
   }
 }
 
-/** The transaction may have landed or may still land. Look the signature up before paying again. */
+/** The transaction may have landed or may still land. Before paying again, give `inFlight` to `Sender.settle`. */
 export class IndeterminateError extends SendError {
   override readonly name = 'IndeterminateError';
   /**
@@ -65,11 +75,19 @@ export class IndeterminateError extends SendError {
    * the payment changes.
    */
   readonly signature: Signature | undefined;
+  readonly #inFlight: InFlight | undefined;
 
-  constructor(signature: Signature | undefined, label?: string, cause?: unknown) {
+  constructor(inFlight: InFlight | undefined, label?: string, cause?: unknown) {
+    const signature = inFlight?.signature;
     const text = `transaction ${signature ?? 'at the paymaster'} outcome is indeterminate`;
     super(cause === undefined ? text : `${text}: ${messageOf(cause)}`, { cause, label });
     this.signature = signature;
+    this.#inFlight = inFlight;
+  }
+
+  /** What `beforeSend` got, also without a `beforeSend`. It is there whenever the signature is, and no log shows it. */
+  get inFlight(): InFlight | undefined {
+    return this.#inFlight;
   }
 }
 

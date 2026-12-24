@@ -1,7 +1,7 @@
 a wrong signature of the paymaster is taken|src/tx/prepare.ts|s/    if \(!valid\) throw/    if (signature === undefined \x7c\x7c signature === null) throw/|tests/tx/paymaster.test.ts
 the first send asks for a second check|src/tx/tx.ts|s/skipPreflight: true/skipPreflight: false/|tests/tx/tx.test.ts
-the wait for the outcome is shorter|src/tx/tx.ts|s/confirmTimeoutMs: 60_000/confirmTimeoutMs: 20_000/|tests/tx/tx.test.ts
-an unreachable host is not known as never reached|src/tx/rpc-failure.ts|s/  'EHOSTUNREACH',\n//|tests/tx/rpc-failure.test.ts
+the wait for the outcome is shorter|src/tx/tx.ts|s/confirmTimeoutMs: 90_000/confirmTimeoutMs: 20_000/|tests/tx/tx.test.ts
+a host name that nobody knows is not known as never reached|src/door/rpc-attempt.ts|s/, 'getaddrinfo'//|tests/tx/rpc-failure.test.ts
 a stop by the caller is tried again|src/tx/rpc-failure.ts|s/ && error\.name === 'TimeoutError'//|tests/tx/rpc-failure.test.ts
 a blockhash is found in an error without a code|src/tx/rpc-failure.ts|s/  if \(readRpcFailure\(error\)\.rpcCode === undefined\) return false;\n//|tests/tx/rpc-failure.test.ts
 an error of Kit counts as a code of the server|src/tx/rpc-failure.ts|s/code > LAST_GENERAL_KIT_CODE && //|tests/tx/rpc-failure.test.ts
@@ -12,10 +12,10 @@ the success of another program ends a call|src/core/tx-error.ts|s/ && stack\.at\
 any line about a program is a failure|src/core/tx-error.ts|s/else if \(action === 'failed:'\)/else/|tests/core/tx-error.test.ts
 a wallet's blockhash gets the height of ours|src/tx/prepare.ts|s/ : NEVER_REACHED;/ : lifetimeConstraint.lastValidBlockHeight;/|tests/tx/prepare.test.ts
 our own blockhash never expires|src/tx/prepare.ts|s/\? lifetimeConstraint\.lastValidBlockHeight :/? NEVER_REACHED :/|tests/tx/prepare.test.ts
-the signer pays while the paymaster has the transaction|src/tx/prepare.ts|s/if \(readRpcFailure\(error\)\.notConnected === true\) throw/throw/|tests/tx/paymaster.test.ts
-no fallback without a connection|src/tx/prepare.ts|s/if \(readRpcFailure\(error\)\.notConnected === true\)/if (false)/|tests/tx/paymaster.test.ts
-a failure at the paymaster is called unsent|src/tx/tx.ts|s/sent: error instanceof IndeterminateError/sent: false/|tests/tx/paymaster.test.ts
+the signer pays while the paymaster has the transaction|src/tx/prepare.ts|s/const hasNothing = [^;]+;/const hasNothing = true;/|tests/tx/paymaster.test.ts
+no fallback without a connection|src/tx/prepare.ts|s/const hasNothing = [^;]+;/const hasNothing = false;/|tests/tx/paymaster.test.ts
+a failure at the paymaster is called unsent|src/tx/tx.ts|s/if \(!\(error instanceof HandedOverError\)\) return/return/|tests/tx/paymaster.test.ts
 a failed record is called unsent with a paymaster|src/tx/tx.ts|s/if \(paymaster !== undefined\) return/if (false) return/|tests/tx/paymaster.test.ts
-a refused payment is signed again with a paymaster|src/tx/tx.ts|s/isRefused\(error\) && paymaster === undefined/isRefused(error)/|tests/tx/paymaster.test.ts
-the paymaster gets it after the caller gave up|src/tx/prepare.ts|s/  context\.signal\?\.throwIfAborted\(\);\n  try/  try/|tests/tx/paymaster.test.ts
-equal payments of a wallet count twice|src/tx/prepare.ts|s/if \(!isOwnMessage\(getBase64Decoder\(\)\.decode\(signed\.messageBytes\)\)\)/if (false)/|tests/tx/prepare.test.ts
+a refused payment is signed again with a paymaster|src/tx/tx.ts|s/isNeverSent\(error, signal\) && paymaster === undefined/isNeverSent(error, signal)/|tests/tx/paymaster.test.ts
+the paymaster gets it after the caller gave up|src/tx/prepare.ts|s/  signal\?\.throwIfAborted\(\);\n  try/  try/; s/untilAborted\(signal, \(\) => (partiallySign\w+\(message, abortable\(signal\)\))\)/$1/; s/untilAborted\(signal, \(\) => (paymaster\.sign\(transaction, signal\))\)/$1/|tests/tx/paymaster.test.ts
+equal payments of a wallet count twice|src/tx/prepare.ts|s/if \(!claimMessage\([^\n]+\) \{\n/if (false) {\n/|tests/tx/prepare.test.ts

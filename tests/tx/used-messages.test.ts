@@ -1,0 +1,82 @@
+// Equal bytes have one signature and pay once. Whoever sends in this process, no two payments may share them.
+import { describe, expect, it } from 'vitest';
+
+import { DVPN_PROGRAM_ADDRESS } from '../../src/generated/dvpn/index.js';
+import { claimMessage, forgetExpired } from '../../src/tx/used-messages.js';
+import type { UsedMessage } from '../../src/tx/used-messages.js';
+import { blockhashOf } from '../support/fake-rpc.js';
+import { setUp, SYSTEM, transfer } from '../support/sender.js';
+
+// eslint-disable-next-line sentinel/no-address -- names the network
+const DEVNET = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
+const LAST_VALID = 250n;
+/** With this height in a new blockhash the chain has reached the last valid height, and is not past it. */
+const REACHED = 400n;
+
+function claim(message: string, change: Partial<UsedMessage> = {}): boolean {
+  const network = 'devnet';
+  return claimMessage({ id: Symbol('send'), lastValidBlockHeight: LAST_VALID, message, network, ...change });
+}
+
+describe('T4/two-equal-payments-of-two-senders', () => {
+  it('get two signatures at the same moment', async () => {
+    const { fake, logs, newSender, signer } = await setUp();
+    const pay = (): Promise<unknown> => newSender().send(signer, [transfer(signer.address, signer.address)]);
+    fake.fault = (method, call) => {
+      // The first two looks give the same blockhash, so the later one of them has to look again.
+      if (method === 'getLatestBlockhash' && call > 2) fake.blockhash = blockhashOf(5);
+      return undefined;
+    };
+    await Promise.all([pay(), pay()]);
+    expect(fake.signatures).toHaveLength(2);
+    expect(logs.join('\n')).toContain('an equal transaction was sent');
+  });
+
+  it('do not wait when the first can never land any more', async () => {
+    const { fake, logs, newSender, signer } = await setUp();
+    const network = { mint: SYSTEM, name: 'devnet', programId: DVPN_PROGRAM_ADDRESS } as const;
+    const pay = (): Promise<unknown> =>
+      newSender({}, { network }).send(signer, [transfer(signer.address, signer.address)]);
+    fake.fault = (method) => (method === 'getGenesisHash' ? { result: DEVNET } : undefined);
+    await pay();
+    fake.slot += 151;
+    await pay();
+    expect(fake.calls('getLatestBlockhash')).toBe(2);
+    expect(logs.join('\n')).not.toContain('an equal transaction was sent');
+  });
+});
+
+describe('T1/used-messages', () => {
+  it('belong to one send, whose tries may use them again', () => {
+    const id = Symbol('send');
+    expect(claim('one', { id })).toBe(true);
+    expect(claim('one', { id })).toBe(true);
+    expect(claim('one')).toBe(false);
+  });
+
+  it('are kept however many come after them', () => {
+    claim('first');
+    for (let i = 0; i < 5_000; i += 1) claim(`later ${i.toString()}`);
+    expect(claim('first')).toBe(false);
+  });
+
+  it('are kept up to the last height at which they can land', () => {
+    claim('valid');
+    forgetExpired('devnet', REACHED);
+    expect(claim('valid')).toBe(false);
+    forgetExpired('devnet', REACHED + 1n);
+    expect(claim('valid')).toBe(true);
+  });
+
+  it('are not forgotten because of the height of another network', () => {
+    claim('here');
+    forgetExpired('mainnet', 10n * REACHED);
+    expect(claim('here')).toBe(false);
+  });
+
+  it('are never forgotten on a local chain, which can begin again', () => {
+    claim('local', { network: 'localnet' });
+    forgetExpired('localnet', 10n * REACHED);
+    expect(claim('local', { network: 'localnet' })).toBe(false);
+  });
+});

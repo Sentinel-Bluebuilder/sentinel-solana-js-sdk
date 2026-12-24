@@ -2,16 +2,9 @@ import { isSolanaError, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR } from '@solana/
 
 import { HTTP_TOO_MANY_REQUESTS } from '../core/http-status.js';
 import { causesOf, messageOf } from '../core/wrap-error.js';
+import { neverConnected } from '../door/rpc-attempt.js';
 import { RpcError, RpcLostError } from '../door/rpc-error.js';
 
-const DIAL_CODES: readonly unknown[] = [
-  'EAI_AGAIN',
-  'ECONNREFUSED',
-  'EHOSTUNREACH',
-  'ENETUNREACH',
-  'ENOTFOUND',
-  'UND_ERR_CONNECT_TIMEOUT',
-];
 const HTTP_SERVER_ERROR = 500;
 const RPC_INVALID_PARAMS = -32602;
 const RPC_INVALID_REQUEST = -32600;
@@ -86,9 +79,8 @@ export function readRpcFailure(error: unknown): RpcFailure {
       const code: number = cause.context.__code;
       if (code <= 0 || (code > LAST_GENERAL_KIT_CODE && code < FIRST_KIT_CODE)) return { rpcCode: code };
     }
-    if (cause instanceof Error && 'code' in cause && DIAL_CODES.includes(cause.code)) return { notConnected: true };
   }
-  return {};
+  return neverConnected(error) ? { notConnected: true } : {};
 }
 
 function isTimeout(error: unknown): boolean {

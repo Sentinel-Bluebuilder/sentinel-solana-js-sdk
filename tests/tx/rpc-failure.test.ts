@@ -112,19 +112,21 @@ describe('failures from the door', () => {
     expect({ refused: isRefused(error), transient: isTransient(error) }).toEqual({ refused: false, transient: false });
   });
 
+  const system = (fields: object): Error => Object.assign(new Error('dial'), fields);
+  const refusedAt = system({ code: 'ECONNREFUSED', syscall: 'connect' });
+
   it.each([
-    ['EAI_AGAIN', true],
-    ['ECONNREFUSED', true],
-    ['EHOSTUNREACH', true],
-    ['ENETUNREACH', true],
-    ['ENOTFOUND', true],
-    ['UND_ERR_CONNECT_TIMEOUT', true],
-    ['ECONNRESET', false],
-    ['UND_ERR_HEADERS_TIMEOUT', false],
-    ['', false],
-  ])('the code %j of a connection proves that nothing was sent: %j', (value, refused) => {
-    const cause = Object.assign(new Error('dial'), { code: value });
-    expect(isRefused(new Error('fetch failed', { cause }))).toBe(refused);
+    ['nobody listens', refusedAt, true],
+    ['the host is not there', system({ code: 'EHOSTUNREACH', syscall: 'connect' }), true],
+    ['the name is not known', system({ code: 'ENOTFOUND', syscall: 'getaddrinfo' }), true],
+    ['no connection in time', system({ code: 'UND_ERR_CONNECT_TIMEOUT' }), true],
+    ['every address refuses', new AggregateError([refusedAt, refusedAt]), true],
+    ['one of two addresses was reached', new AggregateError([refusedAt, system({ syscall: 'read' })]), false],
+    ['a connection that broke', system({ code: 'ECONNRESET', syscall: 'read' }), false],
+    ['a code that does not say what was being done', system({ code: 'ECONNREFUSED' }), false],
+    ['no answer in time', system({ code: 'UND_ERR_HEADERS_TIMEOUT' }), false],
+  ])('%s: proves that nothing was sent (T4/one-proof-of-no-connection)', (_, cause, refused) => {
+    expect(isRefused(new TypeError('fetch failed', { cause }))).toBe(refused);
   });
 
   it('a time limit may be tried again, a stop by the caller not', () => {

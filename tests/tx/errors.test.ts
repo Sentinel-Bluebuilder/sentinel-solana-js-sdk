@@ -16,6 +16,7 @@ const SIGNATURE = signature('1'.repeat(64));
 const cause = new Error('no answer');
 const label = 'pay';
 const landed = { label, priorIndeterminate: true, signature: SIGNATURE };
+const inFlight = { lastValidBlockHeight: 250n, signature: SIGNATURE };
 
 describe('T1/send-error-texts', () => {
   it.each<[errors.SendError, string, string, object]>([
@@ -35,7 +36,7 @@ describe('T1/send-error-texts', () => {
       { cause, ...landed },
     ],
     [
-      new errors.IndeterminateError(SIGNATURE, label),
+      new errors.IndeterminateError(inFlight, label),
       'IndeterminateError',
       `pay: transaction ${SIGNATURE} outcome is indeterminate`,
       { label, signature: SIGNATURE },
@@ -51,6 +52,15 @@ describe('T1/send-error-texts', () => {
     expect(error).toMatchObject({ message, name, ...fields });
     // A cause that is there and undefined would show in every log.
     expect('cause' in error).toBe('cause' in fields);
+  });
+
+  it('an unclear outcome has the record for settle, and a log does not show it', () => {
+    const error = new errors.IndeterminateError(inFlight, label);
+    expect(error.inFlight).toBe(inFlight);
+    // A bigint in it would make JSON.stringify throw, in the log of an app.
+    expect(Object.keys(error)).not.toContain('inFlight');
+    expect(() => JSON.stringify(error)).not.toThrow();
+    expect(new errors.IndeterminateError(undefined).inFlight).toBeUndefined();
   });
 
   it.each<[Error, string, string, object]>([

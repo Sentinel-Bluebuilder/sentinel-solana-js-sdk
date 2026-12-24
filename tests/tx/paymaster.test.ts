@@ -244,7 +244,7 @@ describe('T4/paymaster-has-the-transaction', () => {
   );
 
   it('lets the signer pay when the connection was never made, as the paymaster has nothing then', async () => {
-    const refused = Object.assign(new Error('connect'), { code: 'ECONNREFUSED' });
+    const refused = Object.assign(new Error('connect'), { code: 'ECONNREFUSED', syscall: 'connect' });
     const sign = (): Promise<never> => Promise.reject(new TypeError('fetch failed', { cause: refused }));
     const { fake, newSender, paymaster, signer } = await start(() => ({ sign }));
     const receipt = await newSender({}, { paymaster }).send(signer, [transfer(signer.address, signer.address)]);

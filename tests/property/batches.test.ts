@@ -39,7 +39,7 @@ describe('T9/property-batches', () => {
   });
 
   it('splits into batches that together are everything and that the SDK takes', async () => {
-    const size = fc.integer({ max: DEFAULT_MAX_TRANSACTION_BYTES, min: 0 });
+    const size = fc.integer({ max: DEFAULT_MAX_TRANSACTION_BYTES, min: 1 });
     await tryAll(
       fc.property(kind, subjects, size, (of, given, maxBytes) => {
         const batches = splitBatches(of, given, maxBytes);
@@ -70,8 +70,9 @@ describe('T9/property-batches', () => {
   });
 
   it('has room for a whole number that grows with the size, up to the limits of the program', async () => {
+    const size = fc.integer({ max: 10_000, min: 1 });
     await tryAll(
-      fc.property(kind, fc.nat(10_000), fc.nat(10_000), (of, a, b) => {
+      fc.property(kind, size, size, (of, a, b) => {
         const [small, large] = [capacity(of, Math.min(a, b)), capacity(of, Math.max(a, b))];
         expect(Number.isInteger(small) && small >= 0).toBe(true);
         expect(large).toBeGreaterThanOrEqual(small);

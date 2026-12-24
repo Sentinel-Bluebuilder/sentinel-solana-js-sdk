@@ -11,7 +11,7 @@ the simulation is not named|src/tx/prepare.ts|s/read\('simulating'/read(''/|test
 the read of the blockhash is not named|src/tx/prepare.ts|s/read\('fetching latest blockhash'/read(''/|tests/tx/prepare.test.ts
 the cause of a missing blockhash is lost|src/tx/prepare.ts|s/new BlockhashExpiredError\(\{ cause: error \}\)/new BlockhashExpiredError({})/|tests/tx/prepare.test.ts
 the quote is not named|src/tx/prepare.ts|s/wrapError\('quoting fee transfer', error\)/error/|tests/tx/prepare.test.ts
-the signature of the paymaster is not named|src/tx/prepare.ts|s/(signed = await paymaster\.sign\(transaction, signal\);\n  \} catch \(error\) \{\n    throw )[^;]+;/$1error;/|tests/tx/prepare.test.ts
+the signature of the paymaster is not named|src/tx/prepare.ts|s/(paymaster\.sign\(transaction, signal\)\);\n  \} catch \(error\) \{\n    throw )[^;]+;/$1error;/|tests/tx/prepare.test.ts
 the program of an instruction in version 0 is not read|src/tx/prepare.ts|s/map\(\(\{ programAddressIndex \}\) => programAddressIndex\)/map(() => -1)/|tests/tx/prepare.test.ts
 one look less for a new blockhash|src/tx/prepare.ts|s/attempt <= FRESH_BLOCKHASH_ATTEMPTS/attempt < FRESH_BLOCKHASH_ATTEMPTS/|tests/tx/prepare.test.ts
 no new blockhash is an error without words|src/tx/prepare.ts|s/'an equal transaction was sent before, and the rpc server gives no newer blockhash'/''/|tests/tx/prepare.test.ts

@@ -33,17 +33,12 @@ import type {
 } from '@solana/kit';
 
 import { decodeTxError } from '../core/tx-error.js';
-import { abortable, sleep } from '../core/wait.js';
+import { abortable, sleep, untilAborted } from '../core/wait.js';
 import { messageOf, wrapError } from '../core/wrap-error.js';
+import type { NetworkName } from '../version/version.js';
 import { present } from './confirm.js';
 import type { SendContext, SignedTransaction } from './confirm.js';
-import {
-  BlockhashExpiredError,
-  IndeterminateError,
-  TooManyAccountsError,
-  TransactionTooLargeError,
-  TransientRpcError,
-} from './errors.js';
+import { BlockhashExpiredError, TooManyAccountsError, TransactionTooLargeError, TransientRpcError } from './errors.js';
 import {
   blamesPaymaster,
   FeeTransferMismatchError,
@@ -60,6 +55,7 @@ import { estimatePriorityFee, MICRO_LAMPORTS_PER_LAMPORT } from './priority-fee.
 import type { PriorityFeeSample } from './priority-fee.js';
 import { programError } from './program-error.js';
 import { isTransient, namesBlockhash, readRpcFailure } from './rpc-failure.js';
+import { claimMessage, forgetExpired } from './used-messages.js';
 
 const FRESH_BLOCKHASH_ATTEMPTS = 20;
 const FRESH_BLOCKHASH_INTERVAL_MS = 500;
@@ -73,13 +69,26 @@ const PERCENT = 100;
 // Stands in for a blockhash while the transaction is only simulated: the server puts its own there.
 const NO_BLOCKHASH = { blockhash: '11111111111111111111111111111111' as Blockhash, lastValidBlockHeight: 0n };
 
+/**
+ * The paymaster has what the user signed and could send it; the cause says what went wrong then. It has a class of its
+ * own, which no app can get at: an error of the app may be an `IndeterminateError` too, about another payment.
+ */
+export class HandedOverError extends Error {
+  override readonly name = 'HandedOverError';
+
+  constructor(cause: unknown) {
+    super(`the paymaster has the transaction: ${messageOf(cause)}`, { cause });
+  }
+}
+
 /** Everything that stays the same between the tries of one send. */
 export interface Job {
   readonly computeUnitLimit: number | undefined;
   readonly context: SendContext;
+  /** Names this send among all of the process. */
+  readonly id: symbol;
   readonly instructions: readonly Instruction[];
-  /** False when another send has already used exactly this message: it would get the same signature and pay once. */
-  readonly isOwnMessage: (message: string) => boolean;
+  readonly network: NetworkName;
   readonly paymaster: Paymaster | undefined;
   readonly readFees: (accounts: readonly Address[]) => Promise<readonly PriorityFeeSample[]>;
   readonly rentPayer: Address | undefined;
@@ -149,7 +158,7 @@ export async function estimate(job: Job): Promise<Estimate> {
   return { draft, fee: await resolvePriorityFee(draft, units), feeTransfer, simulation, units };
 }
 
-/** Simulates, prices, builds and signs a transaction. Nothing is sent. */
+/** Simulates, prices, builds and signs a transaction. We send nothing; a `HandedOverError` says that others could. */
 export async function prepare(job: Job): Promise<PreparedTransaction> {
   const { draft, fee, feeTransfer, simulation, units } = await estimate(job);
   const { message, tokenFee } = await buildFresh(draft, { fee, units }, feeTransfer);
@@ -261,7 +270,7 @@ async function buildFresh(
   limits: Omit<Limits, 'lifetime'>,
   feeTransfer: FeeTransfer | undefined,
 ): Promise<{ readonly message: Message; readonly tokenFee: TokenFee | undefined }> {
-  const { context, isOwnMessage, paymaster } = draft.job;
+  const { context, id, network, paymaster } = draft.job;
   const { config, rpc, signal } = context;
 
   for (let attempt = 1; attempt <= FRESH_BLOCKHASH_ATTEMPTS; attempt += 1) {
@@ -270,10 +279,13 @@ async function buildFresh(
       const answer = await rpc.getLatestBlockhash({ commitment: config.commitment }).send(abortable(signal));
       return present(present(answer).value);
     });
+    const { lastValidBlockHeight } = lifetime;
+    forgetExpired(network, lastValidBlockHeight);
     const built = await buildWithFeeTransfer(draft, { ...limits, lifetime }, feeTransfer).catch((error: unknown) => {
       throw markOversizeFailed(paymaster, error);
     });
-    if (isOwnMessage(getBase64Decoder().decode(compileTransaction(built.message).messageBytes))) return built;
+    const message = getBase64Decoder().decode(compileTransaction(built.message).messageBytes);
+    if (claimMessage({ id, lastValidBlockHeight, message, network })) return built;
 
     context.log('an equal transaction was sent with this blockhash; waiting for the next one');
     await sleep(FRESH_BLOCKHASH_INTERVAL_MS, signal);
@@ -289,10 +301,11 @@ async function buildWithFeeTransfer(
   const message = build(draft, limits);
   if (feeTransfer === undefined) return { message, tokenFee: undefined };
 
+  const { signal } = draft.job.context;
   const placeholders = feeTransfer.instructions.length;
   let quote;
   try {
-    quote = await feeTransfer.quote(compileTransaction(message), draft.job.context.signal);
+    quote = await untilAborted(signal, () => feeTransfer.quote(compileTransaction(message), signal));
   } catch (error) {
     throw new PaymasterFailedError(wrapError('quoting fee transfer', error));
   }
@@ -370,10 +383,11 @@ async function resolvePriorityFee({ instructions, job, payer }: Draft, units: nu
 }
 
 async function sign(message: Message, draft: Draft): Promise<Transaction> {
-  const { context, isOwnMessage, paymaster, rentPayer } = draft.job;
+  const { context, id, network, paymaster, rentPayer } = draft.job;
+  const { signal } = context;
   let signed: Transaction;
   try {
-    signed = await partiallySignTransactionMessageWithSigners(message, abortable(context.signal));
+    signed = await untilAborted(signal, () => partiallySignTransactionMessageWithSigners(message, abortable(signal)));
   } catch (error) {
     throw wrapError('signing', error);
   }
@@ -384,18 +398,21 @@ async function sign(message: Message, draft: Draft): Promise<Transaction> {
     throw address === rentPayer ? markPaymasterFailed(paymaster, missing) : missing;
   }
   // A wallet may have put the same blockhash into two equal payments.
-  if (!isOwnMessage(getBase64Decoder().decode(signed.messageBytes))) {
+  const lastValidBlockHeight = lastValidHeight(signed, message);
+  const signedMessage = getBase64Decoder().decode(signed.messageBytes);
+  if (!claimMessage({ id, lastValidBlockHeight, message: signedMessage, network })) {
     throw new Error('signing: the wallet gave back a transaction that another send has used');
   }
   if (paymaster === undefined) return signed;
 
-  context.signal?.throwIfAborted();
+  signal?.throwIfAborted();
   try {
-    return await signWithPaymaster(signed, paymaster, context.signal);
+    return await signWithPaymaster(signed, paymaster, signal);
   } catch (error) {
     // The paymaster could have sent what the user signed, whatever it says; only without a connection it has nothing.
-    if (readRpcFailure(error).notConnected === true) throw new PaymasterFailedError(error);
-    throw new IndeterminateError(undefined, context.label, error);
+    // After an abort the error can be that of the app, which knows nothing about this connection.
+    const hasNothing = signal?.aborted !== true && readRpcFailure(error).notConnected === true;
+    throw hasNothing ? new PaymasterFailedError(error) : new HandedOverError(error);
   }
 }
 
@@ -406,7 +423,7 @@ async function signWithPaymaster(
 ): Promise<Transaction> {
   let signed: Transaction;
   try {
-    signed = await paymaster.sign(transaction, signal);
+    signed = await untilAborted(signal, () => paymaster.sign(transaction, signal));
   } catch (error) {
     throw wrapError('signing', error);
   }

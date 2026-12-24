@@ -33,7 +33,8 @@ export type OutcomeState = Outcome['state'];
 /**
  * Asks once what became of a transaction. Only an answer from the chain settles it: a read that fails is an error, and
  * a server that has not seen the expiry yet leaves it unknown. While it can still land it is sent again: the same
- * signed bytes land once only, and the first copy may never have left.
+ * signed bytes land once only, and the first copy may never have left. An expiry is told only once it is final, some
+ * seconds after the last valid height, so ask again after an `unknown`.
  */
 export async function settle(context: SendContext, sent: InFlight): Promise<Outcome> {
   const { rpc, signal } = context;
@@ -42,7 +43,7 @@ export async function settle(context: SendContext, sent: InFlight): Promise<Outc
 
   // The height is read first: the status must come from a server at least as far as this.
   const height = await inStep(`reading the block height for ${signature}`, async () =>
-    present(await rpc.getEpochInfo({ commitment }).send(abortable(signal))),
+    present(await rpc.getEpochInfo({ commitment: 'finalized' }).send(abortable(signal))),
   );
   const status = await inStep(`reading the status of ${signature}`, () =>
     signatureStatus(rpc, signature, { commitment, searchHistory: true, signal }),

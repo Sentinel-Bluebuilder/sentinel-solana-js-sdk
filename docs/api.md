@@ -67,7 +67,7 @@ class BatchTooLargeError extends Error {
 
 ### BlockhashExpiredError
 
-The transaction can never land any more, with proof: nothing was paid.
+The transaction can never land any more, with proof: nothing was paid. Drop what `beforeSend` recorded before you send again: `settle` goes on calling it `expired`, also when the new payment has landed.
 
 ```typescript
 class BlockhashExpiredError extends SendError {
@@ -348,13 +348,14 @@ interface InFlight {
 
 ### IndeterminateError
 
-The transaction may have landed or may still land. Look the signature up before paying again.
+The transaction may have landed or may still land. Before paying again, give `inFlight` to `Sender.settle`.
 
 ```typescript
 class IndeterminateError extends SendError {
   override readonly name: "IndeterminateError";
   readonly signature: Signature | undefined;
-  constructor(signature: Signature | undefined, label?: string, cause?: unknown);
+  constructor(inFlight: InFlight | undefined, label?: string, cause?: unknown);
+  get inFlight(): InFlight | undefined;
 }
 ```
 
@@ -595,6 +596,17 @@ Use a subscription of the owner.
 const PERM_USE_SUBSCRIPTION: bigint;
 ```
 
+### PairBatch
+
+One batch: `values[i]` belongs to `subjects[i]`.
+
+```typescript
+interface PairBatch<TValue> {
+  readonly subjects: readonly Address[];
+  readonly values: TValue[];
+}
+```
+
 ### PreviewOptions
 
 The options that change what a transaction costs, and the signal that gives up.
@@ -647,7 +659,7 @@ interface Receipt {
 
 ### RetryFailedError
 
-An earlier try was sent and has expired; the next one failed before it was sent.
+An earlier try was sent and has expired; the next one was not sent. Nothing was paid. Drop what `beforeSend` recorded before you send again: `settle` would send it, and both could be paid.
 
 ```typescript
 class RetryFailedError extends SendError {
@@ -675,7 +687,11 @@ How calls to an RPC server travel.
 
 ```typescript
 interface ClientOptions {
-  /** Carries every call in place of `fetch`: for a proxy, or for the app's own server. */
+  /**
+   * Carries every call in place of `fetch`: for a proxy, or for the app's own server. It must never send a
+   * `sendTransaction` twice or to a second server: one of them may refuse what the other has taken, and the refusal
+   * would read as proof that nothing was sent.
+   */
   readonly transport?: RpcTransport;
 }
 ```
@@ -786,9 +802,12 @@ What a single send can be given.
 interface SendOptions {
   /**
    * Called with every signed transaction just before it is sent. When it fails, we send nothing. A later call in the
-   * same send means that the transaction before it was refused or has expired, both with proof, so it may be replaced.
-   * Drop the record on an `UnsentError`: `settle` would send it. Where several tabs or processes share the records, hold
-   * one lock per payment until the send has ended. Two senders pay once only when the store refuses the second record.
+   * same send means that the transaction before it was refused or has expired, both with proof: its record must be
+   * replaced, as `settle` would send a refused one. For the same reason drop the record after an `UnsentError` or a
+   * `RetryFailedError`, before you send again. Where several tabs or processes share the records, hold one lock per
+   * payment until the send has ended. Two senders pay once only when the store refuses the second record.
+   * The `signal` ends the wait for this function, not the function: a record that is written after the send has ended
+   * has to be dropped too.
    */
   readonly beforeSend?: (sent: InFlight) => Promise<void> | void;
   /** In place of the simulated use with its margin. */
@@ -983,6 +1002,10 @@ How long a sender waits, how often it tries, and what priority fee it offers.
 interface TxConfig {
   readonly commitment: 'confirmed' | 'finalized';
   readonly computeUnitMarginPercent: number;
+  /**
+   * How long to follow a transaction that was sent. That it has expired can be proven only when its last valid height is
+   * final, about 75 seconds after the signature; with less time, one that was dropped ends as unclear.
+   */
   readonly confirmTimeoutMs: number;
   readonly loadedDataLimitBytes: number;
   /** The most that one transaction may pay on top of the base fee in the mode `auto`; `fixed` does not look at it. */
@@ -1009,7 +1032,7 @@ class UnknownNetworkError extends Error {
 
 ### UnsentError
 
-Nothing was sent, so nothing can be paid.
+Nothing was sent, so nothing can be paid. Drop what `beforeSend` recorded before you send again: `settle` would send it, and both could be paid.
 
 ```typescript
 class UnsentError extends SendError {
@@ -1898,7 +1921,7 @@ function validateTerms(terms: Terms): void;
 
 ### sortedUniqueSubjects
 
-The subjects in the order that the program asks for, each one once.
+The subjects in the order that the program asks for, each one once. Where each subject has a value of its own, such as an amount, take `splitPairs`: a list of values beside this one would keep its old order.
 
 ```typescript
 function sortedUniqueSubjects(subjects: readonly Address[]): readonly Address[];
@@ -1906,10 +1929,18 @@ function sortedUniqueSubjects(subjects: readonly Address[]): readonly Address[];
 
 ### splitBatches
 
-Sorts the subjects and splits them, one batch for each transaction. No batch when not even one subject fits. As in Go, `validateBatch` and the functions of the SDK take no batch that was split for more than the usual `maxBytes`.
+Sorts the subjects and splits them, one batch for each transaction. No batch when not even one subject fits. As in Go, `validateBatch` and the functions of the SDK take no batch that was split for more than the usual `maxBytes`.  Each batch is a payment of its own: after a failure, repeat only those that did not land. Where each subject has a value of its own, such as an amount, take `splitPairs`: a list of values beside this one would keep its old order.
 
 ```typescript
 function splitBatches(kind: BatchKind, subjects: readonly Address[], maxBytes?: number): readonly (readonly Address[])[];
+```
+
+### splitPairs
+
+Like `splitBatches`, for subjects that each have a value of their own: the `amounts` of `fundChannels`, or the `vouchers` of a redemption. Each value stays with its subject.
+
+```typescript
+function splitPairs<TValue>(kind: BatchKind, pairs: ReadonlyMap<Address, TValue>, maxBytes?: number): readonly PairBatch<TValue>[];
 ```
 
 ### streamAccrued

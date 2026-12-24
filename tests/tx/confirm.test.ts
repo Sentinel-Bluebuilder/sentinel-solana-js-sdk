@@ -38,7 +38,7 @@ const SIGNED: SignedTransaction = {
 
 type Method = 'getEpochInfo' | 'getSignatureStatuses' | 'getTransaction' | 'sendTransaction';
 /** The answer to the call with this number, from 1. isProof is the read that searches the history. */
-type Answer = (call: number, isProof: boolean) => unknown;
+type Answer = (call: number, isProof: boolean, params: unknown) => unknown;
 
 interface Call {
   readonly at: number;
@@ -89,7 +89,7 @@ function serve({ answers = {}, config = {}, ...rest }: Options = {}): {
         reject(new Error('cut off'));
       });
     });
-    const answer = Promise.resolve().then(() => all[method](call, isProof));
+    const answer = Promise.resolve().then(() => all[method](call, isProof, params));
     return { id: 1, jsonrpc: '2.0', result: await Promise.race([answer, cutOff]) };
   }) as DoorTransport;
   const context: SendContext = {
@@ -165,7 +165,8 @@ describe('T2/confirm/what-is-asked', () => {
     await follow(context);
     const paramsOf = (method: Method): unknown => calls.find((call) => call.method === method)?.params;
     const commitment = 'confirmed';
-    expect(paramsOf('getEpochInfo')).toEqual([{ commitment }]);
+    // The height has to be final, which is what a server takes when nothing is named.
+    expect(paramsOf('getEpochInfo')).toEqual([]);
     expect(paramsOf('getSignatureStatuses')).toEqual([[SIGNED.signature], { searchTransactionHistory: false }]);
     expect(paramsOf('sendTransaction')).toEqual([
       SIGNED.raw,
@@ -265,6 +266,26 @@ describe('T2/confirm/what-ends-it', () => {
     const searched = calls.some(({ params }) => JSON.stringify(params).includes('"searchTransactionHistory":true'));
     expect(searched).toBe(blockHeight > LAST_VALID);
   });
+
+  it.each([
+    ['confirmed', LAST_VALID, false],
+    ['confirmed', LAST_VALID + 1, true],
+    ['finalized', LAST_VALID, false],
+    ['finalized', LAST_VALID + 1, true],
+  ] as const)(
+    'wanted %s, past the height as confirmed, and the final height is %i: expired is %s (T4/expiry-is-final)',
+    async (commitment, final, isOver) => {
+      const { context } = serve({
+        answers: {
+          getEpochInfo: (_call, _isProof, params) =>
+            height(JSON.stringify(params).includes('confirmed') ? LAST_VALID + 1 : final),
+        },
+        config: { commitment },
+      });
+      const { end } = await follow(context);
+      expect(end).toBeInstanceOf(isOver ? BlockhashExpiredError : IndeterminateError);
+    },
+  );
 
   it('a transaction that only the history knows is landed, not expired', async () => {
     const { context } = serve({
@@ -495,6 +516,38 @@ describe('T2/confirm/parts', () => {
     const { context } = serve({ answers: { getSignatureStatuses: () => null } });
     const asked = signatureStatus(context.rpc, SIGNED.signature, { commitment: 'confirmed', searchHistory: true });
     await expect(asked).rejects.toBeInstanceOf(EmptyAnswerError);
+  });
+
+  const wrong: readonly (readonly [string, unknown])[] = [
+    ['no list', null],
+    ['no entry', []],
+    ['two entries', [null, null]],
+    ['an entry that is a text', ['confirmed']],
+    ['a status without its error', [{ confirmationStatus: 'confirmed', slot: SLOT }]],
+    ['a pending status without its error', [{ confirmationStatus: 'processed', slot: SLOT }]],
+  ];
+
+  it.each(wrong)('%s is no answer about a signature (T4/status-half-answered)', async (_, value) => {
+    const answer = { context: { slot: SLOT }, value };
+    const { context } = serve({ answers: { getSignatureStatuses: () => answer } });
+    const asked = signatureStatus(context.rpc, SIGNED.signature, { commitment: 'confirmed', searchHistory: true });
+    await expect(asked).rejects.toBeInstanceOf(EmptyAnswerError);
+  });
+
+  it.each(wrong)('past the height, %s does not prove that it expired (T4/status-half-answered)', async (_, value) => {
+    const { context } = serve({
+      answers: {
+        getEpochInfo: () => height(LAST_VALID + 1),
+        getSignatureStatuses: () => ({ context: { slot: SLOT }, value }),
+      },
+    });
+    const { end } = await follow(context);
+    expect(end).toBeInstanceOf(IndeterminateError);
+    expect((end as IndeterminateError).inFlight).toEqual({
+      lastValidBlockHeight: SIGNED.lastValidBlockHeight,
+      raw: SIGNED.raw,
+      signature: SIGNED.signature,
+    });
   });
 
   it.each([

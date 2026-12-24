@@ -30,6 +30,8 @@ export {
   computeUnits,
   sortedUniqueSubjects,
   splitBatches,
+  splitPairs,
+  type PairBatch,
 } from './program/batch.js';
 export { Client, MintMismatchError, type ClientOptions } from './program/client.js';
 export * from './program/program.js';

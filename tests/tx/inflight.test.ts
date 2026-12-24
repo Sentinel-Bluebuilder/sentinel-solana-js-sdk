@@ -5,6 +5,7 @@ import type { DoorTransport } from '../../src/door/door.js';
 import { IndeterminateError, UnsentError } from '../../src/tx/errors.js';
 import type { InFlight, OutcomeState } from '../../src/tx/inflight.js';
 import { WrongNetworkError } from '../../src/tx/network.js';
+import { blockhashOf } from '../support/fake-rpc.js';
 import type { FakeRpc } from '../support/fake-rpc.js';
 import { failure, newBlockhashEachTry, setUp, SYSTEM, transfer } from '../support/sender.js';
 
@@ -52,14 +53,17 @@ describe('beforeSend', () => {
 describe('T4/two-senders-one-journal', () => {
   it('two senders that begin at the same moment make one payment, when the store refuses the second record', async () => {
     const { fake, newSender, signer } = await setUp();
-    newBlockhashEachTry(fake);
+    fake.fault = (method, call) => {
+      if (method === 'getLatestBlockhash') fake.blockhash = blockhashOf(call);
+      return undefined;
+    };
     const records = new Map<string, InFlight>();
     const beforeSend = async (sent: InFlight): Promise<void> => {
       if (records.has('bill 7')) throw new RangeError('bill 7 is being paid');
       records.set('bill 7', sent);
       await Promise.resolve();
     };
-    // Each has its own memory of what it sent, so only the store stands between them.
+    // Each has a blockhash of its own, and so its own signature: only the store stands between them.
     const pay = (): Promise<unknown> =>
       newSender().send(signer, [transfer(signer.address, signer.address)], { beforeSend });
     const ends = await Promise.allSettled([pay(), pay()]);
@@ -202,6 +206,25 @@ describe('Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-sen
       ['getSignatureStatuses', [[sent.signature], { searchTransactionHistory: true }]],
     ]);
   });
+
+  it.each(['confirmed', 'finalized'] as const)(
+    'at %s, tells of an expiry once it is final, and until then sends the same bytes (T4/expiry-is-final)',
+    async (commitment) => {
+      const sent = await recordOne();
+      const { fake, newSender } = await setUp();
+      fake.unconfirmed = true;
+      fake.blockHeight = LAST_VALID + 1;
+      fake.finalHeight = LAST_VALID;
+      const sender = newSender({ commitment });
+      expect(await sender.settle(sent)).toEqual({ state: 'unknown' });
+      expect(await sender.settle(sent)).toEqual({ state: 'unknown' });
+      expect(fake.sent.map(({ raw }) => raw)).toEqual([sent.raw, sent.raw]);
+
+      fake.finalHeight = LAST_VALID + 1;
+      expect(await sender.settle(sent)).toEqual({ slot: BigInt(fake.slot), state: 'expired' });
+      expect(fake.sent).toHaveLength(2);
+    },
+  );
 
   it('does not take "confirmed" for the end when the sender wants "finalized"', async () => {
     const sent = await recordOne();

@@ -1,7 +1,7 @@
 // Pays a bill once from a browser, also when two tabs are open, a tab is closed in the middle, or the browser is killed.
 // A lock lets one tab at a time work on a bill. The record is in IndexedDB, on disk before the payment leaves.
 import type { Instruction, TransactionSigner } from '@solana/kit';
-import { findCause, UnsentError } from 'sentinel-solana-js-sdk';
+import { RetryFailedError, UnsentError } from 'sentinel-solana-js-sdk';
 import type { InFlight, Sender } from 'sentinel-solana-js-sdk';
 
 /** What is kept for each bill. A paid one stays, so that another tab sees that nothing is left to do. */
@@ -96,8 +96,11 @@ export class BrowserJournal {
         },
       });
     } catch (error) {
-      // Only here is it certain that nothing was sent. After every other error the record stays.
-      if (findCause(error, UnsentError) !== undefined) await this.#change((bills) => bills.delete(bill));
+      // Only here is it certain that the recorded bytes never left. After every other error the record stays. The causes
+      // do not count: behind an unclear payment there can be the UnsentError of another one.
+      if (error instanceof UnsentError || error instanceof RetryFailedError) {
+        await this.#change((bills) => bills.delete(bill));
+      }
       throw error;
     }
     if (last === undefined) throw new Error('the sender did not say what it sent');

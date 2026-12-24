@@ -1,6 +1,7 @@
 import { isSignerRole } from '@solana/kit';
 import type { AccountMeta, AccountSignerMeta, Address, Instruction, Transaction, TransactionSigner } from '@solana/kit';
 
+import { untilAborted } from '../core/wait.js';
 import { findCause, messageOf, wrapError } from '../core/wrap-error.js';
 import { TransactionTooLargeError } from './errors.js';
 
@@ -128,7 +129,7 @@ export async function resolveFeeTransfer(
   signal?: AbortSignal,
 ): Promise<FeeTransfer | undefined> {
   try {
-    return await paymaster?.feeTransfer(signer, signal);
+    return await untilAborted(signal, () => paymaster?.feeTransfer(signer, signal));
   } catch (error) {
     throw new PaymasterFailedError(wrapError('fetching fee transfer', error));
   }
@@ -142,7 +143,7 @@ export async function resolvePayer(
 ): Promise<Address> {
   if (paymaster === undefined) return signer;
   try {
-    return await paymaster.address(signal);
+    return await untilAborted(signal, () => paymaster.address(signal));
   } catch (error) {
     throw new PaymasterFailedError(wrapError('fetching address', error));
   }

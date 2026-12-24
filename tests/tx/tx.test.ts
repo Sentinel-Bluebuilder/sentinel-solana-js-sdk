@@ -47,7 +47,7 @@ describe('DEFAULT_TX_CONFIG', () => {
     expect(DEFAULT_TX_CONFIG).toEqual({
       commitment: 'confirmed',
       computeUnitMarginPercent: 20,
-      confirmTimeoutMs: 60_000,
+      confirmTimeoutMs: 90_000,
       loadedDataLimitBytes: 8 * 1_024 * 1_024,
       maxPriorityFeeLamports: 100_000n,
       maxTransactionBytes: 1_232,
@@ -221,6 +221,7 @@ describe('Sender.send', () => {
     await newSender(config).send(signer, instructions);
     const bytes = Buffer.from(fake.sent[0]?.raw ?? '', 'base64').length;
 
+    fake.blockhash = blockhashOf(9);
     await newSender({ ...config, maxTransactionBytes: bytes }).send(signer, instructions);
     expect(fake.sent).toHaveLength(2);
     const error = await failure(newSender({ ...config, maxTransactionBytes: bytes - 1 }).send(signer, instructions));
@@ -257,6 +258,7 @@ describe('Sender.send', () => {
     expect(error.message).toContain(`signer key ${other.address} not found`);
     expect(fake.sent).toHaveLength(0);
 
+    fake.blockhash = blockhashOf(9);
     await newSender().send(signer, instructions, { signers: [other] });
     expect(fake.sent).toHaveLength(1);
   });
@@ -476,6 +478,7 @@ describe('giving up', () => {
 
   it('while the wallet signs, or while the send is recorded, means unsent', async () => {
     const { fake, newSender, signer } = await setUp();
+    newBlockhashEachTry(fake);
     let recorded = 0;
     const giveUpIn = async (moment: 'record' | 'sign'): Promise<void> => {
       const stop = new AbortController();

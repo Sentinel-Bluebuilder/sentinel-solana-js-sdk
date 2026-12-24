@@ -29,7 +29,11 @@ const DEFAULT_URLS: Readonly<Partial<Record<NetworkName, RpcUrls>>> = {
 
 /** How calls to an RPC server travel. */
 export interface ClientOptions {
-  /** Carries every call in place of `fetch`: for a proxy, or for the app's own server. */
+  /**
+   * Carries every call in place of `fetch`: for a proxy, or for the app's own server. It must never send a
+   * `sendTransaction` twice or to a second server: one of them may refuse what the other has taken, and the refusal
+   * would read as proof that nothing was sent.
+   */
   readonly transport?: RpcTransport;
 }
 

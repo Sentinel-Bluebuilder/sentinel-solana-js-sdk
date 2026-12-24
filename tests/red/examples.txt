@@ -10,3 +10,6 @@ a channel of the same second is missed|examples/find-channel.ts|s/value\.openedA
 another escrow fits too|examples/find-channel.ts|s/, channelEscrowFilter\(escrow\)\]/]/|tests/chain/find-channel.test.ts
 another node fits too|examples/find-channel.ts|s/channelNodeFilter\(node\), //|tests/chain/find-channel.test.ts
 another owner fits too|examples/find-channel.ts|s/\[channelOwnerFilter\(owner\), /[/|tests/chain/find-channel.test.ts
+the record of an unclear payment is dropped for what is behind it|examples/browser-journal.ts|s/error instanceof UnsentError/[error, (error as Error).cause].some((one) => one instanceof UnsentError)/|tests/tx/browser-journal.test.ts
+the record of a refused payment stays|examples/browser-journal.ts|s/error instanceof UnsentError \S\S //|tests/tx/browser-journal.test.ts
+the record of a refused later try stays|examples/browser-journal.ts|s/ \S\S error instanceof RetryFailedError//|tests/tx/browser-journal.test.ts

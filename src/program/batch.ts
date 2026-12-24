@@ -1,5 +1,7 @@
 import { getAddressEncoder, type Address, type ReadonlyUint8Array } from '@solana/kit';
 
+import { InvalidConfigError } from '../validate/validate.js';
+
 const MAX_BATCH_ADDRESSES = 60;
 const MAX_TRANSACTION_BYTES_V1 = 4096;
 const REDEEM_STREAMS_BASE_BYTES = 265;
@@ -49,11 +51,18 @@ export class BatchTooLargeError extends Error {
   }
 }
 
+/** One batch: `values[i]` belongs to `subjects[i]`. */
+export interface PairBatch<TValue> {
+  readonly subjects: readonly Address[];
+  readonly values: TValue[];
+}
+
 /** What one instruction does to many accounts. */
 export type BatchKind = 'fund' | 'redeemStreams' | 'redeemVouchers' | 'sweep';
 
 /** How many subjects fit into one transaction of the given size. */
 export function capacity(kind: BatchKind, maxBytes: number = DEFAULT_MAX_TRANSACTION_BYTES): number {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new InvalidConfigError('maxBytes integer gt=0');
   switch (kind) {
     case 'fund':
       return CAPACITY_FUND;
@@ -80,7 +89,10 @@ export function computeUnits(kind: BatchKind, count: number): number {
   }
 }
 
-/** The subjects in the order that the program asks for, each one once. */
+/**
+ * The subjects in the order that the program asks for, each one once. Where each subject has a value of its own, such as
+ * an amount, take `splitPairs`: a list of values beside this one would keep its old order.
+ */
 export function sortedUniqueSubjects(subjects: readonly Address[]): readonly Address[] {
   return [...new Set(subjects)]
     .map((subject) => ({ bytes: getAddressEncoder().encode(subject), subject }))
@@ -91,6 +103,9 @@ export function sortedUniqueSubjects(subjects: readonly Address[]): readonly Add
 /**
  * Sorts the subjects and splits them, one batch for each transaction. No batch when not even one subject fits. As in Go,
  * `validateBatch` and the functions of the SDK take no batch that was split for more than the usual `maxBytes`.
+ *
+ * Each batch is a payment of its own: after a failure, repeat only those that did not land. Where each subject has a value
+ * of its own, such as an amount, take `splitPairs`: a list of values beside this one would keep its old order.
  */
 export function splitBatches(
   kind: BatchKind,
@@ -104,6 +119,22 @@ export function splitBatches(
   const batches: (readonly Address[])[] = [];
   for (let start = 0; start < sorted.length; start += size) batches.push(sorted.slice(start, start + size));
   return batches;
+}
+
+/**
+ * Like `splitBatches`, for subjects that each have a value of their own: the `amounts` of `fundChannels`, or the
+ * `vouchers` of a redemption. Each value stays with its subject.
+ */
+export function splitPairs<TValue>(
+  kind: BatchKind,
+  pairs: ReadonlyMap<Address, TValue>,
+  maxBytes?: number,
+): readonly PairBatch<TValue>[] {
+  return splitBatches(kind, [...pairs.keys()], maxBytes).map((subjects) => ({
+    subjects,
+    // Every subject is a key of the map.
+    values: subjects.map((subject) => pairs.get(subject) as TValue),
+  }));
 }
 
 /** Refuses a batch that the program would refuse. */

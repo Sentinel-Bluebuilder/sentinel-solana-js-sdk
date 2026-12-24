@@ -57,6 +57,8 @@ export class FakeRpc {
   readonly delays = new Map<string, number>();
   /** Sees each call with its number, from 1, for its method. Undefined is an honest answer. */
   fault: (method: string, call: number) => Fault | undefined = () => undefined;
+  /** The height that is final; without it, the one that is confirmed. */
+  finalHeight: number | undefined;
   landedErr: unknown = null;
   landedStatus = 'confirmed';
   logs: readonly string[] = [];
@@ -114,7 +116,7 @@ export class FakeRpc {
         return { result: { context, value } };
       }
       case 'getEpochInfo':
-        return { result: { absoluteSlot: this.slot, blockHeight: this.blockHeight } };
+        return { result: { absoluteSlot: this.slot, blockHeight: this.#heightAt(params[0]) } };
       case 'getLatestBlockhash': {
         const value = { blockhash: this.blockhash, lastValidBlockHeight: this.slot + VALID_BLOCKS };
         return { result: { context, value } };
@@ -144,6 +146,12 @@ export class FakeRpc {
       default:
         return { error: { code: -32601, message: `method not found: ${method}` } };
     }
+  }
+
+  /** A server takes "finalized" when the caller names nothing. */
+  #heightAt(config: unknown): number {
+    const { commitment = 'finalized' } = (config ?? {}) as { commitment?: string };
+    return commitment === 'finalized' ? (this.finalHeight ?? this.blockHeight) : this.blockHeight;
   }
 
   #send(raw: string): string {
