@@ -9,8 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kora
-  cancel-in-progress: true
+  group: kora-${{ github.run_id }}
 
 env:
   # v3.1.0, by its content: a tag can be moved.

@@ -9,8 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: breaks
-  cancel-in-progress: true
+  group: breaks-${{ github.run_id }}
 
 defaults:
   run:

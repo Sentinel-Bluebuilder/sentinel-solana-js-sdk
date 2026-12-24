@@ -14,8 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mutation
-  cancel-in-progress: true
+  group: mutation-${{ github.run_id }}
 
 env:
   # No package that is younger than this is installed, so that every run gets the same ones.
