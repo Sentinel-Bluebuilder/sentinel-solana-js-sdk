@@ -24,6 +24,7 @@ interface Filter {
 
 export interface Config {
   readonly commitment?: string;
+  readonly encoding?: string;
   readonly filters?: readonly Filter[];
   readonly minContextSlot?: number;
 }

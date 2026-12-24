@@ -331,6 +331,32 @@ describe('T1/client-readers', () => {
     expect(found[0]?.value).toMatchObject({ discriminator });
     expect(fake.requests[0]?.config.filters?.at(-1)).toEqual({ dataSize: size });
   });
+
+  it('T10/finder-has-fetch: what a search finds can be read by its address, for every kind of account', async () => {
+    const discriminators = Object.keys(dvpn).filter((name) => /^get\w+DiscriminatorBytes$/.test(name));
+    const accounts = discriminators.filter(
+      (name) => name.replace('get', 'fetch').replace('DiscriminatorBytes', '') in dvpn,
+    );
+    expect(accounts).toHaveLength(kinds.length);
+
+    for (const [i, [name, discriminator, size]] of kinds.entries()) {
+      const at = addressOf(100 + i);
+      const data = new Uint8Array(size);
+      data.set(discriminator);
+      fake.set(at, PROGRAM, data);
+      const [found] = await client[name].find();
+      expect(found?.address).toBe(at);
+      expect(await client[name].fetch(at)).toEqual(found);
+    }
+  });
+
+  it('T10/finder-has-fetch: no search is repeated by a timer', async () => {
+    vi.useFakeTimers();
+    await client.nodes.find();
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(fake.requests).toHaveLength(1);
+  });
 });
 
 describe('T1/client-token-accounts', () => {

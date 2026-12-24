@@ -141,6 +141,40 @@ describe('T1/batch-one-missing', () => {
   });
 });
 
+describe('T4/reads-ask-base64', () => {
+  it('in every read of accounts', async () => {
+    fake.set(A, OWNER, data(1));
+    await reader.fetch(A);
+    await reader.fetchBatch([A]);
+    await reader.fetchMaybeBatch([A, B]);
+    await reader.find();
+    expect(fake.requests.map(({ config, method }) => [method, config.encoding])).toEqual([
+      ['getAccountInfo', 'base64'],
+      ['getMultipleAccounts', 'base64'],
+      ['getMultipleAccounts', 'base64'],
+      ['getProgramAccounts', 'base64'],
+    ]);
+  });
+});
+
+describe('T4/call-budget', () => {
+  it('a read takes one call, and a batch one for each 100 addresses', async () => {
+    const callsOf = async (read: () => Promise<unknown>): Promise<number> => {
+      const before = fake.requests.length;
+      await read();
+      return fake.requests.length - before;
+    };
+    fake.set(A, OWNER, data(1));
+    const many = (count: number): Address[] => Array.from({ length: count }, () => A);
+    expect(await callsOf(() => reader.fetch(A))).toBe(1);
+    expect(await callsOf(() => reader.find())).toBe(1);
+    expect(await callsOf(() => reader.fetchBatch([]))).toBe(0);
+    expect(await callsOf(() => reader.fetchBatch(many(100)))).toBe(1);
+    expect(await callsOf(() => reader.fetchMaybeBatch(many(101)))).toBe(2);
+    expect(await callsOf(() => reader.fetchMaybeBatch(many(250)))).toBe(3);
+  });
+});
+
 describe('T4/size-filter-on-wire', () => {
   const filter = (offset: number, value: number): core.Memcmp => ({ bytes: Uint8Array.of(value), offset });
 

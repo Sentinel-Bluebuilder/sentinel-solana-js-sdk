@@ -1,0 +1,8 @@
+one account is asked for in another encoding|src/core/fetch.ts|s/minContextSlot\), encoding: 'base64' \} as const;/minContextSlot), encoding: 'base64+zstd' } as const;/|tests/core/fetch.test.ts
+many accounts are asked for in another encoding|src/core/fetch.ts|s/(const part = .*?)encoding: 'base64'/$1encoding: 'base64+zstd'/s|tests/core/fetch.test.ts
+a search asks for another encoding|src/core/fetch.ts|s/encoding: 'base64',\n/encoding: 'base64+zstd',\n/|tests/core/fetch.test.ts
+a batch asks once for each 50 addresses|src/core/fetch.ts|s/start \+= MAX_ACCOUNTS_PER_CALL/start += 50/|tests/core/fetch.test.ts
+one kind of account is another kind|src/program/client.ts|s/(this\.plans = new AccountReader\(source, \{\n\s+decoder: dvpn\.get)Plan(Decoder\(\),\n\s+discriminator: dvpn\.)PLAN_/$1Lease$2LEASE_/|tests/program/client.test.ts
+an account cannot be read by its address|src/core/fetch.ts|s/rpc\.getAccountInfo\(address, config\)/rpc.getAccountInfo(this.#source.programId, config)/|tests/program/client.test.ts
+a search is repeated by a timer|src/core/fetch.ts|s/(async find\([^\n]*\n)/$1    setInterval(() => void this.find(filters, options), 60_000);\n/|tests/program/client.test.ts
+no compressed answer is asked for|src/door/rpc-attempt.ts|s/accept: 'application\/json',/accept: 'application\/json', 'accept-encoding': 'identity',/|tests/door/rpc-attempt.test.ts

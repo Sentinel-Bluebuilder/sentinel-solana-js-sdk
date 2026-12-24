@@ -1,0 +1,25 @@
+a user without a password is left in the address|src/door/rpc-attempt.ts|s/username === '' && password === ''/password === ''/|tests/door/rpc-attempt.test.ts
+a password without a user is left in the address|src/door/rpc-attempt.ts|s/username === '' && password === ''/username === ''/|tests/door/rpc-attempt.test.ts
+a request does not say that it is JSON|src/door/rpc-attempt.ts|s/accept: 'application\/json', 'content-type': 'application\/json; charset=utf-8'//|tests/door/rpc-attempt.test.ts
+the whole address is shown|src/door/rpc-attempt.ts|s/\[url, href\]\.filter/[].filter/|tests/door/rpc-attempt.test.ts
+a key of 8 characters is shown|src/door/rpc-attempt.ts|s/form\.length >= MIN_KEY_LENGTH/form.length > MIN_KEY_LENGTH/|tests/door/rpc-attempt.test.ts
+every word of the address is a key|src/door/rpc-attempt.ts|s/form\.length >= MIN_KEY_LENGTH/true/|tests/door/rpc-attempt.test.ts
+each slash is hidden|src/door/rpc-attempt.ts|s/form\.length > 1,/form.length >= 1,/|tests/door/rpc-attempt.test.ts
+path and query are hidden one by one|src/door/rpc-attempt.ts|s/`\$\{pathname\}\$\{search\}`, //|tests/door/rpc-attempt.test.ts
+a refusal counts as a stop by the caller|src/door/rpc-attempt.ts|s/!\(error instanceof RpcError\)/true/|tests/door/rpc-attempt.test.ts
+a timer stays|src/door/rpc-attempt.ts|s/clearTimeout\(timer\);//|tests/door/rpc-attempt.test.ts
+a stop before the call is not seen|src/door/rpc-attempt.ts|s/if \(signal\.aborted\) abort\(\);\n    else //|tests/door/rpc-attempt.test.ts
+the time limit is not named|src/door/rpc-attempt.ts|s/: no answer in/:/|tests/door/rpc-attempt.test.ts
+the chain of causes has no end|src/door/rpc-attempt.ts|s/ \x7c\x7c depth >= MAX_CAUSES//|tests/door/rpc-attempt.test.ts
+the chain of causes is one longer|src/door/rpc-attempt.ts|s/depth >= MAX_CAUSES/depth > MAX_CAUSES/|tests/door/rpc-attempt.test.ts
+only the text of an error is searched for the key|src/door/rpc-attempt.ts|s/error\.message, error\.stack \?\? ''/error.message/|tests/door/rpc-attempt.test.ts
+the cause of a copy is lost|src/door/rpc-attempt.ts|s/cause === undefined \? undefined : \{ cause \}\);\n  copy/undefined);\n  copy/|tests/door/rpc-attempt.test.ts
+a copy has a cause that is not there|src/door/rpc-attempt.ts|s/cause === undefined \? undefined : \{ cause \}\);\n  copy/{ cause });\n  copy/|tests/door/rpc-attempt.test.ts
+a batch is not named|src/door/rpc-attempt.ts|s/if \(Array\.isArray\(payload\)\) return `a batch[^\n]*//|tests/door/rpc-attempt.test.ts
+HTTP 400 is no refusal|src/door/rpc-attempt.ts|s/status >= HTTP_FIRST_ERROR/status > HTTP_FIRST_ERROR/|tests/door/rpc-attempt.test.ts
+words that are no text are taken|src/door/rpc-attempt.ts|s/typeof message === 'string' \? message : 'no message'/message as string/|tests/door/rpc-attempt.test.ts
+the cause is not told|src/door/rpc-attempt.ts|s/`: \$\{error\.cause\.message\}`/``/|tests/door/rpc-attempt.test.ts
+one address that failed is enough|src/door/rpc-attempt.ts|s/error\.errors\.every/error.errors.some/|tests/door/rpc-attempt.test.ts
+an empty list of addresses counts as not sent|src/door/rpc-attempt.ts|s/error\.errors\.length > 0 && //|tests/door/rpc-attempt.test.ts
+a connection that broke counts as not sent|src/door/rpc-attempt.ts|s/\['connect', 'getaddrinfo'\]/['connect', 'getaddrinfo', 'read']/|tests/door/rpc-attempt.test.ts
+a slow connection counts as sent|src/door/rpc-attempt.ts|s/if \('code' in error[^\n]*//|tests/door/rpc-attempt.test.ts

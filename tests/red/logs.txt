@@ -1,0 +1,14 @@
+a call whose end is missing still runs|src/core/logs.ts|s/Math\.min\(running/Math.max(running/|tests/core/logs.test.ts
+the depth of a call is one more|src/core/logs.ts|s/Number\(depth\) - 1/Number(depth) + 1/|tests/core/logs.test.ts
+a call at depth 10 is not seen|src/core/logs.ts|s/\[1-9\]\\d\*/[1-9]/|tests/core/logs.test.ts
+a text after the depth is taken|src/core/logs.ts|s/\\\]\$\//\\]\//|tests/core/logs.test.ts
+a log text ends a call|src/core/logs.ts|s/\/\^Program \\w\+ \(/\/Program \\w+ (/|tests/core/logs.test.ts
+a word that begins with success ends a call|src/core/logs.ts|s/success\$/success/|tests/core/logs.test.ts
+any text is given to the parser|src/core/logs.ts|s/if \(!BASE64\.test\(encoded\)\) return undefined;//|tests/core/logs.test.ts
+only the end of a text has to be Base64|src/core/logs.ts|s/BASE64 = \/\^/BASE64 = \//|tests/core/logs.test.ts
+only the start of a text has to be Base64|src/core/logs.ts|s/(\{3\}=\)\?)\$/$1/|tests/core/logs.test.ts
+an event that the parser cannot read stops the others|src/core/logs.ts|s/\} catch \{\n/} catch (error) {\n    if (error) throw error;\n/|tests/core/logs.test.ts
+a wrong address of a provider has no step|src/providerapi/providerapi.ts|s/'parsing provider uri'/''/|tests/providerapi/providerapi.test.ts
+the provider that was asked is not named|src/providerapi/providerapi.ts|s/`fetching provider metadata from \$\{uri\}`/''/|tests/providerapi/providerapi.test.ts
+bad metadata of a provider has no step|src/providerapi/providerapi.ts|s/'verifying provider metadata'/''/|tests/providerapi/providerapi.test.ts
+a provider is asked although the caller has stopped|src/providerapi/providerapi.ts|s/getMetadata\(\{ signal \}\)/getMetadata({})/|tests/providerapi/providerapi.test.ts

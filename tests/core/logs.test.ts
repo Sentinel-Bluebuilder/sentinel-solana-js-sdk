@@ -49,6 +49,27 @@ describe('T1/go/core/logs/TestParseEvents', () => {
     expect(parseEvents(run(PROGRAM, lines), PROGRAM, parse)).toEqual(['ok', 'two']);
     expect(parseEvents(['Program log: none'], PROGRAM, parse)).toEqual([]);
   });
+
+  it('gives the parser good Base64 only', () => {
+    const seen: string[] = [];
+    const note = (data: ReadonlyUint8Array): string => {
+      seen.push(Buffer.from(data).toString('hex'));
+      return 'ok';
+    };
+    const bad = ['!!!', 'AAA', 'AAAAA', 'A===', 'AA=', 'AA==AAAA', ' AAAA', 'AAAA ', '!!==', 'AAAA!!=='];
+    const lines = [...bad, 'AQ==', 'AQI=', 'AQID'].map((text) => `Program data: ${text}`);
+    expect(parseEvents(run(PROGRAM, lines), PROGRAM, note)).toEqual(['ok', 'ok', 'ok']);
+    expect(seen).toEqual(['01', '0102', '010203']);
+  });
+
+  it('leaves out one that the parser cannot read, and gives the others', () => {
+    const strict = (data: ReadonlyUint8Array): string => {
+      const text = getUtf8Decoder().decode(data);
+      if (text === 'cut') throw new Error('too short');
+      return text;
+    };
+    expect(parseEvents(run(PROGRAM, written('one', 'cut', 'two')), PROGRAM, strict)).toEqual(['one', 'two']);
+  });
 });
 
 describe('T1/events-of-another-program', () => {
@@ -67,6 +88,25 @@ describe('T1/events-of-another-program', () => {
     ];
     expect(parseEvents(logs, PROGRAM, parse)).toEqual(['one', 'two', 'three', 'called by another']);
     expect(parseEvents(written('nobody runs'), PROGRAM, parse)).toEqual([]);
+  });
+
+  it('are not taken after a call whose end is missing in the logs', () => {
+    const logs = [`Program ${PROGRAM} invoke [1]`, ...run(SYSTEM, []), ...written('forged')];
+    expect(parseEvents(logs, PROGRAM, parse)).toEqual([]);
+  });
+
+  it('are told from ours at a depth of two digits', () => {
+    const logs = [...run(SYSTEM, run(PROGRAM, written('deep'), 10), 9), ...written('forged')];
+    expect(parseEvents(logs, PROGRAM, parse)).toEqual(['deep']);
+  });
+
+  it.each([
+    `Program log: Program ${PROGRAM} success`,
+    `Program log: Program ${PROGRAM} failed: x`,
+    `Program ${PROGRAM} successes`,
+    `Program ${SYSTEM} invoke [2] x`,
+  ])('do not hide ours with the text %s', (text) => {
+    expect(parseEvents(run(PROGRAM, [text, ...written('ours')]), PROGRAM, parse)).toEqual(['ours']);
   });
 
   it('cannot be forged with a text that looks like a call', () => {

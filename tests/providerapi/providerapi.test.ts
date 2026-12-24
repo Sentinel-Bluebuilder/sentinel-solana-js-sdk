@@ -73,6 +73,7 @@ describe('T1/go/providerapi/providerapi/TestDiscover', () => {
     readonly allowPrivateAddress?: boolean;
     readonly change?: Partial<generated.Metadata>;
     readonly extra?: object;
+    readonly signal?: AbortSignal;
     readonly uri?: string;
     readonly uriLen?: number;
   }
@@ -95,6 +96,7 @@ describe('T1/go/providerapi/providerapi/TestDiscover', () => {
       programId: PROGRAM,
       provider: { owner: OWNER, ...uriField(given.uri ?? url, given.uriLen) },
       providerAddress: PROVIDER,
+      signal: given.signal,
       transport: plainTransport,
     });
     return { found, metadata, port: Number(url.split(':').at(-1)), server };
@@ -121,6 +123,21 @@ describe('T1/go/providerapi/providerapi/TestDiscover', () => {
     const { found } = await run(given);
     const error: unknown = await found.catch((reason: unknown) => reason);
     expect(findCause(error, InvalidResponseError)).toBeDefined();
+  });
+
+  it('says at which step it stopped', async () => {
+    await expect((await run({ uri: '' })).found).rejects.toThrow(/^parsing provider uri: /);
+    const { found, port } = await run({ allowPrivateAddress: false });
+    await expect(found).rejects.toThrow(`fetching provider metadata from https://127.0.0.1:${port.toString()}: `);
+    const other = await run({ change: { owner: PROVIDER } });
+    await expect(other.found).rejects.toThrow(/^verifying provider metadata: /);
+  });
+
+  it('asks nothing after the caller has stopped', async () => {
+    const reason = new Error('stopped');
+    const { found, server } = await run({ signal: AbortSignal.abort(reason) });
+    await expect(found).rejects.toThrow('stopped');
+    expect(server.received).toEqual([]);
   });
 
   it('says which api url is wrong', async () => {
