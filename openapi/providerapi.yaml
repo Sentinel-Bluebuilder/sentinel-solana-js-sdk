@@ -149,10 +149,12 @@ components:
         - not_found
         - peer_limit_reached
         - prepay_below_minimum
+        - provider_unreachable
         - rate_limited
         - request_too_large
         - session_not_found
         - terms_rejected
+        - ticket_request_stale
         - unauthorized
         - voucher_exceeds_escrow
     ErrorResponse:

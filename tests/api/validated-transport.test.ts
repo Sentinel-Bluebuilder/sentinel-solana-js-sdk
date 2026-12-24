@@ -116,6 +116,22 @@ describe('T1/go/api/validated_transport/TestValidatedTransport_RoundTrip_BoundsE
 });
 
 describe('ApiCaller', () => {
+  it('sends the query, signs the path alone, and shows no query in an error', async () => {
+    const signer = await generateKeyPairSigner();
+    const { caller, server } = await start([jsonReply('{"name":"a"}'), jsonReply('{}')], { signer });
+    const call = { ...GET, query: { left: undefined, wanted: 'one,two&x=1' } };
+    await caller.call(call);
+    const [sent] = server.received;
+    if (!sent) return expect.fail('nothing was sent');
+    expect(sent.path).toBe('/v1/thing?wanted=one%2Ctwo%26x%3D1');
+    await expect(check({ ...sent, path: '/v1/thing' })).resolves.toBe(sent.headers['x-sentinel-nonce']);
+    await expect(check(sent)).rejects.toThrow('invalid signature');
+
+    const error: unknown = await caller.call(call).catch((reason: unknown) => reason);
+    expect(String(error)).toContain('GET /v1/thing: ');
+    expect(String(error)).not.toContain('wanted');
+  });
+
   it('stops reading at the limit', async () => {
     const { caller, server } = await start([{ ...jsonReply(' '.repeat(2_000_000)), hangs: true }]);
     await expect(caller.call(GET)).rejects.toThrow(api.ResponseTooLargeError);

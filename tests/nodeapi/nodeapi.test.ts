@@ -225,6 +225,8 @@ describe('T1/go/nodeapi/fuzz/FuzzNodeAnswers', () => {
   const usage = '"usage":{"rx_bytes":0,"seconds":0,"tx_bytes":0}';
   const consumption = `{"owed_base_units":0,"settled_base_units":0,${usage}}`;
   const peer = '{"id":"a","payload":{},"type":"wireguard"}';
+  const HASH = 'a'.repeat(64);
+  const leaseWith = (tickets: string): string => `${POSITION.slice(0, -1)},"tickets":${tickets}}`;
 
   it.each<[string, Schema, string]>([
     [
@@ -233,6 +235,7 @@ describe('T1/go/nodeapi/fuzz/FuzzNodeAnswers', () => {
       `{"consumption":${consumption},"peer":${peer},"session_id":"${SESSION_ID}"}`,
     ],
     ['Session', generated.sessionSchema, `{"consumption":${consumption},"status":"active"}`],
+    ['LeaseState', generated.leaseStateSchema, leaseWith(`[{"consumed_bytes":1,"ticket":"${HASH}"}]`)],
   ])('%s: a damaged answer is read or refused with its own error', (_, schema, json) => {
     const read = (text: string): unknown => decodeJson(schema, new TextEncoder().encode(text));
     expect(() => read(json)).not.toThrow();
@@ -255,8 +258,53 @@ describe('T1/go/nodeapi/fuzz/FuzzNodeAnswers', () => {
       generated.sessionSchema,
       `{"consumption":${consumption},"status":"active","status":"active"}`,
     ],
+    ['tickets that are null', generated.leaseStateSchema, leaseWith('null')],
+    ['tickets that are no list', generated.leaseStateSchema, leaseWith('{}')],
+    ['a ticket that is null', generated.leaseStateSchema, leaseWith('[null]')],
+    [
+      'a use over 64 bits',
+      generated.leaseStateSchema,
+      leaseWith(`[{"consumed_bytes":18446744073709551616,"ticket":"${HASH}"}]`),
+    ],
+    ['a negative use', generated.leaseStateSchema, leaseWith(`[{"consumed_bytes":-1,"ticket":"${HASH}"}]`)],
+    ['a ticket that is no hash', generated.leaseStateSchema, leaseWith('[{"consumed_bytes":1,"ticket":"A"}]')],
+    [
+      'more tickets than can be asked for',
+      generated.leaseStateSchema,
+      leaseWith(`[${Array(21).fill(`{"consumed_bytes":1,"ticket":"${HASH}"}`).join()}]`),
+    ],
   ])('refuses: %s', (_, schema, json) => {
     expect(() => decodeJson(schema, new TextEncoder().encode(json))).toThrow(InvalidResponseError);
+  });
+});
+
+describe('a node without the calls for tickets', () => {
+  const ask = async (reply: Reply): Promise<{ readonly api: generated.NodeApi; readonly server: ApiServer }> => {
+    const server = await new ApiServer(reply).listen();
+    onTestFinished(() => server.close());
+    return { api: newInsecureClient(server.url, { allowPrivateAddress: true }), server };
+  };
+
+  it('gives the state of a lease, and does not tell what tickets used', async () => {
+    const { api } = await ask(jsonReply(POSITION));
+    const state = await api.getLease(NODE, { tickets: 'a'.repeat(64) });
+    expect(state.ledger).toBeDefined();
+    // Not an empty list: that would say that the tickets are unknown there.
+    expect(state).not.toHaveProperty('tickets');
+  });
+
+  it('is asked as before when no ticket is named', async () => {
+    const { api, server } = await ask(jsonReply(POSITION));
+    await api.getLease(NODE);
+    await api.getLease(NODE, { signal: new AbortController().signal, tickets: undefined });
+    expect(server.received.map(({ path }) => path)).toEqual([`/v1/leases/${NODE}`, `/v1/leases/${NODE}`]);
+  });
+
+  it('refuses to release tickets once, with the code of a call that is not there', async () => {
+    const { api, server } = await ask(errorReply(404, 'not_found'));
+    const released = api.releaseTickets(NODE, { tickets: ['a'.repeat(64)] });
+    await expect(released).rejects.toMatchObject({ code: 'not_found', httpStatus: 404, name: 'ApiError' });
+    expect(server.received).toHaveLength(1);
   });
 });
 

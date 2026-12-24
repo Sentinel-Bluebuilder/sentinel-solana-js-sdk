@@ -4212,6 +4212,17 @@ const EVENT_CLOSED: "closed";
 const EVENT_VOUCHER_REQUEST: "voucher_request";
 ```
 
+### GetLeaseParams
+
+What `getLease` can be asked for.
+
+```typescript
+interface GetLeaseParams {
+  /** In the form ^[0-9a-f]{64}(,[0-9a-f]{64})*$. */
+  readonly tickets?: string | undefined;
+}
+```
+
 ### Health
 
 ```typescript
@@ -4324,6 +4335,16 @@ Any JSON object; its integers are bigint.
 type JsonObject = Readonly<Record<string, unknown>>;
 ```
 
+### LeaseState
+
+```typescript
+interface LeaseState {
+  readonly consumption: Consumption;
+  readonly ledger: Ledger;
+  readonly tickets?: readonly TicketUse[];
+}
+```
+
 ### Ledger
 
 ```typescript
@@ -4382,12 +4403,13 @@ class NodeApi {
   closeSession(id: string, options?: CallOptions): Promise<void>;
   getChannel(channel: Address, options?: CallOptions): Promise<Position>;
   getHealth(options?: CallOptions): Promise<Health>;
-  getLease(lease: Address, options?: CallOptions): Promise<Position>;
+  getLease(lease: Address, options?: CallOptions & GetLeaseParams): Promise<LeaseState>;
   getLeaseEvents(lease: Address, options?: CallOptions): Promise<ReadableStream<Uint8Array>>;
   getMetadata(options?: CallOptions): Promise<SignedMessage>;
   getSession(id: string, options?: CallOptions): Promise<Session>;
   getSessionEvents(id: string, options?: CallOptions): Promise<ReadableStream<Uint8Array>>;
   openSession(body: OpenSessionRequest, options?: CallOptions): Promise<OpenSessionResponse>;
+  releaseTickets(lease: Address, body: ReleaseTicketsRequest, options?: CallOptions): Promise<ReleasedTickets>;
   sendChannelVoucher(channel: Address, body: SendVoucherRequest, options?: CallOptions): Promise<SendVoucherResponse>;
   sendLeaseVoucher(lease: Address, body: SendVoucherRequest, options?: CallOptions): Promise<SendVoucherResponse>;
 }
@@ -4624,6 +4646,22 @@ interface RealityInfo {
 }
 ```
 
+### ReleaseTicketsRequest
+
+```typescript
+interface ReleaseTicketsRequest {
+  readonly tickets: readonly string[];
+}
+```
+
+### ReleasedTickets
+
+```typescript
+interface ReleasedTickets {
+  readonly tickets: readonly TicketUse[];
+}
+```
+
 ### ResponseTooLargeError
 
 The answer is larger than what is read.
@@ -4695,6 +4733,16 @@ interface Settlement {
   readonly minChannelPrepaySeconds: bigint;
   readonly minLeasePrepaySeconds: bigint;
   readonly prices: Prices;
+  readonly voucherRatePerSecond?: bigint;
+}
+```
+
+### TicketUse
+
+```typescript
+interface TicketUse {
+  readonly consumedBytes: bigint;
+  readonly ticket: string;
 }
 ```
 
@@ -4985,6 +5033,12 @@ const inboundExtensionsSchema: Schema<InboundExtensions>;
 const inboundInfoSchema: Schema<InboundInfo>;
 ```
 
+### leaseStateSchema
+
+```typescript
+const leaseStateSchema: Schema<LeaseState>;
+```
+
 ### ledgerSchema
 
 ```typescript
@@ -5091,6 +5145,18 @@ const publicKeySchema: Schema<Address>;
 const realityInfoSchema: Schema<RealityInfo>;
 ```
 
+### releaseTicketsRequestSchema
+
+```typescript
+const releaseTicketsRequestSchema: Schema<ReleaseTicketsRequest>;
+```
+
+### releasedTicketsSchema
+
+```typescript
+const releasedTicketsSchema: Schema<ReleasedTickets>;
+```
+
 ### sendVoucherRequestSchema
 
 ```typescript
@@ -5137,6 +5203,12 @@ const signedMessageSchema: Schema<SignedMessage>;
 
 ```typescript
 const termsSchema: Schema<Terms>;
+```
+
+### ticketUseSchema
+
+```typescript
+const ticketUseSchema: Schema<TicketUse>;
 ```
 
 ### usageSchema

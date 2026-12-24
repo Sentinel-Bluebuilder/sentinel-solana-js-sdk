@@ -1,0 +1,10 @@
+the query is not sent|src/api/validated-transport.ts|s/if \(value !== undefined\) url.searchParams.set\(name, value\);/void value; void name;/|tests/api/validated-transport.test.ts
+a query without a value is sent|src/api/validated-transport.ts|s/if \(value !== undefined\) url.searchParams.set\(name, value\)/url.searchParams.set(name, String(value))/|tests/nodeapi/nodeapi.test.ts
+the query is signed with the path|src/api/validated-transport.ts|s/decodeURIComponent\(url.pathname\)/decodeURIComponent(url.pathname + url.search)/|tests/api/validated-transport.test.ts
+the tickets are left out of the call|src/nodeapi/api.ts|s/query: \{ tickets: options\?.tickets \}/query: {}/|tests/api/operations.test.ts
+a node that does not tell what tickets used is refused|src/nodeapi/api.ts|s/(leaseStateSchema.*?)required: \['consumption', 'ledger'\]/$1required: ["consumption", "ledger", "tickets"]/s|tests/nodeapi/nodeapi.test.ts
+what the tickets used is not read|src/nodeapi/api.ts|s/response: leaseStateSchema/response: positionSchema/|tests/api/operations.test.ts
+more tickets than can be asked for are taken|src/nodeapi/api.ts|s/items: ticketUseSchema, maxItems: 20/items: ticketUseSchema, maxItems: 21/|tests/nodeapi/nodeapi.test.ts
+a ticket that is no hash is taken|src/nodeapi/api.ts|s/(ticketUseSchema: .*?)pattern: \S+ \}/$1minLength: 1 }/s|tests/nodeapi/nodeapi.test.ts
+a use over 64 bits is taken|src/nodeapi/api.ts|s/(consumed_bytes: \{[^}]*maximum: )18446744073709551615n/${1}18446744073709551616n/|tests/nodeapi/nodeapi.test.ts
+tickets are released at another path|src/nodeapi/api.ts|s/tickets\/release/tickets\/released/g|tests/api/operations.test.ts

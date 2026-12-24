@@ -339,7 +339,8 @@ describe('T9/fuzz-api-error', () => {
           if (!OURS.some((ours) => error instanceof ours)) throw error;
         }
       }),
-      { numRuns: 1_000 },
+      // About one in thirty is good, so nearly a hundred on average.
+      { numRuns: 3_000 },
     );
     expect(good).toBeGreaterThan(20);
   });

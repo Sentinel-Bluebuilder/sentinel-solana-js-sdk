@@ -19,8 +19,10 @@ const FROM_KIT = "from '@solana/kit'";
 const READ = 'globalThis.answer = rpc.getSlot().send();';
 
 const ofWebpack = createRequire(createRequire(import.meta.url).resolve('webpack'));
-const Minimizer = ofWebpack('terser-webpack-plugin');
-const own = createRequire(ofWebpack.resolve('terser-webpack-plugin'))('terser');
+/** The name of the plugin in webpack 5.114; before that it was terser-webpack-plugin. */
+const PLUGIN = 'minimizer-webpack-plugin';
+const Minimizer = ofWebpack(PLUGIN);
+const own = createRequire(ofWebpack.resolve(PLUGIN))('terser');
 
 const PAGES = {
   'Kit alone, createSolanaRpc(url)': `import { createSolanaRpc } ${FROM_KIT};

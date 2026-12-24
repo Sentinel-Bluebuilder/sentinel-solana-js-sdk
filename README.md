@@ -61,7 +61,10 @@ outer error with `instanceof`; look through its causes:
 import { findCause } from 'sentinel-solana-js-sdk';
 import { ResponseTooLargeError } from 'sentinel-solana-js-sdk/nodeapi';
 
-const tooLarge = findCause(error, ResponseTooLargeError); // the error, or undefined
+/** Tells whether a node answered with more than the client reads. */
+export function wasTooLarge(error: unknown): boolean {
+  return findCause(error, ResponseTooLargeError) !== undefined; // findCause gives the error itself, or undefined
+}
 ```
 
 A node on a private address, such as one on your own computer, is refused. For tests, `allowPrivateAddress` has to be

@@ -38,8 +38,9 @@ export function parseYaml(source) {
   const lines = source.split('\n').map((text, index) => ({ line: index + 1, indent: text.search(/\S/), text: text.trim() }));
   let at = 0;
 
+  // A line that is only a comment counts as empty, but not inside a folded text.
   const skipEmpty = () => {
-    while (at < lines.length && lines[at].text === '') at += 1;
+    while (at < lines.length && (lines[at].text === '' || lines[at].text.startsWith('#'))) at += 1;
   };
   const folded = (indent) => {
     const parts = [];
@@ -232,7 +233,10 @@ function pathOf(path, parameters) {
 function callOf(spec, path, method, operation) {
   const where = `${method} ${path}`;
   const parameters = (operation.parameters ?? []).map((one) => (one.$ref ? spec.components.parameters[one.$ref.split('/').at(-1)] : one));
-  if (parameters.some((one) => one.in !== 'path' || one.required !== true)) throw new Error(`${where}: a parameter that is not understood`);
+  const inPath = parameters.filter((one) => one.in === 'path' && one.required === true);
+  // One of the query can be left out. It goes with the options, so that a call without it looks as before.
+  const inQuery = parameters.filter((one) => one.in === 'query' && one.required !== true && one.schema?.type === 'string');
+  if (inPath.length + inQuery.length !== parameters.length) throw new Error(`${where}: a parameter that is not understood`);
 
   const { default: other, 429: busy, ...good } = operation.responses;
   if (busy?.$ref !== '#/components/responses/TooManyRequests' || other?.$ref !== '#/components/responses/Error') {
@@ -246,17 +250,22 @@ function callOf(spec, path, method, operation) {
   if (status === '200' && !isStream && !response) throw new Error(`${where}: the answer has no schema`);
   const body = operation.requestBody ? convert(isJson(operation.requestBody.content), `${where} body`) : undefined;
 
-  const takes = parameters.map((one) => `${one.name}: ${convert(one.schema, `${where} ${one.name}`).type}`);
+  const takes = inPath.map((one) => `${one.name}: ${convert(one.schema, `${where} ${one.name}`).type}`);
   if (body) takes.push(`body: ${body.type}`);
   const gives = isStream ? 'ReadableStream<Uint8Array>' : (response?.type ?? 'void');
   const parts = fields([
     ['name', quote(operation.operationId)], ['method', quote(method.toUpperCase())], ['path', pathOf(path, parameters)],
+    ['query', inQuery.length > 0 ? fields(inQuery.map(({ name }) => [name, `options?.${name}`])) : undefined],
     ['body', body && `encodeJson(${body.code}, body)`], ['response', response?.code],
   ]);
+  const params = `${operation.operationId[0].toUpperCase()}${operation.operationId.slice(1)}Params`;
+  const options = inQuery.length > 0 ? `CallOptions & ${params}` : 'CallOptions';
+  const rules = inQuery.map(({ name, schema }) => `  /** ${schema.pattern ? `In the form ${schema.pattern}` : 'Any text'}. */\n  readonly ${name}?: string | undefined;`);
   return {
     name: operation.operationId,
+    params: inQuery.length > 0 ? [[params, `/** What \`${operation.operationId}\` can be asked for. */\nexport interface ${params} {\n${rules.join('\n')}\n}`]] : [],
     code: `/** ${method.toUpperCase()} ${path} */
-  ${operation.operationId}(${[...takes, 'options?: CallOptions'].join(', ')}): Promise<${gives}> {
+  ${operation.operationId}(${[...takes, `options?: ${options}`].join(', ')}): Promise<${gives}> {
     return this.#caller.${isStream ? 'stream' : response ? 'call' : 'callEmpty'}(${parts}, options);
   }`,
   };
@@ -281,6 +290,7 @@ export function render(spec, { client, name: api, title }) {
   }
   const calls = Object.entries(spec.paths).flatMap(([path, methods]) =>
     Object.entries(methods).map(([method, operation]) => callOf(spec, path, method, operation)));
+  types.push(...calls.flatMap(({ params }) => params));
 
   const body = [
     ...consts,
@@ -345,6 +355,7 @@ function selftest() {
   const sample = "a:\n  b: 'it''s'\n  \"200\":\n    - x\n    - k: 1\n      l: true\n  c: >-\n    one\n    two\n  d: ['', '360', e]\n  f: 9223372036854775807\n";
   const want = { a: { b: "it's", 200: ['x', { k: '1n', l: true }], c: 'one two', d: ['', '360', 'e'], f: '9223372036854775807n' } };
   check('yaml: each form that is used', same(parseYaml(sample), want));
+  check('yaml: a comment is left out, but not inside a text', same(parseYaml('# x\na:\n    # y\n  b: >-\n    one\n    # two\n# z\n  c: 1\n'), { a: { b: 'one # two', c: '1n' } }));
   stops('yaml: a name given twice', () => parseYaml('a: 1\na: 2\n'));
   stops('yaml: an anchor', () => parseYaml('a: &x 1\n'));
   stops('yaml: an inline map', () => parseYaml('a: {b: 1}\n'));
@@ -360,6 +371,8 @@ function selftest() {
   stops('schema: a new keyword', changed('maxProperties: 32', 'maxKeys: 32'));
   stops('schema: a new number format', changed('format: uint8', 'format: uint128'));
   stops('schema: a missing schema', changed('schemas/Health"', 'schemas/Wealth"'));
+  stops('call: a parameter of the query that must be there', changed('          in: query\n', '          in: query\n          required: true\n'));
+  stops('call: a parameter of a header', changed('          in: query\n', '          in: header\n'));
   stops('call: another error answer', changed('$ref: "#/components/responses/Error"', 'description: x'));
   check('schema: the unchanged file is taken', render(parseYaml(text), node).includes('class NodeApi'));
 

@@ -82,6 +82,8 @@ export interface ApiCall {
   readonly name: string;
   /** From the root of the server, with everything escaped that needs it. */
   readonly path: string;
+  /** What is undefined is left out. As in Go it is not signed, and no error shows it. */
+  readonly query?: Readonly<Record<string, string | undefined>>;
 }
 
 export interface ApiCallerOptions extends ClientOptions {
@@ -185,9 +187,10 @@ export class ApiCaller {
   /** Signs and makes one request. As in Go, a signed one says so in every error that is not a refusal. */
   async #attempt<T>(call: ApiCall, good: Good<T>, signal: AbortSignal): Promise<Answer<T>> {
     signal.throwIfAborted();
-    const { body, method, path } = call;
+    const { body, method, path, query = {} } = call;
     const { baseUrl, fingerprint, signer } = this.#options;
     const url = new URL(`.${path}`, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
+    for (const [name, value] of Object.entries(query)) if (value !== undefined) url.searchParams.set(name, value);
     const headers = new Headers({ accept: `${JSON_MEDIA_TYPE}, ${EVENT_STREAM_MEDIA_TYPE}` });
     if (body) headers.set('content-type', JSON_MEDIA_TYPE);
     if (signer) {

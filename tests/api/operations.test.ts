@@ -38,8 +38,11 @@ const events = `: ping\n\nevent: voucher_request\ndata: ${POSITION}\n\nevent: cl
 const message = `{"payload":{"a": ${LARGE.toString()}},"signature":"${signature}","signer":"${NODE}"}`;
 const nodes = `{"nodes":[{"live":true,"node":"${NODE}","probed_at":${LARGE.toString()}}]}`;
 const health = '{"status":"ok","version":"0.0.0"}';
+const TICKETS = ['a'.repeat(64), 'b'.repeat(64)];
+const ticketsUsed = `[{"consumed_bytes":${LARGE.toString()},"ticket":"${'a'.repeat(64)}"}]`;
 
 const owedOf = (answer: { consumption: { owedBaseUnits: bigint } }): bigint => answer.consumption.owedBaseUnits;
+const consumedOf = ({ tickets }: { tickets: { consumedBytes: bigint }[] }): unknown => tickets[0]?.consumedBytes;
 const payloadOf = ({ payload }: { payload: Uint8Array }): bigint =>
   BigInt(/\d+/.exec(new TextDecoder().decode(payload))?.[0] ?? 0);
 
@@ -69,11 +72,11 @@ const NODE_OPERATIONS: Record<string, Operation<NodeApi>> = {
   },
   getHealth: { answer: health, call: (api) => api.getHealth(), request: 'GET /v1/health' },
   getLease: {
-    answer: POSITION,
-    call: (api) => api.getLease(NODE),
+    answer: `${POSITION.slice(0, -1)},"tickets":${ticketsUsed}}`,
+    call: (api) => api.getLease(NODE, { tickets: TICKETS.join() }),
     isSigned: true,
-    large: owedOf,
-    request: `GET /v1/leases/${NODE}`,
+    large: consumedOf,
+    request: `GET /v1/leases/${NODE}?tickets=${TICKETS.join('%2C')}`,
   },
   getLeaseEvents: {
     answer: events,
@@ -117,6 +120,13 @@ const NODE_OPERATIONS: Record<string, Operation<NodeApi>> = {
       `"terms":{"basis":"per_gb","price":${LARGE.toString()}},` +
       `"voucher":{"cumulative":1,"signature":"${'A'.repeat(86)}=="},` +
       '"peer":{"type":"wireguard","payload":{"public_key":"x"}}}',
+  },
+  releaseTickets: {
+    answer: `{"tickets":${ticketsUsed}}`,
+    call: (api) => api.releaseTickets(NODE, { tickets: TICKETS }),
+    isSigned: true,
+    large: consumedOf,
+    request: `POST /v1/leases/${NODE}/tickets/release {"tickets":["${TICKETS.join('","')}"]}`,
   },
   sendChannelVoucher: {
     answer: POSITION,

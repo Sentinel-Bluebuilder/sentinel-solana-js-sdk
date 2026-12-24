@@ -144,6 +144,32 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         default:
           $ref: "#/components/responses/Error"
+  /v1/leases/{lease}/tickets/release:
+    post:
+      # The provider asks for tickets back that it issued. The answer names those that no session is open on, with
+      # what they used: this server refuses them from then on.
+      operationId: releaseTickets
+      security:
+        - SentinelSignature: []
+      parameters:
+        - $ref: "#/components/parameters/LeaseAddress"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReleaseTicketsRequest"
+      responses:
+        "200":
+          description: released
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleasedTickets"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Error"
   /v1/leases/{lease}/vouchers:
     post:
       operationId: sendLeaseVoucher
@@ -175,13 +201,20 @@ paths:
         - SentinelSignature: []
       parameters:
         - $ref: "#/components/parameters/LeaseAddress"
+        # Up to 20 ticket hashes, separated by commas: the provider asks what its expired tickets used.
+        - name: tickets
+          in: query
+          schema:
+            type: string
+            maxLength: 1299
+            pattern: '^[0-9a-f]{64}(,[0-9a-f]{64})*$'
       responses:
         "200":
           description: lease state
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Position"
+                $ref: "#/components/schemas/LeaseState"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         default:
@@ -300,10 +333,12 @@ components:
         - not_found
         - peer_limit_reached
         - prepay_below_minimum
+        - provider_unreachable
         - rate_limited
         - request_too_large
         - session_not_found
         - terms_rejected
+        - ticket_request_stale
         - unauthorized
         - voucher_exceeds_escrow
     ErrorResponse:
@@ -425,6 +460,34 @@ components:
           $ref: "#/components/schemas/Consumption"
         ledger:
           $ref: "#/components/schemas/Ledger"
+    # A Position, and only when asked for it the use of tickets (a provider of an older version refuses an answer
+    # with a field that it does not know).
+    LeaseState:
+      type: object
+      additionalProperties: false
+      required: [consumption, ledger]
+      properties:
+        consumption:
+          $ref: "#/components/schemas/Consumption"
+        ledger:
+          $ref: "#/components/schemas/Ledger"
+        tickets:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/TicketUse"
+    TicketUse:
+      type: object
+      additionalProperties: false
+      required: [consumed_bytes, ticket]
+      properties:
+        consumed_bytes:
+          type: integer
+          format: uint64
+          minimum: 0
+        ticket:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
     VoucherRequestEvent:
       type: object
       additionalProperties: false
@@ -1031,6 +1094,13 @@ components:
           minimum: 1
         prices:
           $ref: "#/components/schemas/Prices"
+        voucher_rate_per_second:
+          description: >-
+            Voucher POSTs per second this node accepts per client, on their own limiter apart from the
+            API's. Absent on older nodes, which limit vouchers with every other call (1/s).
+          type: integer
+          format: uint64
+          x-omitempty: true
     Metadata:
       type: object
       additionalProperties: false
@@ -1164,6 +1234,28 @@ components:
         status:
           type: string
           enum: [active, closing, closed]
+    ReleaseTicketsRequest:
+      type: object
+      additionalProperties: false
+      required: [tickets]
+      properties:
+        tickets:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            pattern: '^[0-9a-f]{64}$'
+    ReleasedTickets:
+      type: object
+      additionalProperties: false
+      required: [tickets]
+      properties:
+        tickets:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/TicketUse"
     SendVoucherRequest:
       type: object
       additionalProperties: false

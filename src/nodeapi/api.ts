@@ -89,6 +89,27 @@ export const positionSchema: Schema<Position> = {
   properties: { consumption: consumptionSchema, ledger: ledgerSchema },
 };
 
+export const ticketUseSchema: Schema<TicketUse> = {
+  type: 'object',
+  isClosed: true,
+  required: ['consumed_bytes', 'ticket'],
+  properties: {
+    consumed_bytes: { type: 'integer', as: 'bigint', minimum: 0n, maximum: 18446744073709551615n },
+    ticket: { type: 'string', pattern: /^[0-9a-f]{64}$/ },
+  },
+};
+
+export const leaseStateSchema: Schema<LeaseState> = {
+  type: 'object',
+  isClosed: true,
+  required: ['consumption', 'ledger'],
+  properties: {
+    consumption: consumptionSchema,
+    ledger: ledgerSchema,
+    tickets: { type: 'array', items: ticketUseSchema, maxItems: 20 },
+  },
+};
+
 export const voucherRequestEventSchema: Schema<VoucherRequestEvent> = {
   type: 'object',
   isClosed: true,
@@ -483,6 +504,7 @@ export const settlementSchema: Schema<Settlement> = {
     min_channel_prepay_seconds: { type: 'integer', as: 'bigint', minimum: 1n, maximum: 18446744073709551615n },
     min_lease_prepay_seconds: { type: 'integer', as: 'bigint', minimum: 1n, maximum: 18446744073709551615n },
     prices: pricesSchema,
+    voucher_rate_per_second: { type: 'integer', as: 'bigint', minimum: 0n, maximum: 18446744073709551615n },
   },
 };
 
@@ -584,6 +606,22 @@ export const sessionSchema: Schema<Session> = {
   },
 };
 
+export const releaseTicketsRequestSchema: Schema<ReleaseTicketsRequest> = {
+  type: 'object',
+  isClosed: true,
+  required: ['tickets'],
+  properties: {
+    tickets: { type: 'array', items: { type: 'string', pattern: /^[0-9a-f]{64}$/ }, minItems: 1, maxItems: 20 },
+  },
+};
+
+export const releasedTicketsSchema: Schema<ReleasedTickets> = {
+  type: 'object',
+  isClosed: true,
+  required: ['tickets'],
+  properties: { tickets: { type: 'array', items: ticketUseSchema, maxItems: 20 } },
+};
+
 export const sendVoucherRequestSchema: Schema<SendVoucherRequest> = {
   type: 'object',
   isClosed: true,
@@ -676,6 +714,12 @@ export interface Credential {
   readonly ticketRequest?: string;
 }
 
+/** What `getLease` can be asked for. */
+export interface GetLeaseParams {
+  /** In the form ^[0-9a-f]{64}(,[0-9a-f]{64})*$. */
+  readonly tickets?: string | undefined;
+}
+
 export interface Health {
   readonly status: 'ok';
   readonly version: string;
@@ -710,6 +754,12 @@ export interface InboundInfo {
   readonly security: 'none' | 'reality' | 'tls';
   readonly tlsPin?: string;
   readonly transport: 'grpc' | 'tcp' | 'ws';
+}
+
+export interface LeaseState {
+  readonly consumption: Consumption;
+  readonly ledger: Ledger;
+  readonly tickets?: readonly TicketUse[];
 }
 
 export interface Ledger {
@@ -819,6 +869,14 @@ export interface RealityInfo {
   readonly shortId: string;
 }
 
+export interface ReleasedTickets {
+  readonly tickets: readonly TicketUse[];
+}
+
+export interface ReleaseTicketsRequest {
+  readonly tickets: readonly string[];
+}
+
 export interface SendVoucherRequest {
   readonly voucher: Voucher;
 }
@@ -845,6 +903,12 @@ export interface Settlement {
   readonly minChannelPrepaySeconds: bigint;
   readonly minLeasePrepaySeconds: bigint;
   readonly prices: Prices;
+  readonly voucherRatePerSecond?: bigint;
+}
+
+export interface TicketUse {
+  readonly consumedBytes: bigint;
+  readonly ticket: string;
 }
 
 export interface V2RayMetadata {
@@ -934,9 +998,15 @@ export class NodeApi {
   }
 
   /** GET /v1/leases/{lease} */
-  getLease(lease: Address, options?: CallOptions): Promise<Position> {
+  getLease(lease: Address, options?: CallOptions & GetLeaseParams): Promise<LeaseState> {
     return this.#caller.call(
-      { name: 'getLease', method: 'GET', path: `/v1/leases/${encodeURIComponent(lease)}`, response: positionSchema },
+      {
+        name: 'getLease',
+        method: 'GET',
+        path: `/v1/leases/${encodeURIComponent(lease)}`,
+        query: { tickets: options?.tickets },
+        response: leaseStateSchema,
+      },
       options,
     );
   }
@@ -982,6 +1052,20 @@ export class NodeApi {
         path: '/v1/sessions',
         body: encodeJson(openSessionRequestSchema, body),
         response: openSessionResponseSchema,
+      },
+      options,
+    );
+  }
+
+  /** POST /v1/leases/{lease}/tickets/release */
+  releaseTickets(lease: Address, body: ReleaseTicketsRequest, options?: CallOptions): Promise<ReleasedTickets> {
+    return this.#caller.call(
+      {
+        name: 'releaseTickets',
+        method: 'POST',
+        path: `/v1/leases/${encodeURIComponent(lease)}/tickets/release`,
+        body: encodeJson(releaseTicketsRequestSchema, body),
+        response: releasedTicketsSchema,
       },
       options,
     );
