@@ -25,6 +25,24 @@ describe('T1/go/auth/fuzz/FuzzDecodeTicket', () => {
     );
   });
 
+  it.each([
+    ['a small one', 1n, 2n],
+    ['the lowest end', MIN_I64, 0n],
+  ])('reads %s back, with the same hash', async (_, expiresUnix, dataCapBytes) => {
+    const zero = tickets.decodeTicket(getBase64Decoder().decode(Uint8Array.of(1, ...new Uint8Array(TICKET_BYTES - 1))));
+    const signed = { ...zero, ticket: { ...zero.ticket, dataCapBytes, expiresUnix } };
+    const again = tickets.decodeTicket(tickets.encodeSignedTicket(signed));
+    expect(again).toEqual(signed);
+    expect(await tickets.hashTicket(again.ticket)).toEqual(await tickets.hashTicket(signed.ticket));
+  });
+
+  it.each([
+    ['the next version', Uint8Array.of(tickets.TICKET_VERSION + 1, ...new Uint8Array(TICKET_BYTES - 1))],
+    ['4096 bytes', new Uint8Array(4096)],
+  ])('refuses %s', (_, raw) => {
+    expect(() => tickets.decodeTicket(getBase64Decoder().decode(raw))).toThrow();
+  });
+
   it('answers any other text with its own errors', async () => {
     const texts = fc.oneof(fc.string(), fc.base64String(), fc.constantFrom('', 'AQ==', 'not base64'));
     await fc.assert(

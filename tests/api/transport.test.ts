@@ -77,6 +77,8 @@ describe('T1/go/api/fuzz/FuzzParseRetryAfter', () => {
     [' 1', undefined],
     ['0x10', undefined],
     ['18446744073709551615', LONGEST_MS],
+    ['99999999999999999999999', LONGEST_MS],
+    ['Fri, 31 Dec 9999 23:59:59 GMT', Date.UTC(9999, 11, 31, 23, 59, 59) - NOW.getTime()],
     ['Fri, 31 Dec 1999 23:59:59 GMT', 0],
     ['Tue, 14 Nov 2023 22:13:30 GMT', 10_000],
     ['Tuesday, 14-Nov-23 22:13:30 GMT', 10_000],

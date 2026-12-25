@@ -78,6 +78,23 @@ describe('T1/go/api/error/TestParseError', () => {
 });
 
 describe('T1/go/api/fuzz/FuzzParseError', () => {
+  const SHOWABLE = /^[\x20-\x7e]{1,384}$/;
+
+  it.each([
+    [429, '{"error":{"code":"rate_limited","message":"slow down"}}', 'rate_limited: slow down'],
+    [
+      401,
+      '{"error":{"code":"invalid_ticket","message":"provider unreachable"}}',
+      'invalid_ticket: provider unreachable',
+    ],
+    [500, '{"error":{"code":"x\\u001b[31m","message":"a"}}', 'unexpected status 500'],
+    [500, '{"error":{"code":"internal","message":"a\\nb"}}', 'unexpected status 500'],
+    [502, '<html>', 'unexpected status 502'],
+    [0, 'null', 'unexpected status 0'],
+  ])('status %i with %s', (status, body, want) => {
+    expect(parseError(status, bytes(body)).message).toBe(want);
+  });
+
   it('gives a short text that can be shown, whatever the body is', () => {
     const random = (end: number): number => Math.floor(Math.random() * end);
     const parts = [
@@ -109,8 +126,8 @@ describe('T1/go/api/fuzz/FuzzParseError', () => {
       const at = random(seed.length + 1);
       const body =
         round < seeds.length ? seed : seed.slice(0, at) + (parts[random(parts.length)] ?? '') + seed.slice(at);
-      const text = parseError(500, bytes(body)).message;
-      if (!/^[\x20-\x7e]{1,384}$/.test(text)) throw new Error(JSON.stringify({ body, text }));
+      const text = parseError(random(1000), bytes(body)).message;
+      if (!SHOWABLE.test(text)) throw new Error(JSON.stringify({ body, text }));
     }
     expect(seeds.map((seed) => parseError(500, bytes(seed)) instanceof ApiError)).toEqual([
       true,

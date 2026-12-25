@@ -4,6 +4,7 @@ import { type Address, generateKeyPairSigner, getBase64Decoder } from '@solana/k
 import { stringifyJsonWithBigInts } from '@solana/rpc-spec-types';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
+import { parseError } from '../../src/api/error.js';
 import { FingerprintMismatchError, newNodeTransport } from '../../src/api/node-transport.js';
 import { InvalidPeerUrlError, peerUrlText } from '../../src/api/peer-url.js';
 import { AddrNotPublicError } from '../../src/api/public-addr.js';
@@ -232,6 +233,15 @@ describe('T1/go/nodeapi/nodeapi/TestGetSpec_SchemaProperties', () => {
     expect(names.length).toBeGreaterThan(0);
     expect(Object.keys((schema as unknown as { properties: object }).properties).sort()).toEqual(names.sort());
   });
+
+  it('ErrorResponse has the names that parseError reads', () => {
+    const text = SPEC.replaceAll('\r', '');
+    const block = /\n {4}ErrorResponse:\n((?: {6}.*\n)+)/.exec(text)?.[1] ?? '';
+    const names = [...block.matchAll(/^(?: {8}| {12})(\w+):$/gm)].map(([, found]) => found);
+    expect(names).toEqual(['error', 'code', 'message']);
+    const wire = new TextEncoder().encode('{"error":{"code":"internal","message":"a"}}');
+    expect(parseError(500, wire)).toMatchObject({ code: 'internal', detail: 'a' });
+  });
 });
 
 describe('T1/go/nodeapi/fuzz/FuzzNodeAnswers', () => {
@@ -239,6 +249,7 @@ describe('T1/go/nodeapi/fuzz/FuzzNodeAnswers', () => {
   const consumption = `{"owed_base_units":0,"settled_base_units":0,${usage}}`;
   const peer = '{"id":"a","payload":{},"type":"wireguard"}';
   const HASH = 'a'.repeat(64);
+  const METADATA = stringifyJsonWithBigInts(encodeValue(generated.metadataSchema, metadataOf(OWNER, new Date())));
   const leaseWith = (tickets: string): string => `${POSITION.slice(0, -1)},"tickets":${tickets}}`;
 
   it.each<[string, Schema, string]>([
@@ -247,6 +258,7 @@ describe('T1/go/nodeapi/fuzz/FuzzNodeAnswers', () => {
       generated.openSessionResponseSchema,
       `{"consumption":${consumption},"peer":${peer},"session_id":"${SESSION_ID}"}`,
     ],
+    ['Metadata', generated.metadataSchema, METADATA],
     ['Session', generated.sessionSchema, `{"consumption":${consumption},"status":"active"}`],
     ['LeaseState', generated.leaseStateSchema, leaseWith(`[{"consumed_bytes":1,"ticket":"${HASH}"}]`)],
   ])('%s: a damaged answer is read or refused with its own error', (_, schema, json) => {
@@ -255,7 +267,8 @@ describe('T1/go/nodeapi/fuzz/FuzzNodeAnswers', () => {
     for (let round = 0; round < 3000; round += 1) {
       const text = damaged(json);
       try {
-        read(text);
+        const { tickets = [] } = read(text) as Partial<generated.LeaseState>;
+        if (tickets.length > 20 || tickets.some(({ ticket }) => !/^[0-9a-f]{64}$/.test(ticket))) expect.fail(text);
       } catch (error) {
         if (!(error instanceof InvalidResponseError)) throw new Error(text, { cause: error });
       }

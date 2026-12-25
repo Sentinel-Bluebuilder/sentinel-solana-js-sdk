@@ -25,6 +25,7 @@ describe('T1/go/api/peer_url/TestParsePeerURL', () => {
     ['missing scheme', 'node.example:443', 'syntax'],
     ['scheme', 'http://node.example', 'scheme'],
     ['user info', 'https://user:@node.example', 'user info'],
+    ['user without a password', 'https://user@node.example', 'user info'],
     ['query', 'https://node.example/?x=1', 'query'],
     ['empty query', 'https://node.example?', 'query'],
     ['fragment', 'https://node.example#f', 'fragment'],
@@ -68,6 +69,28 @@ describe('T1/go/api/peer_url/TestPeerURL_String', () => {
 });
 
 describe('T1/go/api/fuzz/FuzzParsePeerURL', () => {
+  it.each([
+    ['https://node.example.com', 'node.example.com:443'],
+    ['https://node.example.com:8443/', 'node.example.com:8443'],
+    ['https://[2001:db8::1]:443', '[2001:db8::1]:443'],
+    ['https://192.0.2.1:1', '192.0.2.1:1'],
+    ['https://a@b', undefined],
+    ['https://a:0', undefined],
+    ['https://a:', undefined],
+    ['https://[fe80::1%25eth0]', undefined],
+    ['https://a?', undefined],
+    ['https://a#b', undefined],
+    ['http://a', undefined],
+    ['https://', undefined],
+    ['https://a:65536', undefined],
+    ['https://A.example', 'a.example:443'],
+    ['https://%41', undefined],
+    ['https://a/../b', undefined],
+  ])('%s is %s', (raw, want) => {
+    if (want === undefined) expect(() => parsePeerUrl(raw)).toThrow(InvalidPeerUrlError);
+    else expect(peerAddr(parsePeerUrl(raw))).toBe(want);
+  });
+
   it('gives an address that it takes again, or refuses with its own error', () => {
     const random = (end: number): number => Math.floor(Math.random() * end);
     const seeds = ['https://node.example:8443/', 'https://[2001:db8::1]:1', 'https://203.0.113.5'];
@@ -85,6 +108,7 @@ describe('T1/go/api/fuzz/FuzzParsePeerURL', () => {
         continue;
       }
       taken += 1;
+      if (url.host === '' || url.port === 0) expect.fail(raw);
       if (JSON.stringify(parsePeerUrl(peerUrlText(url))) !== JSON.stringify(url)) expect.fail(raw);
     }
     expect(taken).toBeGreaterThan(1000);

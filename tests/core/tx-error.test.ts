@@ -135,11 +135,13 @@ describe('decodeTxError (T1/go/core/tx_error/TestDecodeTxError, T1/go/core/tx_er
   });
 
   it('keeps program and code when there are no logs (T1/go/core/tx_error/TestDecodeTxError_CustomWithoutLogsPreservesProgramAndCode)', () => {
-    expect(decodeTxError(instructionError(0, { Custom: 6000 }), [], [DVPN])).toMatchObject({
-      code: 6000,
-      errorName: undefined,
-      program: DVPN,
-    });
+    for (const program of [DVPN, OUTER]) {
+      expect(decodeTxError(instructionError(0, { Custom: 6000 }), [], [program])).toMatchObject({
+        code: 6000,
+        errorName: undefined,
+        program,
+      });
+    }
   });
 
   it('finds the inner program that failed (T1/go/core/tx_error/TestDecodeTxError_FailingCPI)', () => {

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { type Address, generateKeyPairSigner, getBase64Decoder } from '@solana/kit';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
+import { parseError } from '../../src/api/error.js';
 import { FingerprintMismatchError, newNodeTransport } from '../../src/api/node-transport.js';
 import { InvalidPeerUrlError, peerUrlText } from '../../src/api/peer-url.js';
 import { AddrNotPublicError } from '../../src/api/public-addr.js';
@@ -195,6 +196,15 @@ describe('T1/go/providerapi/providerapi/TestGetSpec_SchemaProperties', () => {
       expect(Object.keys((schema as unknown as { properties: object }).properties).sort()).toEqual(names.sort());
     },
   );
+
+  it('ErrorResponse has the names that parseError reads', () => {
+    const text = SPEC.replaceAll('\r', '');
+    const block = /\n {4}ErrorResponse:\n((?: {6}.*\n)+)/.exec(text)?.[1] ?? '';
+    const names = [...block.matchAll(/^(?: {8}| {12})(\w+):$/gm)].map(([, found]) => found);
+    expect(names).toEqual(['error', 'code', 'message']);
+    const wire = new TextEncoder().encode('{"error":{"code":"internal","message":"a"}}');
+    expect(parseError(500, wire)).toMatchObject({ code: 'internal', detail: 'a' });
+  });
 });
 
 describe('T1/go/providerapi/fuzz/FuzzProviderAnswers', () => {
@@ -208,7 +218,8 @@ describe('T1/go/providerapi/fuzz/FuzzProviderAnswers', () => {
     for (let round = 0; round < 3000; round += 1) {
       const text = damaged(json);
       try {
-        read(schema, text);
+        const { ticket = '' } = read(schema, text) as Partial<generated.IssueTicketResponse>;
+        if (ticket.length > 512) expect.fail(text);
       } catch (error) {
         if (!(error instanceof InvalidResponseError)) throw new Error(text, { cause: error });
       }

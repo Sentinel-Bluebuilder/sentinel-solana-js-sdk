@@ -131,6 +131,7 @@ describe.skipIf(!HAS_CHAIN)('T5/local-admin', { timeout: 120_000 }, () => {
     await send(await sdk.operator.listNode({ node, signer }));
     expect(await listed()).toContain(node);
     const { value } = await sdk.read.nodes.fetch(node);
+    expect(value.owner).toBe(owner);
     expect(live(value, await sdk.read.config(), await sdk.read.chainTime())).toBe(true);
 
     const channelId = newId();

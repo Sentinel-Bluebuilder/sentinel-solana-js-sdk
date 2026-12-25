@@ -150,6 +150,79 @@ describe('T1/go/api/fuzz/FuzzEventDecoder', () => {
   });
 });
 
+describe('T1/go/api/fuzz/FuzzEventDecoder: any bytes', () => {
+  interface Seed {
+    readonly count: number;
+    readonly input: Uint8Array;
+    readonly kind?: typeof ResponseTooLargeError | typeof UnexpectedEndError;
+    readonly name: string;
+  }
+  const SEEDS: readonly Seed[] = [
+    { count: 1, input: bytes('event: closed\ndata: {"reason":"idle"}\n\n'), name: 'an event' },
+    {
+      count: 2,
+      input: bytes(': heartbeat\n\n\n\nevent:a\r\ndata\r\ndata:\r\n\r\n'),
+      name: 'a comment and an event',
+    },
+    { count: 1, input: bytes('data: a\ndata:  b\nid: 1\nretry\n\n'), name: 'other fields' },
+    { count: 0, input: bytes('event: a'), kind: UnexpectedEndError, name: 'no end' },
+    { count: 0, input: Uint8Array.of(0, 0x0a, 0xff, 0x0a, 0x0a), name: 'bytes that are no text' },
+    { count: 0, input: bytes('data: 12345678\n'.repeat(5000)), kind: ResponseTooLargeError, name: 'a long event' },
+    { count: 0, input: bytes('x'.repeat(20_000)), kind: ResponseTooLargeError, name: 'a long line' },
+  ];
+
+  /** The events up to the end or the first error, which has to be one of ours. */
+  async function eventsOf(input: Uint8Array): Promise<{ readonly error?: unknown; readonly events: ApiEvent[] }> {
+    const events: ApiEvent[] = [];
+    try {
+      for await (const one of decodeEvents(new Source(input, 4096).stream)) events.push(one);
+      return { events };
+    } catch (error) {
+      if (error instanceof UnexpectedEndError || error instanceof ResponseTooLargeError) return { error, events };
+      throw new Error(`not one of ours, for ${JSON.stringify(text(input))}`, { cause: error });
+    }
+  }
+
+  /** The number of events that were written again and read back. */
+  async function check(input: Uint8Array): Promise<number> {
+    const { events } = await eventsOf(input);
+    expect(events.length).toBeLessThanOrEqual(input.length / 2);
+    let again = 0;
+    for (const { data, isComment, name } of events) {
+      expect(data.length + name.length).toBeLessThanOrEqual(input.length);
+      // The writer of the tests takes text only, and a line end is no part of a line.
+      const isText = Buffer.from(bytes(text(data))).equals(data);
+      if (isComment || !isText || text(data).includes('\r') || name.includes('\r')) continue;
+
+      const read = await eventsOf(encodeEvent({ data, name }));
+      if (read.error instanceof ResponseTooLargeError) continue; // the writer has longer names of fields
+      expect(read).toEqual({ events: [{ data, isComment, name }] });
+      again += 1;
+    }
+    return again;
+  }
+
+  it.each(SEEDS)('$name', async ({ count, input, kind }) => {
+    const { error, events } = await eventsOf(input);
+    expect(events).toHaveLength(count);
+    if (kind === undefined) expect(error).toBeUndefined();
+    else expect(error).toBeInstanceOf(kind);
+    await check(input);
+  });
+
+  it('ends with events that are read back the same, or with its own error', async () => {
+    const random = (end: number): number => Math.floor(Math.random() * end);
+    const small = SEEDS.slice(0, 5).map(({ input }) => input);
+    let again = 0;
+    for (let round = 0; round < 3000; round += 1) {
+      const input = Uint8Array.from([...(small[round % small.length] ?? []), ...(small[random(small.length)] ?? [])]);
+      for (let change = random(4); change > 0; change -= 1) input[random(input.length)] = random(256);
+      again += await check(input);
+    }
+    expect(again).toBeGreaterThan(500);
+  });
+});
+
 describe('decodeEvents', () => {
   it('closes the stream when the caller stops', async () => {
     const source = new Source(bytes('data: a\n\n'.repeat(10_000)), 64);
