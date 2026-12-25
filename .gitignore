@@ -30,3 +30,4 @@ tools/improvements.mjs
 tools/standards.mjs
 tools/chat-scan.mjs
 tools/missing-rows.mjs
+docs/PARITY-PLAN.md
