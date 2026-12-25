@@ -1,0 +1,1882 @@
+[
+  {
+    "name": "all good",
+    "server": {
+      "logs": ["one", "two"]
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "many compute units",
+    "server": {
+      "simulation": {
+        "unitsConsumed": 200000
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "compute units above the limit of the chain",
+    "server": {
+      "simulation": {
+        "unitsConsumed": 1390000
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: 429 once",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "status": 429
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: 429 that asks for 2 s",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "status": 429,
+            "retryAfter": "2"
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: 429 that asks for 30 s",
+    "settings": {
+      "retries": 0
+    },
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "status": 429,
+            "retryAfter": "30"
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "blockhash: 429 without end",
+    "settings": {
+      "retries": 0
+    },
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "status": 429,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "blockhash: code 429 inside a 200 once",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "code": 429
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: code -32429 inside a 200 once",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "code": -32429
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: the server is behind once",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "code": -32005
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: 402",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "status": 402,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "blockhash: credit used up, said in words",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "code": -32000,
+            "message": "max usage reached",
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "blockhash: 500 once",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "status": 500
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: 500 without end",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "blockhash: 503 with an error in JSON",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "status": 503,
+            "code": -32005
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: no answer once",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "silent": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: no answer at all",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "silent": true,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "blockhash: late, but in time",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "delayMs": 500
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: line cut once",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "cut": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: line cut in the middle of the answer",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "cut": "answer"
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: line cut without end",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "cut": true,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "blockhash: empty body once",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "body": ""
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: empty body without end",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "body": "",
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "blockhash: no JSON once",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "body": "<html>"
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: no JSON without end",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "body": "<html>",
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "blockhash: null",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "result": null,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "blockhash: a value of null",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "result": {
+              "context": {
+                "slot": 1000
+              },
+              "value": null
+            },
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "blockhash: neither result nor error once",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":1}"
+          }
+        ]
+      }
+    },
+    "differs": {
+      "neither-result-nor-error-is-lost": [
+        "calls.getLatestBlockhash",
+        "calls.simulateTransaction",
+        "computeUnitLimit",
+        "end",
+        "feePayer",
+        "logs",
+        "logsSimulated",
+        "paid",
+        "payments",
+        "reason",
+        "sends",
+        "signed",
+        "slot"
+      ]
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: internal error once",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "code": -32603
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "blockhash: wrong parameters",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "code": -32602,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "simulation: 429 once",
+    "server": {
+      "answers": {
+        "simulateTransaction": [
+          {
+            "status": 429
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "simulation: the server is behind once",
+    "server": {
+      "answers": {
+        "simulateTransaction": [
+          {
+            "code": -32005
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "simulation: blockhash not found once",
+    "server": {
+      "answers": {
+        "simulateTransaction": [
+          {
+            "code": -32002,
+            "message": "Blockhash not found"
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.getLatestBlockhash"]
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "simulation: blockhash not found without end",
+    "server": {
+      "answers": {
+        "simulateTransaction": [
+          {
+            "code": -32002,
+            "message": "Blockhash not found",
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.getLatestBlockhash"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "simulation: null",
+    "server": {
+      "answers": {
+        "simulateTransaction": [
+          {
+            "result": null,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.getLatestBlockhash"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "simulation: the program refuses",
+    "server": {
+      "simulation": {
+        "err": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 1
+            }
+          ]
+        }
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.getLatestBlockhash"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "simulation: no money for the fee",
+    "server": {
+      "simulation": {
+        "err": "InsufficientFundsForFee"
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.getLatestBlockhash"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "fees: high ones",
+    "settings": {
+      "priorityFeeMode": "auto"
+    },
+    "server": {
+      "fees": [5000, 9000000, 7000]
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "fees: none",
+    "settings": {
+      "priorityFeeMode": "auto"
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "fees: 429 once",
+    "settings": {
+      "priorityFeeMode": "auto"
+    },
+    "server": {
+      "answers": {
+        "getRecentPrioritizationFees": [
+          {
+            "status": 429
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "fees: cannot be read",
+    "settings": {
+      "priorityFeeMode": "auto"
+    },
+    "server": {
+      "answers": {
+        "getRecentPrioritizationFees": [
+          {
+            "code": -32602,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "sends-without-the-fees": [
+        "code",
+        "computeUnitLimit",
+        "end",
+        "feePayer",
+        "logs",
+        "logsSimulated",
+        "paid",
+        "payments",
+        "reason",
+        "sends",
+        "signed",
+        "slot"
+      ]
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "network: the right one",
+    "settings": {
+      "network": "devnet"
+    },
+    "server": {
+      "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "network: another one",
+    "settings": {
+      "network": "devnet"
+    },
+    "server": {
+      "genesisHash": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "network: the server does not say",
+    "settings": {
+      "network": "devnet"
+    },
+    "server": {
+      "answers": {
+        "getGenesisHash": [
+          {
+            "code": -32601,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "network: null",
+    "settings": {
+      "network": "devnet"
+    },
+    "server": {
+      "answers": {
+        "getGenesisHash": [
+          {
+            "result": null,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "network: 500 without end",
+    "settings": {
+      "network": "devnet"
+    },
+    "server": {
+      "answers": {
+        "getGenesisHash": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "network: 429 once",
+    "settings": {
+      "network": "devnet"
+    },
+    "server": {
+      "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+      "answers": {
+        "getGenesisHash": [
+          {
+            "status": 429
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "nobody listens",
+    "settings": {
+      "down": true
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "send: 429 once",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 429
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [2]
+  },
+  {
+    "name": "send: 429 that asks for 2 s",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 429,
+            "retryAfter": "2"
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [2]
+  },
+  {
+    "name": "send: 429 with an error in JSON",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 429,
+            "code": -32602
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [2]
+  },
+  {
+    "name": "send: 429 without end",
+    "settings": {
+      "retries": 0,
+      "confirmTimeoutMs": 20000
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 429,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": [4]
+  },
+  {
+    "name": "send: 429 until the second try",
+    "settings": {
+      "confirmTimeoutMs": 20000
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 429,
+            "times": 4
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [4, 1]
+  },
+  {
+    "name": "send: code 429 inside a 200 once",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": 429
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1, 1]
+  },
+  {
+    "name": "send: code -32429 inside a 200 once",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": -32429
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [2]
+  },
+  {
+    "name": "send: the server is behind once",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": -32005
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [2]
+  },
+  {
+    "name": "send: 503 with the server behind",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 503,
+            "code": -32005
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [2]
+  },
+  {
+    "name": "send: wrong parameters",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": -32602,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": [1]
+  },
+  {
+    "name": "send: wrong request",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": -32600,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": [1]
+  },
+  {
+    "name": "send: no such method",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": -32601,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": [1]
+  },
+  {
+    "name": "send: wrong signature",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": -32003,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": [1]
+  },
+  {
+    "name": "send: known already, and it landed",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": -32002,
+            "message": "already been processed",
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "send: refused by the check of the server without end",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": -32002,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "send: 402",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 402,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": [1]
+  },
+  {
+    "name": "send: 500 after it arrived",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 500,
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "send: 500 before it arrived",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 500
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [2]
+  },
+  {
+    "name": "send: 500 without end",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "send: no answer after it arrived",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "silent": true,
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "send: no answer before it arrived",
+    "settings": {
+      "confirmTimeoutMs": 4500
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "silent": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [2]
+  },
+  {
+    "name": "send: line cut after it arrived",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "cut": true,
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "send: line cut before it arrived",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "cut": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [2]
+  },
+  {
+    "name": "send: line cut in the middle of the answer",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "cut": "answer",
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "send: empty body after it arrived",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "body": "",
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "send: no JSON after it arrived",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "body": "<html>",
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "send: null after it arrived",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "result": null,
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "send: no signature in the answer",
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "result": "no signature",
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "wait: expired once",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        }
+      ]
+    },
+    "end": "landed",
+    "sends": [1, 1]
+  },
+  {
+    "name": "wait: expired each time",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        },
+        {
+          "lands": false,
+          "expires": true
+        }
+      ]
+    },
+    "end": "expired",
+    "sends": [1, 1]
+  },
+  {
+    "name": "wait: expired, then landed and failed",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        },
+        {
+          "err": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "end": "failed",
+    "sends": [1, 1]
+  },
+  {
+    "name": "wait: expired, then the simulation fails",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        }
+      ],
+      "answers": {
+        "simulateTransaction": [
+          {
+            "delayMs": 0
+          },
+          {
+            "code": -32602,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.getLatestBlockhash"],
+      "class-for-a-failed-retry": ["end"]
+    },
+    "end": "retry-failed",
+    "sends": [1]
+  },
+  {
+    "name": "wait: expired, then nobody knows",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        },
+        {
+          "lands": false
+        }
+      ]
+    },
+    "end": "unclear",
+    "sends": [1, 2]
+  },
+  {
+    "name": "wait: never seen",
+    "server": {
+      "payments": [
+        {
+          "lands": false
+        }
+      ]
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "wait: past its height, but the server is behind",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        }
+      ],
+      "statusBehind": true
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "wait: past its height, but the status cannot be read",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        }
+      ],
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "code": -32602,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "wait: past its height, but the height cannot be read",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        }
+      ],
+      "answers": {
+        "getEpochInfo": [
+          {
+            "code": -32602,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "wait: past its height, but the height is null",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        }
+      ],
+      "answers": {
+        "getEpochInfo": [
+          {
+            "result": null,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "wait: past its height, but the status is null",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        }
+      ],
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "result": null,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "wait: landed after half a second",
+    "server": {
+      "payments": [
+        {
+          "landsAfterMs": 500
+        }
+      ]
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "wait: landed after 2.5 s",
+    "settings": {
+      "confirmTimeoutMs": 4500
+    },
+    "server": {
+      "payments": [
+        {
+          "landsAfterMs": 2500
+        }
+      ]
+    },
+    "end": "landed",
+    "sends": [2]
+  },
+  {
+    "name": "wait: landed, and past its height",
+    "server": {
+      "payments": [
+        {
+          "expires": true
+        }
+      ]
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "wait: landed late, and past its height",
+    "server": {
+      "payments": [
+        {
+          "expires": true,
+          "status": "processed"
+        }
+      ]
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "wait: only processed",
+    "server": {
+      "payments": [
+        {
+          "status": "processed"
+        }
+      ]
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "wait: confirmed, but final is wanted",
+    "settings": {
+      "commitment": "finalized"
+    },
+    "server": {
+      "payments": [{}]
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "wait: final, as wanted",
+    "settings": {
+      "commitment": "finalized"
+    },
+    "server": {
+      "payments": [
+        {
+          "status": "finalized"
+        }
+      ]
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "wait: status 429 once",
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "status": 429
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "wait: status 500 for a while",
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "status": 500,
+            "times": 2
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "wait: landed and failed",
+    "server": {
+      "payments": [
+        {
+          "err": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "end": "failed",
+    "sends": [1]
+  },
+  {
+    "name": "wait: landed and failed, and the server shows no transaction",
+    "server": {
+      "payments": [
+        {
+          "err": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 1
+              }
+            ]
+          }
+        }
+      ],
+      "answers": {
+        "getTransaction": [
+          {
+            "result": null,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "failed",
+    "sends": [1]
+  },
+  {
+    "name": "wait: landed, and the server shows no transaction",
+    "server": {
+      "answers": {
+        "getTransaction": [
+          {
+            "result": null,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "wait: landed, and the logs cannot be read",
+    "server": {
+      "answers": {
+        "getTransaction": [
+          {
+            "code": -32602,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "wait: landed, and the logs come at the second question",
+    "server": {
+      "answers": {
+        "getTransaction": [
+          {
+            "result": null
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "stop: before the send",
+    "settings": {
+      "stopAfterMs": 300
+    },
+    "server": {
+      "answers": {
+        "simulateTransaction": [
+          {
+            "delayMs": 800,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "differs": {
+      "blockhash-after-the-simulation": ["calls.getLatestBlockhash"]
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "stop: after the send",
+    "settings": {
+      "stopAfterMs": 1500
+    },
+    "server": {
+      "payments": [
+        {
+          "lands": false
+        }
+      ]
+    },
+    "end": "unclear",
+    "sends": [1]
+  },
+  {
+    "name": "paymaster: all good",
+    "settings": {
+      "paymaster": {
+        "fallback": false,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {},
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "paymaster: free",
+    "settings": {
+      "paymaster": {
+        "fallback": false,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "paymaster": {
+        "price": "free"
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "paymaster: no address, the user pays",
+    "settings": {
+      "paymaster": {
+        "fallback": true,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "getPayerSigner": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "paymaster: no address, the user does not pay",
+    "settings": {
+      "paymaster": {
+        "fallback": false,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "getPayerSigner": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "paymaster: no price, the user pays",
+    "settings": {
+      "paymaster": {
+        "fallback": true,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "getConfig": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "paymaster: no price, the user does not pay",
+    "settings": {
+      "paymaster": {
+        "fallback": false,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "getConfig": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "paymaster: no quote, the user pays",
+    "settings": {
+      "paymaster": {
+        "fallback": true,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "estimateTransactionFee": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "paymaster: no quote, the user does not pay",
+    "settings": {
+      "paymaster": {
+        "fallback": false,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "estimateTransactionFee": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "paymaster: too dear, the user pays",
+    "settings": {
+      "paymaster": {
+        "fallback": true,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "paymaster": {
+        "fee": 101
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "paymaster: too dear, the user does not pay",
+    "settings": {
+      "paymaster": {
+        "fallback": false,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "paymaster": {
+        "fee": 101
+      }
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "paymaster: broken JSON for a quote, the user pays",
+    "settings": {
+      "paymaster": {
+        "fallback": true,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "estimateTransactionFee": [
+          {
+            "body": "{",
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "paymaster: line cut before a quote, the user pays",
+    "settings": {
+      "paymaster": {
+        "fallback": true,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "estimateTransactionFee": [
+          {
+            "cut": true,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "landed",
+    "sends": [1]
+  }
+]

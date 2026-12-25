@@ -1,0 +1,440 @@
+[
+  {
+    "name": "refused with bad_request",
+    "steps": [{ "status": 400, "error": ["bad_request", "bad request"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with channel_node_stale",
+    "steps": [
+      { "status": 409, "error": ["channel_node_stale", "channel was opened against a previous node incarnation"] }
+    ],
+    "end": "refused"
+  },
+  {
+    "name": "refused with channel_not_open",
+    "steps": [{ "status": 404, "error": ["channel_not_open", "channel is not open"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with client_closed_request",
+    "steps": [{ "status": 499, "error": ["client_closed_request", "client closed request"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with conflict",
+    "steps": [{ "status": 409, "error": ["conflict", "resource conflict"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with internal",
+    "steps": [{ "status": 500, "error": ["internal", "internal error"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with invalid_subscription",
+    "steps": [{ "status": 403, "error": ["invalid_subscription", "subscription is not valid for this node"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with invalid_ticket",
+    "steps": [{ "status": 403, "error": ["invalid_ticket", "ticket is not valid"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with invalid_voucher_signature",
+    "steps": [{ "status": 400, "error": ["invalid_voucher_signature", "voucher signature is invalid"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with lease_not_funded",
+    "steps": [{ "status": 402, "error": ["lease_not_funded", "lease is not funded for this session"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with method_not_allowed",
+    "steps": [{ "status": 405, "error": ["method_not_allowed", "method not allowed"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with mode_not_stream",
+    "steps": [{ "status": 400, "error": ["mode_not_stream", "channel is not in stream mode"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with mode_not_voucher",
+    "steps": [{ "status": 400, "error": ["mode_not_voucher", "channel is not in voucher mode"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with not_found",
+    "steps": [{ "status": 404, "error": ["not_found", "resource not found"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with peer_limit_reached",
+    "steps": [{ "status": 409, "error": ["peer_limit_reached", "peer limit reached"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with prepay_below_minimum",
+    "steps": [{ "status": 402, "error": ["prepay_below_minimum", "prepay below node minimum"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with provider_unreachable",
+    "steps": [{ "status": 502, "error": ["provider_unreachable", "plan provider did not answer"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with rate_limited",
+    "steps": [{ "status": 429, "error": ["rate_limited", "rate limited"], "retryAfter": "5" }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with request_too_large",
+    "steps": [{ "status": 413, "error": ["request_too_large", "request too large"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with session_not_found",
+    "steps": [{ "status": 404, "error": ["session_not_found", "session not found"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with terms_rejected",
+    "steps": [{ "status": 400, "error": ["terms_rejected", "terms rejected"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with ticket_request_stale",
+    "steps": [{ "status": 403, "error": ["ticket_request_stale", "ticket request is stale: check the device clock"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with unauthorized",
+    "steps": [{ "status": 401, "error": ["unauthorized", "unauthorized"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with voucher_exceeds_escrow",
+    "steps": [{ "status": 400, "error": ["voucher_exceeds_escrow", "voucher exceeds escrow"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused, the provider did not answer the node",
+    "steps": [{ "status": 403, "error": ["invalid_ticket", "plan provider did not answer"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused, the clock is wrong",
+    "steps": [{ "status": 403, "error": ["invalid_ticket", "ticket request is stale: check the device clock"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused, the chain is busy",
+    "steps": [
+      { "status": 429, "error": ["rate_limited", "the node's network service is busy, try again"], "retryAfter": "5" }
+    ],
+    "end": "refused"
+  },
+  {
+    "name": "refused, the data of the plan is reserved",
+    "steps": [
+      { "status": 403, "error": ["invalid_ticket", "the data of this plan is used up or held by earlier tickets"] }
+    ],
+    "end": "refused"
+  },
+  {
+    "name": "refused, the ticket is used up",
+    "steps": [{ "status": 403, "error": ["invalid_ticket", "the data of this ticket is used up"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with a new code",
+    "steps": [{ "status": 500, "error": ["something_new", "later"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with an empty message",
+    "steps": [{ "status": 500, "error": ["internal", ""] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with the longest message",
+    "steps": [
+      {
+        "status": 500,
+        "error": [
+          "internal",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      }
+    ],
+    "end": "refused"
+  },
+  {
+    "name": "refused with a message that is too long",
+    "steps": [
+      {
+        "status": 500,
+        "error": [
+          "internal",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      }
+    ],
+    "end": "invalid"
+  },
+  {
+    "name": "refused with a line break in the message",
+    "steps": [{ "status": 500, "error": ["internal", "a\nb"] }],
+    "end": "invalid"
+  },
+  {
+    "name": "refused with a code in capitals",
+    "steps": [{ "status": 500, "error": ["Internal", "a"] }],
+    "end": "invalid"
+  },
+  { "name": "refused with an empty code", "steps": [{ "status": 500, "error": ["", "a"] }], "end": "invalid" },
+  {
+    "name": "refused with an extra name",
+    "steps": [{ "status": 500, "error": ["internal", "internal error"], "change": "extra" }],
+    "end": "refused"
+  },
+  {
+    "name": "refused with a doubled name",
+    "steps": [{ "status": 500, "error": ["internal", "internal error"], "change": "doubled" }],
+    "end": "invalid"
+  },
+  {
+    "name": "refused with a name in capitals",
+    "steps": [{ "status": 500, "error": ["internal", "internal error"], "change": "capitals" }],
+    "end": "invalid"
+  },
+  {
+    "name": "refused with broken JSON",
+    "steps": [{ "status": 500, "error": ["internal", "internal error"], "change": "broken" }],
+    "end": "invalid"
+  },
+  { "name": "refused with nothing", "steps": [{ "status": 500, "body": "" }], "end": "invalid" },
+  {
+    "name": "refused with a page",
+    "steps": [{ "status": 502, "body": "<html></html>", "type": "text/html" }],
+    "end": "invalid"
+  },
+  {
+    "name": "refused as plain text",
+    "steps": [{ "status": 500, "error": ["internal", "internal error"], "type": "text/plain" }],
+    "end": "invalid"
+  },
+  {
+    "name": "refused with a status below 200 that never was",
+    "steps": [{ "status": 299, "error": ["internal", "a"] }],
+    "end": "refused"
+  },
+  {
+    "name": "refused, 20 kB",
+    "steps": [{ "status": 500, "error": ["internal", "internal error"], "size": 20000 }],
+    "end": "too-large",
+    "differs": { "smaller-limits": ["code", "end", "message", "status"] }
+  },
+  {
+    "name": "refused, over 1 MiB",
+    "steps": [{ "status": 500, "error": ["internal", "internal error"], "size": 1048577 }],
+    "end": "too-large"
+  },
+  { "name": "good, but broken JSON", "steps": [{ "change": "broken" }], "end": "invalid", "only": ["json"] },
+  { "name": "good, but a doubled name", "steps": [{ "change": "doubled" }], "end": "invalid", "only": ["json"] },
+  { "name": "good, but a name in capitals", "steps": [{ "change": "capitals" }], "end": "invalid", "only": ["json"] },
+  { "name": "good, with a new name", "steps": [{ "change": "extra" }], "end": "value", "only": ["json"] },
+  { "name": "good, but one name is missing", "steps": [{ "change": "missing" }], "end": "invalid", "only": ["json"] },
+  { "name": "good, but more text after it", "steps": [{ "change": "followed" }], "end": "invalid", "only": ["json"] },
+  { "name": "good, but with a byte order mark", "steps": [{ "change": "marked" }], "end": "invalid", "only": ["json"] },
+  { "name": "null", "steps": [{ "status": 200, "body": "null" }], "end": "invalid", "only": ["json"] },
+  { "name": "a list", "steps": [{ "status": 200, "body": "[]" }], "end": "invalid", "only": ["json"] },
+  { "name": "an empty object", "steps": [{ "status": 200, "body": "{}" }], "end": "invalid", "only": ["json"] },
+  { "name": "an empty body", "steps": [{ "status": 200, "body": "" }], "end": "invalid", "only": ["json"] },
+  { "name": "good, just under 256 KiB", "steps": [{ "size": 262144 }], "end": "value", "only": ["json"] },
+  {
+    "name": "good, over 256 KiB, from a node",
+    "steps": [{ "size": 262145 }],
+    "end": "too-large",
+    "only": ["json"],
+    "api": "node",
+    "differs": { "smaller-limits": ["end", "value"] }
+  },
+  {
+    "name": "good, over 256 KiB, from a provider",
+    "steps": [{ "size": 262145 }],
+    "end": "value",
+    "only": ["json"],
+    "api": "provider"
+  },
+  {
+    "name": "good, 1 MiB, from a provider",
+    "steps": [{ "size": 1048576 }],
+    "end": "value",
+    "only": ["json"],
+    "api": "provider"
+  },
+  { "name": "good, over 1 MiB", "steps": [{ "size": 1048577 }], "end": "too-large", "only": ["json"] },
+  { "name": "good, as plain text", "steps": [{ "type": "text/plain" }], "end": "invalid", "only": ["events", "json"] },
+  { "name": "good, without a type", "steps": [{ "type": "" }], "end": "invalid", "only": ["events", "json"] },
+  {
+    "name": "good, with a character set",
+    "steps": [{ "type": "application/json; charset=utf-8" }],
+    "end": "value",
+    "only": ["json"]
+  },
+  {
+    "name": "good, with its type in capitals",
+    "steps": [{ "type": "Application/JSON" }],
+    "end": "value",
+    "only": ["json"]
+  },
+  {
+    "name": "events, with a character set",
+    "steps": [{ "type": "text/event-stream; charset=utf-8" }],
+    "end": "value",
+    "only": ["events"]
+  },
+  {
+    "name": "events, with their type in capitals",
+    "steps": [{ "type": "Text/Event-Stream" }],
+    "end": "value",
+    "only": ["events"]
+  },
+  {
+    "name": "JSON in place of events",
+    "steps": [{ "status": 200, "body": "{}" }],
+    "end": "invalid",
+    "only": ["events"]
+  },
+  {
+    "name": "JSON in place of nothing",
+    "steps": [{ "status": 200, "body": "{}" }],
+    "end": "invalid",
+    "only": ["nothing"]
+  },
+  {
+    "name": "nothing in place of an answer",
+    "steps": [{ "status": 204 }],
+    "end": "status",
+    "only": ["events", "json"]
+  },
+  {
+    "name": "good, but with status 201",
+    "steps": [{ "status": 201, "change": "none" }],
+    "end": "invalid",
+    "only": ["json"]
+  },
+  {
+    "name": "sent elsewhere with 301",
+    "steps": [{ "status": 301, "body": "", "location": "/v1/health" }],
+    "end": "redirect"
+  },
+  {
+    "name": "sent elsewhere with 302",
+    "steps": [{ "status": 302, "body": "", "location": "/v1/health" }],
+    "end": "redirect"
+  },
+  {
+    "name": "sent elsewhere with 304",
+    "steps": [{ "status": 304, "body": "", "location": "/v1/health" }],
+    "end": "redirect"
+  },
+  {
+    "name": "sent elsewhere with 307",
+    "steps": [{ "status": 307, "body": "", "location": "/v1/health" }],
+    "end": "redirect"
+  },
+  {
+    "name": "429 once",
+    "steps": [{ "status": 429, "error": ["rate_limited", "rate limited"], "retryAfter": "0" }, {}],
+    "end": "value",
+    "requests": 2
+  },
+  {
+    "name": "429 with a date that has passed",
+    "steps": [
+      { "status": 429, "error": ["rate_limited", "rate limited"], "retryAfter": "Wed, 21 Oct 2015 07:28:00 GMT" },
+      {}
+    ],
+    "end": "value",
+    "requests": 2
+  },
+  {
+    "name": "429 with a wait that cannot be read",
+    "steps": [{ "status": 429, "error": ["rate_limited", "rate limited"], "retryAfter": "soon" }, {}],
+    "end": "value",
+    "requests": 2
+  },
+  {
+    "name": "429 with a wait below zero",
+    "steps": [{ "status": 429, "error": ["rate_limited", "rate limited"], "retryAfter": "-1" }, {}],
+    "end": "value",
+    "requests": 2
+  },
+  {
+    "name": "429 four times",
+    "steps": [{ "status": 429, "error": ["rate_limited", "rate limited"], "retryAfter": "0", "times": 4 }, {}],
+    "end": "value",
+    "requests": 5
+  },
+  {
+    "name": "429 without end",
+    "steps": [{ "status": 429, "error": ["rate_limited", "rate limited"], "retryAfter": "0", "times": 99 }],
+    "end": "refused",
+    "requests": 5
+  },
+  {
+    "name": "429 with a wait longer than the call",
+    "steps": [{ "status": 429, "error": ["rate_limited", "rate limited"], "retryAfter": "5" }],
+    "end": "refused"
+  },
+  {
+    "name": "429 with an endless wait",
+    "steps": [{ "status": 429, "error": ["rate_limited", "rate limited"], "retryAfter": "99999999999999999999" }],
+    "end": "refused"
+  },
+  {
+    "name": "429 without a wait",
+    "steps": [{ "status": 429, "error": ["rate_limited", "rate limited"] }],
+    "end": "invalid"
+  },
+  {
+    "name": "429, then refused",
+    "steps": [
+      { "status": 429, "error": ["rate_limited", "rate limited"], "retryAfter": "0" },
+      { "status": 500, "error": ["internal", "internal error"] }
+    ],
+    "end": "refused",
+    "requests": 2
+  },
+  {
+    "name": "429, then the line is cut",
+    "steps": [{ "status": 429, "error": ["rate_limited", "rate limited"], "retryAfter": "0" }, { "cut": "before" }],
+    "end": "lost",
+    "requests": 2
+  },
+  {
+    "name": "503 with a wait is not asked again",
+    "steps": [{ "status": 503, "error": ["internal", "later"], "retryAfter": "0" }],
+    "end": "refused"
+  },
+  { "name": "the line is cut", "steps": [{ "cut": "before" }], "end": "lost" },
+  {
+    "name": "the line is cut in the answer",
+    "steps": [{ "cut": "inside" }],
+    "end": "lost",
+    "only": ["events", "json"]
+  },
+  {
+    "name": "the line is cut in the refusal",
+    "steps": [{ "status": 500, "error": ["internal", "internal error"], "cut": "inside" }],
+    "end": "lost"
+  },
+  { "name": "no answer", "steps": [{ "silent": true }], "end": "timeout" },
+  { "name": "a late answer", "steps": [{ "delayMs": 300 }], "end": "value" }
+]

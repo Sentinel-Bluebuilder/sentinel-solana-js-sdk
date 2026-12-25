@@ -1,0 +1,823 @@
+[
+  {
+    "name": "settle: landed",
+    "record": {},
+    "end": "landed",
+    "sends": [0]
+  },
+  {
+    "name": "settle: landed, and past its height",
+    "record": {},
+    "server": {
+      "payments": [
+        {
+          "expires": true
+        }
+      ]
+    },
+    "end": "landed",
+    "sends": [0]
+  },
+  {
+    "name": "settle: landed, asked without the bytes",
+    "record": {
+      "raw": false
+    },
+    "end": "landed",
+    "sends": [0]
+  },
+  {
+    "name": "settle: only processed",
+    "record": {},
+    "server": {
+      "payments": [
+        {
+          "status": "processed"
+        }
+      ]
+    },
+    "end": "unknown",
+    "sends": [0]
+  },
+  {
+    "name": "settle: only processed, and past its height",
+    "record": {},
+    "server": {
+      "payments": [
+        {
+          "status": "processed",
+          "expires": true
+        }
+      ]
+    },
+    "end": "unknown",
+    "sends": [0]
+  },
+  {
+    "name": "settle: confirmed, but final is wanted",
+    "settings": {
+      "commitment": "finalized"
+    },
+    "record": {},
+    "end": "unknown",
+    "sends": [0]
+  },
+  {
+    "name": "settle: final, as wanted",
+    "settings": {
+      "commitment": "finalized"
+    },
+    "record": {},
+    "server": {
+      "payments": [
+        {
+          "status": "finalized"
+        }
+      ]
+    },
+    "end": "landed",
+    "sends": [0]
+  },
+  {
+    "name": "settle: landed and failed",
+    "record": {},
+    "server": {
+      "payments": [
+        {
+          "err": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "end": "failed",
+    "sends": [0]
+  },
+  {
+    "name": "settle: failed, but only processed",
+    "record": {},
+    "server": {
+      "payments": [
+        {
+          "err": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 1
+              }
+            ]
+          },
+          "status": "processed"
+        }
+      ]
+    },
+    "end": "unknown",
+    "sends": [0]
+  },
+  {
+    "name": "settle: failed and confirmed, but final is wanted",
+    "settings": {
+      "commitment": "finalized"
+    },
+    "record": {},
+    "server": {
+      "payments": [
+        {
+          "err": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "end": "unknown",
+    "sends": [0]
+  },
+  {
+    "name": "settle: never arrived, still in time",
+    "record": {
+      "known": false
+    },
+    "end": "unknown",
+    "sends": [1]
+  },
+  {
+    "name": "settle: never arrived, asked twice",
+    "record": {
+      "known": false,
+      "asks": 2
+    },
+    "end": "landed",
+    "sends": [1]
+  },
+  {
+    "name": "settle: never arrived, asked without the bytes",
+    "record": {
+      "known": false,
+      "raw": false
+    },
+    "end": "unknown",
+    "sends": []
+  },
+  {
+    "name": "settle: seen, not landed, still in time",
+    "record": {},
+    "server": {
+      "payments": [
+        {
+          "lands": false
+        }
+      ]
+    },
+    "end": "unknown",
+    "sends": [1]
+  },
+  {
+    "name": "settle: expired",
+    "record": {},
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        }
+      ]
+    },
+    "end": "expired",
+    "sends": [0]
+  },
+  {
+    "name": "settle: expired, asked without the bytes",
+    "record": {
+      "raw": false
+    },
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        }
+      ]
+    },
+    "end": "expired",
+    "sends": [0]
+  },
+  {
+    "name": "settle: expired, but the server is behind",
+    "record": {},
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        }
+      ],
+      "statusBehind": true
+    },
+    "end": "unknown",
+    "sends": [0]
+  },
+  {
+    "name": "settle: at its last valid height",
+    "record": {
+      "known": false,
+      "lastValidBlockHeight": 800
+    },
+    "end": "unknown",
+    "sends": [1]
+  },
+  {
+    "name": "settle: one block past its last valid height",
+    "record": {
+      "known": false,
+      "lastValidBlockHeight": 799
+    },
+    "end": "expired",
+    "sends": []
+  },
+  {
+    "name": "settle: height: 429 once",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getEpochInfo": [
+          {
+            "status": 429
+          }
+        ]
+      }
+    },
+    "end": "expired",
+    "sends": []
+  },
+  {
+    "name": "settle: height: the server is behind once",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getEpochInfo": [
+          {
+            "code": -32005
+          }
+        ]
+      }
+    },
+    "end": "expired",
+    "sends": []
+  },
+  {
+    "name": "settle: height: 500 once",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getEpochInfo": [
+          {
+            "status": 500
+          }
+        ]
+      }
+    },
+    "end": "expired",
+    "sends": []
+  },
+  {
+    "name": "settle: height: 500 without end",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getEpochInfo": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: height: 402",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getEpochInfo": [
+          {
+            "status": 402,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: height: wrong parameters",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getEpochInfo": [
+          {
+            "code": -32602,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: height: null",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getEpochInfo": [
+          {
+            "result": null,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: height: no answer",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getEpochInfo": [
+          {
+            "silent": true,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: height: line cut without end",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getEpochInfo": [
+          {
+            "cut": true,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: height: empty body once",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getEpochInfo": [
+          {
+            "body": ""
+          }
+        ]
+      }
+    },
+    "end": "expired",
+    "sends": []
+  },
+  {
+    "name": "settle: status: 429 once",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "status": 429
+          }
+        ]
+      }
+    },
+    "end": "expired",
+    "sends": []
+  },
+  {
+    "name": "settle: status: the server is behind once",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "code": -32005
+          }
+        ]
+      }
+    },
+    "end": "expired",
+    "sends": []
+  },
+  {
+    "name": "settle: status: 500 once",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "status": 500
+          }
+        ]
+      }
+    },
+    "end": "expired",
+    "sends": []
+  },
+  {
+    "name": "settle: status: 500 without end",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: status: 402",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "status": 402,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: status: wrong parameters",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "code": -32602,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: status: null",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "result": null,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: status: no answer",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "silent": true,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: status: line cut without end",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "cut": true,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: status: empty body once",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "body": ""
+          }
+        ]
+      }
+    },
+    "end": "expired",
+    "sends": []
+  },
+  {
+    "name": "settle: sent again: 429 once",
+    "record": {
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 429
+          }
+        ]
+      }
+    },
+    "end": "unknown",
+    "sends": [2]
+  },
+  {
+    "name": "settle: sent again: 429 without end",
+    "record": {
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 429,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": [4]
+  },
+  {
+    "name": "settle: sent again: code 429 inside a 200",
+    "record": {
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": 429,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": [1]
+  },
+  {
+    "name": "settle: sent again: wrong parameters",
+    "record": {
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": -32602,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": [1]
+  },
+  {
+    "name": "settle: sent again: known already",
+    "record": {
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": -32002,
+            "message": "already been processed",
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": [1]
+  },
+  {
+    "name": "settle: sent again: 500 after it arrived",
+    "record": {
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "status": 500,
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": [1]
+  },
+  {
+    "name": "settle: sent again: line cut after it arrived",
+    "record": {
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "cut": true,
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": [1]
+  },
+  {
+    "name": "settle: sent again: no answer after it arrived",
+    "record": {
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "silent": true,
+            "arrives": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": [1]
+  },
+  {
+    "name": "settle: the right network",
+    "settings": {
+      "network": "devnet"
+    },
+    "record": {},
+    "server": {
+      "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
+    },
+    "end": "landed",
+    "sends": [0]
+  },
+  {
+    "name": "settle: another network",
+    "settings": {
+      "network": "devnet"
+    },
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "genesisHash": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: the network cannot be read",
+    "settings": {
+      "network": "devnet"
+    },
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getGenesisHash": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: nobody listens",
+    "settings": {
+      "down": true
+    },
+    "record": {
+      "known": false
+    },
+    "end": "error",
+    "sends": []
+  }
+]

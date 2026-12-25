@@ -1,0 +1,19 @@
+side: code 429 inside a 200 no longer proves that nothing was sent|src/tx/rpc-failure.ts|s/  HTTP_TOO_MANY_REQUESTS,\n  RPC_INVALID_PARAMS,/  RPC_INVALID_PARAMS,/|tests/side/sending.test.ts
+side: a lost answer counts as not sent|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) && paymaster === undefined\)/if (paymaster === undefined)/|tests/side/sending.test.ts
+side: a payment is called expired by a server that is behind|src/tx/confirm.ts|s/ && status\.contextSlot >= height\.absoluteSlot//|tests/side/sending.test.ts
+side: another network is not noticed|src/tx/network.ts|s/  if \(genesisHash !== expected\)[^\n]+\n//|tests/side/sending.test.ts
+side: a sent payment is not sent again|src/tx/confirm.ts|s/      void rebroadcast\(wait\);\n//|tests/side/sending.test.ts
+side: the comparison finds no difference|tests/side/side.ts|s/ours\.get\(field\) !== theirs\.get\(field\)/false/|tests/side/sending.test.ts
+side: a row that is not needed passes|tests/side/side.ts|s/named\.filter\(\(field\) => !different\.includes\(field\)\)/named.filter(() => false)/|tests/side/sending.test.ts
+side: an unknown payment is not sent again when it is asked about|src/tx/inflight.ts|s/  await inStep\(`sending \$\{signature\} again`[^\n]+\n//|tests/side/sending.test.ts
+side: a recorded payment expires one block too early|src/tx/confirm.ts|s/height\.blockHeight > lastValidBlockHeight && status/height.blockHeight >= lastValidBlockHeight && status/|tests/side/sending.test.ts
+side: a payment expires by a height that is not final|src/tx/confirm.ts|s/getEpochInfo\(\{ commitment: 'finalized' \}\)/getEpochInfo({ commitment: 'confirmed' })/|tests/side/sending.test.ts
+side: a payment that landed and failed counts as unknown|src/tx/inflight.ts|s/ \S\S status\.state === 'failed'\) return/) return/|tests/side/sending.test.ts
+side: a payment is sent again after its last valid height|src/tx/inflight.ts|s/ \S\S height\.blockHeight > lastValidBlockHeight( \S\S raw)/$1/|tests/side/sending.test.ts
+side: a name that is given twice is taken|src/api/schema.ts|s/  if \(repeated !== undefined\)[^\n]+\n//|tests/side/api.test.ts
+side: a 429 is not asked again|src/api/transport.ts|s/state\.status !== HTTP_TOO_MANY_REQUESTS( \S\S)/true$1/|tests/side/api.test.ts
+side: a node may answer with as much as a provider|src/nodeapi/nodeapi.ts|s/= 262_144;/= 1_048_576;/|tests/side/api.test.ts
+side: a redirect is not refused|src/api/validated-transport.ts|s/if \(isHidden \S\S [^\n]+\{/if (isHidden) {/|tests/side/api.test.ts
+side: an answer of any type is read|src/api/validated-transport.ts|s/if \(found !== wanted\)/if (found === '-')/|tests/side/api.test.ts
+side: a cut answer counts as whole|tests/side/api-side.ts|s/Buffer\.byteLength\(body\) \+ 1/Buffer.byteLength(body)/|tests/side/api.test.ts
+side: random input finds no difference|tests/side/random-side.ts|s/js\[i\] === go\[i\]/true/|tests/side/random.test.ts

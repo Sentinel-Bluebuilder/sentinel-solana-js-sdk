@@ -1,0 +1,412 @@
+[
+  { "api": "node", "call": "closeSession", "gives": "nothing" },
+  {
+    "api": "node",
+    "call": "getChannel",
+    "gives": "json",
+    "good": [
+      {
+        "consumption": {
+          "owed_base_units": 9007199254740993,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 9007199254740993, "seconds": 2, "tx_bytes": 3 }
+        },
+        "ledger": {
+          "basis": "per_gb",
+          "cumulative_base_units": 9007199254740993,
+          "escrow_base_units": 18446744073709551615,
+          "opened_at": 9223372036854775807,
+          "price": 5,
+          "redeemed_base_units": 0,
+          "status": "open",
+          "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      {
+        "consumption": {
+          "owed_base_units": 0,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 0, "seconds": 2, "tx_bytes": 3 }
+        },
+        "ledger": {
+          "basis": "per_hour",
+          "cumulative_base_units": 9007199254740993,
+          "escrow_base_units": 18446744073709551615,
+          "opened_at": 9223372036854775807,
+          "price": 5,
+          "redeemed_base_units": 0,
+          "status": "closed"
+        }
+      }
+    ]
+  },
+  {
+    "api": "node",
+    "call": "getHealth",
+    "gives": "json",
+    "good": [
+      { "status": "ok", "version": "1.2.3" },
+      { "status": "ok", "version": "" }
+    ]
+  },
+  {
+    "api": "node",
+    "call": "getLease",
+    "gives": "json",
+    "tickets": "0000000000000000000000000000000000000000000000000000000000000000,0000000000000000000000000000000000000000000000000000000000000000",
+    "good": [
+      {
+        "consumption": {
+          "owed_base_units": 9007199254740993,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 9007199254740993, "seconds": 2, "tx_bytes": 3 }
+        },
+        "ledger": {
+          "basis": "per_gb",
+          "cumulative_base_units": 9007199254740993,
+          "escrow_base_units": 18446744073709551615,
+          "opened_at": 9223372036854775807,
+          "price": 5,
+          "redeemed_base_units": 0,
+          "status": "open",
+          "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        },
+        "tickets": [
+          {
+            "consumed_bytes": 18446744073709551615,
+            "ticket": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ]
+      },
+      {
+        "consumption": {
+          "owed_base_units": 0,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 0, "seconds": 2, "tx_bytes": 3 }
+        },
+        "ledger": {
+          "basis": "per_hour",
+          "cumulative_base_units": 9007199254740993,
+          "escrow_base_units": 18446744073709551615,
+          "opened_at": 9223372036854775807,
+          "price": 5,
+          "redeemed_base_units": 0,
+          "status": "closed"
+        }
+      },
+      {
+        "consumption": {
+          "owed_base_units": 0,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 0, "seconds": 2, "tx_bytes": 3 }
+        },
+        "ledger": {
+          "basis": "per_hour",
+          "cumulative_base_units": 9007199254740993,
+          "escrow_base_units": 18446744073709551615,
+          "opened_at": 9223372036854775807,
+          "price": 5,
+          "redeemed_base_units": 0,
+          "status": "closed"
+        },
+        "tickets": []
+      }
+    ]
+  },
+  {
+    "api": "node",
+    "call": "getLeaseEvents",
+    "gives": "events",
+    "good": ["event: closed\ndata: {\"reason\":\"idle\"}\n\n", ""]
+  },
+  {
+    "api": "node",
+    "call": "getMetadata",
+    "gives": "json",
+    "good": [
+      {
+        "payload": { "version": 1, "later": { "a": [1, 9007199254740993, null, true, "x"] } },
+        "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+        "signer": "11111111111111111111111111111111"
+      },
+      {
+        "payload": {},
+        "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+        "signer": "11111111111111111111111111111111"
+      }
+    ]
+  },
+  {
+    "api": "node",
+    "call": "getSession",
+    "gives": "json",
+    "good": [
+      {
+        "consumption": {
+          "owed_base_units": 9007199254740993,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 9007199254740993, "seconds": 2, "tx_bytes": 3 }
+        },
+        "close_reason": "idle",
+        "ledger": {
+          "basis": "per_gb",
+          "cumulative_base_units": 9007199254740993,
+          "escrow_base_units": 18446744073709551615,
+          "opened_at": 9223372036854775807,
+          "price": 5,
+          "redeemed_base_units": 0,
+          "status": "open",
+          "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        },
+        "status": "closed"
+      },
+      {
+        "consumption": {
+          "owed_base_units": 0,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 0, "seconds": 2, "tx_bytes": 3 }
+        },
+        "status": "active"
+      }
+    ]
+  },
+  {
+    "api": "node",
+    "call": "getSessionEvents",
+    "gives": "events",
+    "good": ["event: closed\ndata: {\"reason\":\"idle\"}\n\n", ""]
+  },
+  {
+    "api": "node",
+    "call": "openSession",
+    "gives": "json",
+    "body": {
+      "credential": { "type": "channel", "channel": "11111111111111111111111111111111" },
+      "terms": { "basis": "per_gb", "price": 9223372036854775807 },
+      "voucher": {
+        "cumulative": 18446744073709551615,
+        "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "peer": { "type": "wireguard", "payload": { "public_key": "x" } }
+    },
+    "good": [
+      {
+        "session_id": "00000000-0000-4000-8000-000000000000",
+        "peer": { "id": "abc=", "type": "wireguard", "payload": { "port": 1 } },
+        "consumption": {
+          "owed_base_units": 9007199254740993,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 9007199254740993, "seconds": 2, "tx_bytes": 3 }
+        },
+        "ledger": {
+          "basis": "per_gb",
+          "cumulative_base_units": 9007199254740993,
+          "escrow_base_units": 18446744073709551615,
+          "opened_at": 9223372036854775807,
+          "price": 5,
+          "redeemed_base_units": 0,
+          "status": "open",
+          "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        },
+        "expires_at": 9223372036854775807,
+        "ticket": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      {
+        "session_id": "00000000-0000-4000-8000-000000000000",
+        "peer": { "id": "a", "type": "xray", "payload": {} },
+        "consumption": {
+          "owed_base_units": 0,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 0, "seconds": 2, "tx_bytes": 3 }
+        }
+      }
+    ]
+  },
+  {
+    "api": "node",
+    "call": "releaseTickets",
+    "gives": "json",
+    "body": { "tickets": ["0000000000000000000000000000000000000000000000000000000000000000"] },
+    "good": [
+      {
+        "tickets": [
+          {
+            "consumed_bytes": 9007199254740993,
+            "ticket": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ]
+      },
+      { "tickets": [] }
+    ]
+  },
+  {
+    "api": "node",
+    "call": "sendChannelVoucher",
+    "gives": "json",
+    "body": {
+      "voucher": {
+        "cumulative": 18446744073709551615,
+        "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      }
+    },
+    "good": [
+      {
+        "consumption": {
+          "owed_base_units": 9007199254740993,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 9007199254740993, "seconds": 2, "tx_bytes": 3 }
+        },
+        "ledger": {
+          "basis": "per_gb",
+          "cumulative_base_units": 9007199254740993,
+          "escrow_base_units": 18446744073709551615,
+          "opened_at": 9223372036854775807,
+          "price": 5,
+          "redeemed_base_units": 0,
+          "status": "open",
+          "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      {
+        "consumption": {
+          "owed_base_units": 0,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 0, "seconds": 2, "tx_bytes": 3 }
+        },
+        "ledger": {
+          "basis": "per_hour",
+          "cumulative_base_units": 9007199254740993,
+          "escrow_base_units": 18446744073709551615,
+          "opened_at": 9223372036854775807,
+          "price": 5,
+          "redeemed_base_units": 0,
+          "status": "closed"
+        }
+      }
+    ]
+  },
+  {
+    "api": "node",
+    "call": "sendLeaseVoucher",
+    "gives": "json",
+    "body": {
+      "voucher": {
+        "cumulative": 0,
+        "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      }
+    },
+    "good": [
+      {
+        "consumption": {
+          "owed_base_units": 9007199254740993,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 9007199254740993, "seconds": 2, "tx_bytes": 3 }
+        },
+        "ledger": {
+          "basis": "per_gb",
+          "cumulative_base_units": 9007199254740993,
+          "escrow_base_units": 18446744073709551615,
+          "opened_at": 9223372036854775807,
+          "price": 5,
+          "redeemed_base_units": 0,
+          "status": "open",
+          "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      {
+        "consumption": {
+          "owed_base_units": 0,
+          "settled_base_units": 0,
+          "usage": { "rx_bytes": 0, "seconds": 2, "tx_bytes": 3 }
+        },
+        "ledger": {
+          "basis": "per_hour",
+          "cumulative_base_units": 9007199254740993,
+          "escrow_base_units": 18446744073709551615,
+          "opened_at": 9223372036854775807,
+          "price": 5,
+          "redeemed_base_units": 0,
+          "status": "closed"
+        }
+      }
+    ]
+  },
+  {
+    "api": "provider",
+    "call": "getHealth",
+    "gives": "json",
+    "good": [
+      { "status": "ok", "version": "1.2.3" },
+      { "status": "ok", "version": "" }
+    ]
+  },
+  {
+    "api": "provider",
+    "call": "getMetadata",
+    "gives": "json",
+    "good": [
+      {
+        "payload": { "version": 1, "later": { "a": [1, 9007199254740993, null, true, "x"] } },
+        "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+        "signer": "11111111111111111111111111111111"
+      },
+      {
+        "payload": {},
+        "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+        "signer": "11111111111111111111111111111111"
+      }
+    ]
+  },
+  {
+    "api": "provider",
+    "call": "getNodes",
+    "gives": "json",
+    "good": [
+      {
+        "nodes": [
+          {
+            "node": "11111111111111111111111111111111",
+            "live": true,
+            "probed_at": 9007199254740993,
+            "lease": "11111111111111111111111111111111"
+          },
+          { "node": "11111111111111111111111111111111", "live": false, "probed_at": 0 }
+        ]
+      },
+      { "nodes": [] }
+    ]
+  },
+  {
+    "api": "provider",
+    "call": "getPlanNodes",
+    "gives": "json",
+    "good": [
+      {
+        "nodes": [
+          {
+            "node": "11111111111111111111111111111111",
+            "live": true,
+            "probed_at": 9007199254740993,
+            "lease": "11111111111111111111111111111111"
+          },
+          { "node": "11111111111111111111111111111111", "live": false, "probed_at": 0 }
+        ]
+      },
+      { "nodes": [] }
+    ]
+  },
+  {
+    "api": "provider",
+    "call": "issueTicket",
+    "gives": "json",
+    "body": { "ticket_request": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==" },
+    "good": [
+      {
+        "ticket": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+        "expires_at": 9223372036854775807,
+        "data_cap_bytes": 18446744073709551615
+      },
+      { "ticket": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==", "expires_at": 0, "data_cap_bytes": 0 }
+    ]
+  }
+]

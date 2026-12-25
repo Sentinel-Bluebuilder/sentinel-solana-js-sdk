@@ -1,0 +1,74 @@
+[
+  {
+    "name": "settle: past its height, but that is not final",
+    "record": {},
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": "confirmed"
+        }
+      ]
+    },
+    "end": "unknown",
+    "sends": [1]
+  },
+  {
+    "name": "settle: past its height, but the list of statuses is empty",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "result": {
+              "context": {
+                "slot": 2000
+              },
+              "value": []
+            },
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: a record with the last valid height 0",
+    "record": {
+      "lastValidBlockHeight": 0,
+      "known": false
+    },
+    "end": "error",
+    "sends": []
+  },
+  {
+    "name": "settle: a server at the slot 0",
+    "record": {
+      "lastValidBlockHeight": 799,
+      "known": false
+    },
+    "server": {
+      "answers": {
+        "getEpochInfo": [
+          {
+            "result": {
+              "absoluteSlot": 0,
+              "blockHeight": 800,
+              "epoch": 0,
+              "slotIndex": 0,
+              "slotsInEpoch": 1
+            },
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "error",
+    "sends": []
+  }
+]

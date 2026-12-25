@@ -1,0 +1,174 @@
+[
+  {
+    "name": "blockhash: a last valid height of 0",
+    "server": {
+      "answers": {
+        "getLatestBlockhash": [
+          {
+            "result": {
+              "context": {
+                "slot": 1000
+              },
+              "value": {
+                "blockhash": "EkSnNWid2cvwEVnVx9aBqawnmiCNiDgp3gUdkDPTKN1N",
+                "lastValidBlockHeight": 0
+              }
+            },
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unsent",
+    "sends": []
+  },
+  {
+    "name": "wait: past its height, but that is not final",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": "confirmed"
+        }
+      ]
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "wait: past its height, but the list of statuses is empty",
+    "server": {
+      "payments": [
+        {
+          "lands": false,
+          "expires": true
+        }
+      ],
+      "answers": {
+        "getSignatureStatuses": [
+          {
+            "result": {
+              "context": {
+                "slot": 2000
+              },
+              "value": []
+            },
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unclear",
+    "sends": [2]
+  },
+  {
+    "name": "paymaster: 500 after it got the transaction, the user would pay",
+    "settings": {
+      "paymaster": {
+        "fallback": true,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "signTransaction": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unclear",
+    "sends": [0]
+  },
+  {
+    "name": "paymaster: 500 after it got the transaction",
+    "settings": {
+      "paymaster": {
+        "fallback": false,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "signTransaction": [
+          {
+            "status": 500,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unclear",
+    "sends": [0]
+  },
+  {
+    "name": "paymaster: line cut after it got the transaction, the user would pay",
+    "settings": {
+      "paymaster": {
+        "fallback": true,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "signTransaction": [
+          {
+            "cut": true,
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unclear",
+    "sends": [0]
+  },
+  {
+    "name": "paymaster: broken JSON after it got the transaction, the user would pay",
+    "settings": {
+      "paymaster": {
+        "fallback": true,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "signTransaction": [
+          {
+            "body": "{",
+            "forever": true
+          }
+        ]
+      }
+    },
+    "end": "unclear",
+    "sends": [0]
+  },
+  {
+    "name": "paymaster: the server refuses the send",
+    "settings": {
+      "paymaster": {
+        "fallback": true,
+        "maxFeeBaseUnits": 100
+      }
+    },
+    "server": {
+      "answers": {
+        "sendTransaction": [
+          {
+            "code": -32602,
+            "forever": true
+          }
+        ]
+      },
+      "payments": [
+        {
+          "lands": false
+        }
+      ]
+    },
+    "end": "unclear",
+    "sends": [2]
+  }
+]

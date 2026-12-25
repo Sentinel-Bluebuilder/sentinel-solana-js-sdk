@@ -1,0 +1,36 @@
+// The random input itself: the same seed gives the same input, and it reaches both a result and a refusal. What the two
+// sides make of it is compared in go-random.test.ts.
+import * as fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import { playAnswers, readJsonCalls } from './api-side.js';
+import { answersLike, AREAS, playArea, REFUSED, unequal } from './random-side.js';
+
+const COUNT = 300;
+const SEED = 1;
+/** These can take an input for wrong; a sum cannot. */
+const REFUSING = ['signature', 'ticket'];
+
+describe('T1/side-by-side-random-input', () => {
+  it.each(Object.entries(AREAS))('%s', async (name, area) => {
+    const inputs = await fc.sample(area.inputs, { numRuns: COUNT, seed: SEED });
+    expect(await fc.sample(area.inputs, { numRuns: COUNT, seed: SEED })).toEqual(inputs);
+
+    const results = await playArea(area, inputs);
+    expect(new Set(results).size).toBeGreaterThan(COUNT / 10);
+    expect(results.includes(REFUSED)).toBe(REFUSING.includes(name));
+  });
+
+  it.each(readJsonCalls())('$operation.api $operation.call', async ({ goods, operation }) => {
+    const answers = await fc.sample(answersLike(goods), { numRuns: COUNT, seed: SEED });
+    const values = await playAnswers(operation, answers);
+    expect(values.filter((value) => value === REFUSED).length).toBeGreaterThan(COUNT / 10);
+    expect(values.filter((value) => value !== REFUSED).length).toBeGreaterThan(COUNT / 10);
+  });
+
+  it('tells which inputs end in two ways', () => {
+    expect(unequal(['a', 'b'], ['1', '2'], ['1', '2'])).toEqual([]);
+    expect(unequal(['a', 'b'], ['1', '2'], ['1', '3'])).toEqual([{ go: '3', input: 'b', js: '2' }]);
+    expect(() => unequal(['a', 'b'], ['1', '2'], ['1'])).toThrow('Go 1 results');
+  });
+});

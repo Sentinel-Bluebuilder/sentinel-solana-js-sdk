@@ -1,0 +1,7 @@
+{
+  "sends-without-the-fees": "D03",
+  "blockhash-after-the-simulation": "D04",
+  "class-for-a-failed-retry": "D25",
+  "neither-result-nor-error-is-lost": "D32",
+  "smaller-limits": "D52"
+}
