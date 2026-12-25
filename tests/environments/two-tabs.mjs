@@ -128,6 +128,22 @@ try {
     same('answers', (await Promise.all([pay(first, 'a'), pay(second, 'b')])).join(), 'paid now,paid now');
     same('payments', chain.signatures.length, 2);
   });
+
+  // T8/browser-wallet: an extension brings its wallet into the page by the Wallet Standard.
+  await scenario('a wallet of the browser', async ({ chain, first, second }) => {
+    const byWallet = (tab, bill, habits) => tab.evaluate(`payByWallet('${bill}', ${JSON.stringify(habits)})`);
+    same('knows version 1', await byWallet(first, 'a', {}), 'paid now, version 1, by the wallet');
+    same('another tab', await byWallet(second, 'a', {}), 'paid before, version , by the wallet');
+    const old = { versions: ['legacy', 0] };
+    same('knows version 0 only', await byWallet(first, 'b', old), 'paid now, version 0, by the wallet');
+    const other = { blockhash: blockhashOf(99) };
+    same('takes another blockhash', await byWallet(first, 'c', other), 'paid now, version 1, by the wallet');
+    same('payments', chain.signatures.length, 3);
+    const no = await byWallet(first, 'd', { refuses: true });
+    same('the user says no', no.includes('User rejected the request.'), true);
+    same('and then yes', await byWallet(first, 'e', {}), 'paid now, version 1, by the wallet');
+    same('payments in the end', chain.signatures.length, 4);
+  });
 } finally {
   await browser.close();
   await rm(folder, { force: true, recursive: true });

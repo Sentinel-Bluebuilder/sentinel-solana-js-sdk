@@ -1,0 +1,11 @@
+a wallet that comes later is not found|examples/browser-wallet.ts|s/addEventListener\('wallet-standard:register-wallet', answer, \{ signal \}\);//|tests/tx/browser-wallet.test.ts
+a wallet that was there before is not found|examples/browser-wallet.ts|s/\n  dispatchEvent\(new CustomEvent\([^\n]*//|tests/tx/browser-wallet.test.ts
+wallets are named after the end too|examples/browser-wallet.ts|s/, answer, \{ signal \}/, answer/; s/if \(!signal\.aborted\) //|tests/tx/browser-wallet.test.ts
+every wallet gets version 1|examples/browser-wallet.ts|s/versions\.includes\(1\) \? 1 : 0/1/|tests/tx/browser-wallet.test.ts
+every wallet gets version 0|examples/browser-wallet.ts|s/versions\.includes\(1\) \? 1 : 0/0/|tests/tx/browser-wallet.test.ts
+the account of another network is taken|examples/browser-wallet.ts|s/chains\.includes\(chain\)/chains.length > 0/|tests/tx/browser-wallet.test.ts
+the wallet is not told the network of the page|examples/browser-wallet.ts|s/`solana:\$\{network\}`/'solana:mainnet'/|tests/tx/browser-wallet.test.ts
+a wallet that signs nothing is not noticed|examples/browser-wallet.ts|s/if \(outputs\.length !== inputs\.length\)[^\n]*//|tests/tx/browser-wallet.test.ts
+a signature over other bytes is taken|examples/browser-wallet.ts|s/ \S\S !isEqual\(output\.signedMessage, content\)//|tests/tx/browser-wallet.test.ts
+only the length of the signed bytes is compared|examples/browser-wallet.ts|s/ && one\.every\([^\n]*\);/;/|tests/tx/browser-wallet.test.ts
+the missing signature for messages has no name|examples/browser-wallet.ts|s/if \(feature === undefined\)[^\n]*//|tests/tx/browser-wallet.test.ts

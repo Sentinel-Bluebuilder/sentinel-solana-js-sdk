@@ -20,8 +20,9 @@ import { createTokenAccount, mintTo, sealMint, type MintKind } from './token.js'
 
 const FIXTURE = 'distributor.so';
 // More would not fit in one transaction.
-const BITMAPS_AT_ONCE = 32;
-const ROOTS_AT_ONCE = 64;
+// As many as fit into the 1232 bytes that every server takes.
+const BITMAPS_AT_ONCE = 12;
+const ROOTS_AT_ONCE = 24;
 
 const isWindows = process.platform === 'win32';
 /** Why these tests cannot run here. */

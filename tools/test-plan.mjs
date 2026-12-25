@@ -357,6 +357,7 @@ const FIXED = {
     ...['vite', 'next', 'webpack'].map((name) => [`bundle-${name}`, 'builds without polyfills']),
     ...['windows', 'macos', 'linux'].map((name) => [`system-${name}`, 'full push suite']),
     ['two-tabs', 'two tabs pay the same thing: one payment'],
+    ['browser-wallet', 'a wallet of the browser, found by the Wallet Standard, pays once and signs a voucher'],
     ['node-closed-pool', 'after the pool is closed the next call opens a new connection; a call in flight ends well'],
     ['compressed-answers', 'asked for and read in Node and in browsers'],
     ['node-several-addresses', 'a dead address is passed over; a good one that needs over 250 ms is not given up'],

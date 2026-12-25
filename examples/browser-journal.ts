@@ -22,6 +22,8 @@ export interface Payment {
   /** Reads the account that the payment changes, from this slot on (`minContextSlot`): is the bill paid? */
   readonly isPaid: (slot: bigint) => Promise<boolean>;
   readonly signer: TransactionSigner;
+  /** 0 for a wallet that does not know version 1; see browser-wallet.ts. */
+  readonly version?: 0 | 1;
 }
 
 /** Another tab is paying, or the outcome of an earlier payment is not known yet. Ask again later; do not pay. */
@@ -96,7 +98,7 @@ export class BrowserJournal {
     return true;
   }
 
-  async #send({ bill, instructions, signer }: Payment): Promise<void> {
+  async #send({ bill, instructions, signer, version = 1 }: Payment): Promise<void> {
     let last: InFlight | undefined;
     try {
       await this.#sender.send(signer, instructions, {
@@ -104,6 +106,7 @@ export class BrowserJournal {
           await this.#change((bills) => bills.put({ bill, sent, state: 'open' } satisfies BillRecord));
           last = sent;
         },
+        version,
       });
     } catch (error) {
       // Only here is it certain that the recorded bytes never left. After every other error the record stays. The causes
