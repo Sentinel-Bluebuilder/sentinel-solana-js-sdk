@@ -56,8 +56,9 @@ let url: string;
 
 /** The only record there is. */
 function record(): BillRecord {
-  const [name = '', ...others] = readdirSync(folder).filter((file) => file.endsWith('.json'));
-  expect(others).toEqual([]);
+  const names = readdirSync(folder).filter((file) => file.endsWith('.json'));
+  expect(names, 'the records').toHaveLength(1);
+  const [name = ''] = names;
   return JSON.parse(readFileSync(join(folder, name), 'utf8')) as BillRecord;
 }
 
@@ -254,6 +255,8 @@ describe('T4/killed-process', { timeout: 30_000 }, () => {
     expect(fake.signatures).toEqual([signature]);
 
     await live();
+    // The chain says it by itself: the account is not needed for that.
+    expect(askedFrom).toEqual([0]);
     expect(fake.sent).toHaveLength(1);
     await expectPaidOnce(signature);
   });
