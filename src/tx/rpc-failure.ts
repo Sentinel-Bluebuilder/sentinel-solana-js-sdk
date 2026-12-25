@@ -3,26 +3,14 @@ import { isSolanaError, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR } from '@solana/
 import { HTTP_TOO_MANY_REQUESTS } from '../core/http-status.js';
 import { causesOf, messageOf } from '../core/wrap-error.js';
 import { neverConnected } from '../door/rpc-attempt.js';
-import { RpcError, RpcLostError } from '../door/rpc-error.js';
+import { REFUSED_CODES, RPC_METHOD_NOT_FOUND, RpcError, RpcLostError } from '../door/rpc-error.js';
 
 const HTTP_SERVER_ERROR = 500;
-const RPC_INVALID_PARAMS = -32602;
-const RPC_INVALID_REQUEST = -32600;
-const RPC_METHOD_NOT_FOUND = -32601;
 const RPC_NODE_UNHEALTHY = -32005;
-const RPC_SIGNATURE_VERIFICATION = -32003;
 
 // Kit gives its own errors the codes from 1 up and from 1,000,000 up; all others came from the server.
 const FIRST_KIT_CODE = 1_000_000;
 const LAST_GENERAL_KIT_CODE = 99;
-
-const REFUSED_CODES: readonly number[] = [
-  HTTP_TOO_MANY_REQUESTS,
-  RPC_INVALID_PARAMS,
-  RPC_INVALID_REQUEST,
-  RPC_METHOD_NOT_FOUND,
-  RPC_SIGNATURE_VERIFICATION,
-];
 
 /** What is known about a failed call: the HTTP status, the JSON-RPC code, or that no connection was made. */
 export interface RpcFailure {

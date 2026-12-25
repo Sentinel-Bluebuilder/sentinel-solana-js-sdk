@@ -17,7 +17,7 @@ import {
   withRandomPart,
 } from './door-rest.js';
 import type { Caller, Leaving, Random } from './door-rest.js';
-import { RpcError, RpcRefusedError } from './rpc-error.js';
+import { REFUSED_CODES, RpcError, RpcRefusedError } from './rpc-error.js';
 
 /** The door gives its own answer first: only the door knows whether the call went out. */
 const DEADLINE_GRACE_MS = 100;
@@ -214,11 +214,11 @@ export function withDeadline(transport: DoorTransport, deadline: number): DoorTr
 }
 
 /**
- * The status of a refusal that says nothing else. With a result or a code of its own in the answer the server has looked
- * at the call, and then only that answer tells what became of a payment: a repeat would hide it behind a later one.
+ * The status of an answer that is nothing but a refusal. With a result or another code in it the server may have taken
+ * the call, and then only that answer tells what became of a payment: a repeat would hide it behind a later one.
  */
 function bareStatus({ error, status }: Ended): number | undefined {
-  const isBare = error instanceof RpcError && [undefined, HTTP_TOO_MANY_REQUESTS].includes(error.code);
+  const isBare = error instanceof RpcError && (error.code === undefined || REFUSED_CODES.includes(error.code));
   return isBare ? status : undefined;
 }
 
@@ -269,7 +269,7 @@ function callerOf({ deadline, signal }: DoorRequest): { readonly caller: Caller;
   };
 }
 
-/** Every call on its own, as before the shared door: a 429 without an answer is repeated below the counting, whatever was asked. */
+/** Every call on its own, as before the shared door: a 429 is repeated below the counting, a send only after a bare one. */
 async function callOutside(parts: DoorTransportParts, request: DoorRequest, caller: Caller): Promise<Ended> {
   const methods = methodsOf(request.payload);
   let budgetMs = RETRY_BUDGET_MS;

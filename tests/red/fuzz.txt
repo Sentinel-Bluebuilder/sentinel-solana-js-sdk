@@ -23,7 +23,7 @@ any status is taken for a value|src/api/validated-transport.ts|s/if \(status ===
 an error may be as large as an answer|src/api/validated-transport.ts|s/const MAX_ERROR_BODY_BYTES = 16_384;/const MAX_ERROR_BODY_BYTES = 1_048_576;/|tests/property/fuzz.test.ts
 a node may answer with 1 MiB|src/nodeapi/nodeapi.ts|s/const MAX_RESPONSE_BYTES = 262_144;/const MAX_RESPONSE_BYTES = 1_048_576;/|tests/nodeapi/nodeapi.test.ts
 a node may answer with less|src/nodeapi/nodeapi.ts|s/const MAX_RESPONSE_BYTES = 262_144;/const MAX_RESPONSE_BYTES = 262_143;/|tests/nodeapi/nodeapi.test.ts
-a failed check of the server counts as not sent|src/tx/rpc-failure.ts|s/  RPC_INVALID_PARAMS,\n  RPC_INVALID_REQUEST,/  -32002,\n  RPC_INVALID_PARAMS,\n  RPC_INVALID_REQUEST,/|tests/property/fuzz.test.ts
+a failed check of the server counts as not sent|src/door/rpc-error.ts|s/  RPC_INVALID_PARAMS,\n  RPC_INVALID_REQUEST,/  -32002,\n  RPC_INVALID_PARAMS,\n  RPC_INVALID_REQUEST,/|tests/property/fuzz.test.ts
 an answer that breaks the parser counts as not sent|src/door/rpc-attempt.ts|s/neverConnected: neverConnected\(error\) \}/neverConnected: true }/|tests/property/fuzz.test.ts
 an answer that is no JSON-RPC counts as not sent|src/door/rpc-attempt.ts|s/cause, neverConnected: unsent/cause, neverConnected: true/|tests/property/fuzz.test.ts
 a code that is no number counts as a refusal|src/door/rpc-attempt.ts|s/code: Number\(code \?\? 0\)/code: Number(code ?? 0) \x7c\x7c -32602/|tests/property/fuzz.test.ts

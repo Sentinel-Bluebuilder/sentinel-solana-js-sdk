@@ -1,6 +1,20 @@
 // The error types that the Go SDK takes from its JSON-RPC library.
 
 const CODE_REFUSED = 429;
+const RPC_INVALID_PARAMS = -32602;
+const RPC_INVALID_REQUEST = -32600;
+export const RPC_METHOD_NOT_FOUND = -32601;
+const RPC_SIGNATURE_VERIFICATION = -32003;
+
+/** With one of these codes the server has forwarded nothing; `isRefused` in tx/ gives the reasons. */
+export const REFUSED_CODES: readonly number[] = [
+  CODE_REFUSED,
+  RPC_INVALID_PARAMS,
+  RPC_INVALID_REQUEST,
+  RPC_METHOD_NOT_FOUND,
+  RPC_SIGNATURE_VERIFICATION,
+];
+
 const REFUSALS = {
   cancelled: 'the caller stopped waiting before the call went out',
   credit: 'the chain server wants to be paid first (HTTP 402)',

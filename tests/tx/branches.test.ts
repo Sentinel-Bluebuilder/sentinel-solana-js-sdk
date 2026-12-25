@@ -525,7 +525,7 @@ describe('T4/too-many-calls-with-an-answer', () => {
   const coded = (code: number): string => `{"jsonrpc":"2.0","id":"1","error":{"code":${String(code)},"message":"no"}}`;
   const bodies = [RESULT, ...[-32002, -32603, -32429, -32005, -1].map(coded)];
   const each = [true, false].flatMap((useDoor) =>
-    [...bodies, coded(429), ''].map((body) => ({ body, isAnswer: bodies.includes(body), useDoor })),
+    [...bodies, coded(429), coded(-32602), ''].map((body) => ({ body, isAnswer: bodies.includes(body), useDoor })),
   );
 
   it.each(each)(

@@ -20,4 +20,4 @@ an old signature of a wallet is taken|src/tx/prepare.ts|s/  if \(paymaster === u
 a 429 with a result is repeated|src/door/door.ts|s/  if \(error === undefined\) return 'ok';\n/  if (status === HTTP_TOO_MANY_REQUESTS && error === undefined) return 'busy';\n  if (error === undefined) return 'ok';\n/|tests/tx/branches.test.ts
 a 429 with a code is taken for a bare one|src/door/door.ts|s/return isBare \? status : undefined/return error === undefined ? undefined : status/|tests/tx/branches.test.ts
 without the door a 429 with an answer is repeated|src/door/door.ts|s/    if \(!again\(methods, ended[^\n]*\n//|tests/tx/branches.test.ts
-a 429 with the code 429 is not repeated|src/door/door.ts|s/\[undefined, HTTP_TOO_MANY_REQUESTS\]\.includes\(error\.code\)/error.code === undefined/|tests/tx/branches.test.ts
+a 429 with the code 429 is not repeated|src/door/door.ts|s/ \x7c\x7c REFUSED_CODES\.includes\(error\.code\)//|tests/tx/branches.test.ts
