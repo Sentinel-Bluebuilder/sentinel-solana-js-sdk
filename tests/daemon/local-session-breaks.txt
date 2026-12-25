@@ -1,0 +1,7 @@
+# Breaks that a session with a real client has to notice; the workflow local-session runs them. Each of the first four gives
+# one call of the client another name: startSession, watchSession, getSession, stopSession.
+1|src/generated/daemon/daemon_pb.ts|s#\QCgxTdGFydFNlc3Npb24S\E#CgxTdGFydFNlc3Npb20S#|tests/daemon/local-session.test.ts
+2|src/generated/daemon/daemon_pb.ts|s#\QCgxXYXRjaFNlc3Npb24S\E#CgxXYXRjaFNlc3Npb20S#|tests/daemon/local-session.test.ts
+3|src/generated/daemon/daemon_pb.ts|s#\QXQoKR2V0U2Vzc2lvbhIl\E#XQoKR2V0U2Vzc2lvbRIl#|tests/daemon/local-session.test.ts
+4|src/generated/daemon/daemon_pb.ts|s#\QEmAKC1N0b3BTZXNzaW9uEiYu\E#EmAKC1N0b3BTZXNzaW9tEiYu#|tests/daemon/local-session.test.ts
+5|src/daemon/daemon.ts|s/client: createClient\(ClientService,/client: createClient(NodeService as never,/|tests/daemon/local-session.test.ts

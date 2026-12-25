@@ -50,13 +50,22 @@ const ONLY_WHEN_NAMED = {
 const OWN_PARSER = /^parse(?!Distributor|Dvpn)\w+Event$/;
 const OWN_PARSERS_RUN = 'T3/own-parsers';
 /** Real programs of others that need no devnet, by the id of their test, and how a run says that one was there. */
-const REAL_SERVERS = { 'T5/key-files-with-go': /real Go SDK/, 'T5/kora': /real Kora/, 'T6/local-node': /real node/ };
+const REAL_SERVERS = {
+  'T5/key-files-with-go': /real Go SDK/,
+  'T5/kora': /real Kora/,
+  'T6/local-node': /real node/,
+  'T7/local-session': /real client and node/,
+};
 /**
- * This run counts for these names only. Both are answers of the node: its code is the public one, and of the chain it only
+ * These runs count for these names only. In `T6/local-node` both are answers of the node: its code is the public one, and of the chain it only
  * reads accounts, which the program with the bytes of devnet has written. For what the test sends to the chain, a run on
- * devnet still has to be there.
+ * devnet still has to be there. In `T7/local-session` they are the four calls to a real client and its answers. That run
+ * does not prove that the tunnel carries traffic: it has no way out, and the client's check of the tunnel is off.
  */
-const ONLY_FOR = { 'T6/local-node': ['decodeEvent', 'releaseTickets'] };
+const ONLY_FOR = {
+  'T6/local-node': ['decodeEvent', 'releaseTickets'],
+  'T7/local-session': ['getSession', 'startSession', 'stopSession', 'watchSession'],
+};
 /** A test that goes through a whole area by a table, and fails when it leaves a name out. The compiler cannot see that. */
 const WHOLE_AREAS = [
   [/^dvpn\/filters /, 'T2/%s/filters'],
@@ -707,6 +716,14 @@ function selftest() {
       hasCalled({ case: 'T6/local-node' }, 'T6/local-node', 'decodeEvent') &&
       hasCalled({ case: 'T6/local-node' }, 'T6/local-node', 'releaseTickets') &&
       !hasCalled({ case: 'T6/local-node' }, 'T6/local-node', 'openLease'),
+    'a run with a client and a node on a local chain counts only when both were real, and only for its four names':
+      isGoodRun({ case: 'T7/local-session', result: '2 of 2 with a real client and node', run: 'public run' }) &&
+      !isGoodRun({ case: 'T7/local-session', result: '2 of 2 with a real node', run: 'public run' }) &&
+      ['getSession', 'startSession', 'stopSession', 'watchSession'].every((name) =>
+        hasCalled({ case: 'T7/local-session' }, 'T7/local-session', name),
+      ) &&
+      !hasCalled({ case: 'T7/local-session' }, 'T7/local-session', 'getNodeSession') &&
+      !hasCalled({ case: 'T7/local-session' }, 'T7/local-session', 'openNode'),
     'a run over all filters counts only when it went through as many as there are':
       hasCounted({ result: '12 of 12: 138 filters in 149 searches' }, 'T5/live-filters', 138) &&
       !hasCounted({ result: '12 of 12: 137 filters in 148 searches' }, 'T5/live-filters', 138) &&

@@ -1,0 +1,15 @@
+release: a missing part is not noticed|tools/parts.mjs|s/dev !== true && !has\.has/dev === 0 \&\& !has.has/|tests/package/parts.test.ts
+release: no licence is no problem|tools/parts.mjs|s/if \(licence === undefined\) found\.push\([^\n]*/if (licence === undefined) return found;/|tests/package/parts.test.ts
+release: a new part needs no decision|tools/parts.mjs|s/if \(decision === undefined\) return [^\n]*/if (decision === undefined) return undefined;/|tests/package/parts.test.ts
+release: the licence may change|tools/parts.mjs|s/licence !== decision\.licence/licence === ""/|tests/package/parts.test.ts
+release: a part of Kit may have any version|tools/parts.mjs|s/version !== like/version === ""/|tests/package/parts.test.ts
+release: no checksum is no problem|tools/parts.mjs|s/part\.hashes === undefined/part.hashes === null/|tests/package/parts.test.ts
+release: a part may come from anywhere|tools/parts.mjs|s/startsWith\(REGISTRY\)/startsWith("https")/|tests/package/parts.test.ts
+release: an undeclared import is not noticed|tools/parts.mjs|s/if \(bare !== own\) names\.add/if (bare === own) names.add/|tests/package/parts.test.ts
+release: a copy needs no commit|tools/parts.mjs|s/if \(version === undefined\) found\.push/if (version === null) found.push/|tests/package/parts.test.ts
+release: generated code needs no source|tools/parts.mjs|s/isGenerated && !folders/!isGenerated \&\& !folders/|tests/package/parts.test.ts
+release: the checksum of a packed file is not compared|tools/parts.mjs|s/inside\.get\(path\) !== hash\('sha256', bytes\)/!inside.has(path)/|tests/package/parts.test.ts
+release: the wrong copy of a package is taken|tools/parts.mjs|s/for \(let base = from;/for (let base = "";/|tests/package/parts.test.ts
+release: an optional peer counts as required|tools/parts.mjs|s/const needed = reach\(lock, false\)/const needed = reach(lock, true)/|tests/package/parts.test.ts
+release: the list has a time|tools/parts.mjs|s/    metadata: \{\n/    metadata: {\n      timestamp: new Date().toISOString(),\n/|tests/package/parts.test.ts
+release: the order is the one of the input|tools/parts.mjs|s/inside\.sort\(byRef\)/inside/|tests/package/parts.test.ts

@@ -1,0 +1,12 @@
+reports: a report is not told|tools/advisories.mjs|s/hits\.filter\(\(hit\) => !isAccepted\(hit\)\)/[]/|tests/package/advisories.test.ts
+reports: every report counts as accepted|tools/advisories.mjs|s/part === hit\.part && report === hit\.report/true/|tests/package/advisories.test.ts
+reports: a reason counts for any report on the part|tools/advisories.mjs|s/ && report === hit\.report//|tests/package/advisories.test.ts
+reports: a silent database is believed|tools/advisories.mjs|s/if \(!known\[KNOWN\.name\]/if (known[KNOWN.name] \&\& !known[KNOWN.name]/|tests/package/advisories.test.ts
+reports: a reason for a part that is gone stays|tools/advisories.mjs|s/!parts\.includes\(part\)/false/|tests/package/advisories.test.ts
+reports: a reason needs no words|tools/advisories.mjs|s/reason\.trim\(\) === ''/false/|tests/package/advisories.test.ts
+reports: a reason needs no date|tools/advisories.mjs|s/const FIELDS = \['date', /const FIELDS = [/|tests/package/advisories.test.ts
+reports: a day may not exist|tools/advisories.mjs|s/ && new Date\([^\n]* === date;/;/|tests/package/advisories.test.ts
+reports: a day may be in the future|tools/advisories.mjs|s/ \x7c\x7c date > today//|tests/package/advisories.test.ts
+reports: the same reason may be there twice|tools/advisories.mjs|s/seen\.add\([^\n]*//|tests/package/advisories.test.ts
+reports: a part without a scope is not asked about|tools/advisories.mjs|s/purl\?\.startsWith\('pkg:npm\/'\)/purl?.startsWith('pkg:npm\/%40')/|tests/package/advisories.test.ts
+reports: the programs that build are left out|tools/parts.mjs|s/\[\.\.\.runtimeParts\(input\), \.\.\.buildParts\(input\)\]/runtimeParts(input)/|tests/package/advisories.test.ts

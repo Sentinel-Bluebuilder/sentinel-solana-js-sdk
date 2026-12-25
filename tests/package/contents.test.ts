@@ -1,5 +1,5 @@
 // Builds the package and looks at what a user would download.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -37,6 +37,12 @@ describe('T13/package-contents', { timeout: 60_000 }, () => {
   it('has the built files, the licence and the README, and nothing else', () => {
     expect(files).toEqual(expect.arrayContaining(['LICENSE', 'README.md', 'dist/index.d.ts', 'dist/index.js']));
     expect(files.filter((path) => !IN_PACKAGE.test(path))).toEqual([]);
+  });
+
+  it('T13/parts: each part of it is in the list, with a licence, a checksum and a decision', () => {
+    const said = spawnSync(process.execPath, ['tools/parts.mjs', '--check'], { encoding: 'utf8' });
+    expect(said.stderr).toBe('');
+    expect(said.status).toBe(0);
   });
 
   it.each(Object.entries(exports))('%s loads in Node as it was built', async (_name, target) => {

@@ -1,0 +1,172 @@
+# T7/local-session: a session between a real client and a real node, on a new local chain with the program as it runs on
+# devnet. Runs only in the public test repository, by hand. Every key is made in the run and the money comes from the local
+# faucet, so there is no secret.
+#
+# The chain, the node and the test are in one network namespace, the client is in a second one behind it. The only way out
+# of the first one is an interface that leads nowhere, so nothing in them reaches another computer, the node forwards for
+# nobody else, and the network of the computer itself stays as it is.
+#
+# What the two would ask servers of others by themselves:
+# - switched off by a setting: the speed test of the node, and the client's check of a new tunnel (public web pages and
+#   resolvers). So the run does not prove that the tunnel carries traffic.
+# - off unless somebody turns it on: the price feed and the Handshake names of the node.
+# - no setting: ten seconds after the start of a session the client begins to ask public resolvers through the tunnel, over
+#   UDP and TCP, whether it still works. Those questions end in the interface that leads nowhere. After about thirty seconds
+#   without an answer the client connects again, so the test is done before that.
+# Neither looks up its own public address or its country; the country of a node is a setting.
+name: local-session
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Public repository of the daemon, owner/name
+        required: true
+      commit:
+        description: Full hash of the commit
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-session
+  cancel-in-progress: true
+
+env:
+  SOURCE: ${{ inputs.source }}
+  SOURCE_COMMIT: ${{ inputs.commit }}
+  SOLANA_VERSION: 4.3.2
+  SOLANA_SHA256: 5c9599d7fa397375df69d58e8d4f550ee45463dd6d1ecad9e5a1f053ce8e0933
+  # Where the client finds the node and the chain.
+  HOST_ADDRESS: 10.219.8.1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      # A branch can move; only a full hash names one source.
+      - run: '[[ "$SOURCE" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: sdk
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: upstream
+          repository: ${{ env.SOURCE }}
+          ref: ${{ env.SOURCE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: upstream/sentinel-dvpnd/go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install what the daemons need
+        run: |
+          set -euo pipefail
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --quiet nftables wireguard-tools
+          sudo modprobe wireguard
+          # The tunnel has an address of each kind. New namespaces take this over.
+          sudo sysctl -w net.ipv6.conf.all.disable_ipv6=0 net.ipv6.conf.default.disable_ipv6=0
+          uname -r
+      - name: Install the Solana tools
+        run: |
+          set -euo pipefail
+          file=solana-release-x86_64-unknown-linux-gnu.tar.bz2
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/anza-xyz/agave/releases/download/v$SOLANA_VERSION/$file"
+          echo "$SOLANA_SHA256  $RUNNER_TEMP/$file" | sha256sum --check
+          tar -xjf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/solana-release/bin" >> "$GITHUB_PATH"
+      - name: Install the SDK
+        working-directory: sdk
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          # The breaks are made in place, and the tool wants no repository there.
+          rm -rf .git
+      - name: Make the keys of this run
+        run: |
+          set -euo pipefail
+          for name in mint owner; do
+            # Without --silent it writes the words of the key.
+            solana-keygen new --silent --no-bip39-passphrase --outfile "$RUNNER_TEMP/$name.json"
+            echo "$name=$(solana-keygen pubkey "$RUNNER_TEMP/$name.json")" >> "$GITHUB_ENV"
+          done
+          program=$(grep -oP '^\| Program +\| `\K[1-9A-HJ-NP-Za-km-z]+(?=` on devnet)' sdk/tests/fixtures/SOURCE.md)
+          echo "program=$program" >> "$GITHUB_ENV"
+      - name: Build the daemon for the local chain
+        working-directory: upstream/sentinel-dvpnd
+        run: |
+          set -euo pipefail
+          make build SENTINEL_NETWORK=localnet SENTINEL_PROGRAM_ID="$program" SENTINEL_MINT="$mint"
+          echo "daemon of $SOURCE $SOURCE_COMMIT" >> "$GITHUB_STEP_SUMMARY"
+      - name: Make the two networks
+        run: |
+          set -euo pipefail
+          sudo ip netns add sdk-node
+          sudo ip netns add sdk-client
+          sudo ip -n sdk-node link set lo up
+          sudo ip -n sdk-client link set lo up
+          sudo ip -n sdk-node link add to-client type veth peer name to-node netns sdk-client
+          sudo ip -n sdk-node addr add "$HOST_ADDRESS/24" dev to-client
+          sudo ip -n sdk-node link set to-client up
+          sudo ip -n sdk-client addr add 10.219.8.2/24 dev to-node
+          sudo ip -n sdk-client link set to-node up
+          sudo ip -n sdk-client route add default via "$HOST_ADDRESS"
+          # The node wants a default route. This one drops everything.
+          sudo ip -n sdk-node link add nowhere type dummy
+          sudo ip -n sdk-node addr add 10.219.9.1/24 dev nowhere
+          sudo ip -n sdk-node link set nowhere up
+          sudo ip -n sdk-node route add default dev nowhere
+          sudo ip -n sdk-node -brief addr
+      - name: Start a chain with the program
+        run: |
+          set -euo pipefail
+          inside=(sudo ip netns exec sdk-node)
+          nohup "${inside[@]}" "$(command -v solana-test-validator)" --reset --ledger "$RUNNER_TEMP/ledger" \
+            --bind-address 0.0.0.0 \
+            --upgradeable-program "$program" "$PWD/sdk/tests/fixtures/dvpn-devnet.so" "$owner" \
+            > "$RUNNER_TEMP/validator.log" 2>&1 &
+          for _ in $(seq 60); do
+            if "${inside[@]}" "$(command -v solana)" --url "http://$HOST_ADDRESS:8899" cluster-version; then exit 0; fi
+            sleep 1
+          done
+          tail -n 50 "$RUNNER_TEMP/validator.log"
+          exit 1
+      - name: Start and end a session, then break the code and do it again
+        working-directory: sdk
+        run: |
+          set -euo pipefail
+          inside=(sudo ip netns exec sdk-node env "PATH=$PATH"
+            "SENTINEL_LOCAL_NODE=$GITHUB_WORKSPACE/upstream/sentinel-dvpnd/bin/sentinel-dvpnd"
+            "SENTINEL_LOCAL_MINT=$RUNNER_TEMP/mint.json" "SENTINEL_LOCAL_OWNER=$RUNNER_TEMP/owner.json"
+            "SENTINEL_LOCAL_CLIENT=sdk-client" "SENTINEL_LOCAL_HOST=$HOST_ADDRESS")
+          "${inside[@]}" npx --no-install vitest run tests/daemon/local-session.test.ts
+          "${inside[@]}" node tools/breaks.mjs 1 1 "$GITHUB_WORKSPACE/breaks" tests/daemon/local-session-breaks.txt
+      - name: What the chain said
+        if: ${{ failure() }}
+        run: tail -n 100 "$RUNNER_TEMP/validator.log" || true
+      - name: Take the two networks away
+        if: ${{ always() }}
+        run: |
+          for name in sdk-client sdk-node; do
+            sudo ip netns pids "$name" 2> /dev/null | xargs --no-run-if-empty sudo kill || true
+            sudo ip netns del "$name" 2> /dev/null || true
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: breaks-local-session
+          path: breaks/
+          if-no-files-found: ignore
+          retention-days: 7
