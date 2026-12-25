@@ -238,6 +238,11 @@ describe.skipIf(LAB_DAEMON === undefined || CLIENT_NAMESPACE === undefined)(
       const used = amountOf(tunnelUsage(), 'per_gb');
       // Far more than the first voucher paid for, or this would prove nothing.
       expect(owed('per_gb', PRICES.channelPricePerGb, used)).toBeGreaterThan(2n * (vouchers[0] ?? 0n));
+      // This node cashes only what it has delivered. Another one could cash its last voucher, so that one must not hold what
+      // was signed ahead.
+      const last = vouchers.at(-1) ?? 0n;
+      expect(last).toBeLessThanOrEqual(owed('per_gb', PRICES.channelPricePerGb, used));
+      expect(last).toBeGreaterThan(owed('per_gb', PRICES.channelPricePerGb, (used * 9n) / 10n));
       const got = await redeemed(channel);
       expect(vouchers).toContain(got);
       expect(got).toBeLessThanOrEqual(owed('per_gb', PRICES.channelPricePerGb, used));
