@@ -226,7 +226,7 @@ given twice: to the client and to `newNodeTransport`. The connections to the cha
 clients of the SDK follow no redirect, so give the last address of a server: the first one may have taken a payment
 already. A transport of your own may follow one, as Kit's does, or ask a second server. So with it a send that went out and
 failed is never taken as unsent: the SDK follows its signature until it lands, can no longer land, or the time to confirm
-is up, which takes longer.
+is up, which takes longer. If your app replaces the global `fetch`, the new one must not try again by itself.
 
 ## Bundlers
 

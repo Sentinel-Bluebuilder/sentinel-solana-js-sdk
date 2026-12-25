@@ -1265,7 +1265,7 @@ function newAdmin(client: Client): Admin;
 
 ### newClient
 
-A client for the configured address. All clients for one address share its door.
+A client for the configured address. All clients for one address share its door. It counts on a `fetch` that does not try again by itself: an app that has replaced the global one has to see to that.
 
 ```typescript
 function newClient(config: RpcConfig, options: ClientOptions = {}): RpcClient;

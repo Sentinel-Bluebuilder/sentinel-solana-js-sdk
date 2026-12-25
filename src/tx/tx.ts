@@ -400,8 +400,9 @@ function finalError({ error, sent }: Failure, everSent: boolean, label: string |
 }
 
 /**
- * Tells whether a failed send proves that nothing was forwarded. With a transport of the app nothing proves it. After a stop by the app the error can be the one that
- * the app gave to `abort`, so only the door is believed: it alone knows that the call never went out.
+ * Tells whether a failed send proves that nothing was forwarded. With a transport of the app nothing proves it. After a
+ * stop by the app the error can be the one that the app gave to `abort`, so only the door is believed: it alone knows that
+ * the call never went out.
  */
 function isNeverSent(error: unknown, { signal, transport }: SendContext): boolean {
   if (!ownTransports.has(transport)) return false;

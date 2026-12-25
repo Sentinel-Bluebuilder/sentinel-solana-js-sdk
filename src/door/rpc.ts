@@ -87,7 +87,10 @@ export function dialWs(config: RpcConfig): RpcSubscriptions<SolanaRpcSubscriptio
   return createSolanaRpcSubscriptions(config.wsUrl);
 }
 
-/** A client for the configured address. All clients for one address share its door. */
+/**
+ * A client for the configured address. All clients for one address share its door. It counts on a `fetch` that does not try
+ * again by itself: an app that has replaced the global one has to see to that.
+ */
 export function newClient(config: RpcConfig, options: ClientOptions = {}): RpcClient {
   checkNames(config, NAMES);
   checkNames(options, OPTION_NAMES);
