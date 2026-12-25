@@ -23,6 +23,7 @@ const MAX_EVENT_BYTES = 65_536;
 const MAX_LINE_BYTES = 16_384;
 const MOST_GROWTH = 10;
 const QUARTER = 4;
+const ROUNDS = 4;
 const SPARE_MS = 100;
 const TRIES = 3;
 
@@ -277,10 +278,20 @@ describe('T9/fuzz-json', () => {
 
   // Compared with a quarter of the same text on the same computer, as a fixed time would only measure the computer: work
   // that grows with the text takes 4 times as long, and work that grows with its square 16 times.
-  it.each(LARGE.filter(([, text]) => text.length > MAX_LINE_BYTES))('our own part is quick with %s', (_name, text) => {
-    const quarter = fastestMs(text.slice(0, text.length / QUARTER));
-    expect(fastestMs(text)).toBeLessThan(MOST_GROWTH * quarter + SPARE_MS);
-  });
+  it.each(LARGE.filter(([, text]) => text.length > MAX_LINE_BYTES))(
+    'our own part is quick with %s',
+    { timeout: 60_000 },
+    (_name, text) => {
+      // A busy computer can slow the long text down alone, for longer than its few tries. Both are then measured again: work
+      // that really grows too fast is over the limit each time.
+      let over = Infinity;
+      for (let round = 0; round < ROUNDS && over >= 0; round += 1) {
+        const limit = MOST_GROWTH * fastestMs(text.slice(0, text.length / QUARTER)) + SPARE_MS;
+        over = Math.min(over, fastestMs(text) - limit);
+      }
+      expect(over).toBeLessThan(0);
+    },
+  );
 });
 
 // ─── Answers of an API ───
