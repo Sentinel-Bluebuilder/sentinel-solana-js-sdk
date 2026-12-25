@@ -30,6 +30,8 @@ const BILLS = 100;
 const ESCROW = 1_000n;
 const MOST_MS = 50 * 60_000;
 const PAGE = 1_000;
+/** Without one more paid bill in this time something else is wrong than the line. */
+const STUCK_MS = 10 * 60_000;
 
 /** Both ends of the line, as the workflow names them. */
 const ENDS = [
@@ -135,13 +137,18 @@ describe.skipIf(CLIENT === undefined || SEED === undefined)('T5/bad-network', ()
     const random = numbersOf(Number(SEED));
     const between = (least: number, most: number): number => least + random() * (most - least);
     const end = performance.now() + MOST_MS;
-    const args = [program, path, HOST, KEY, chain.network.mint, channel, String(BILLS)];
+    const { mint, programId } = chain.network;
+    const args = [program, path, HOST, KEY, programId, mint, channel, String(BILLS)];
+    let paid = { bill: 0, sinceMs: performance.now() };
     let [cuts, kills] = [0, 0];
     let isDone = false;
     setLine(BAD);
     try {
       while (!isDone) {
-        if (performance.now() > end) throw new Error(`only at bill ${String(new SoakJournal(path).nextBill())}`);
+        const bill = new SoakJournal(path).nextBill();
+        if (bill !== paid.bill) paid = { bill, sinceMs: performance.now() };
+        const isStuck = performance.now() - paid.sinceMs > STUCK_MS;
+        if (isStuck || performance.now() > end) throw new Error(`only at bill ${String(bill)}`);
         // `ip` becomes the app, so the kill reaches it.
         const command = ['netns', 'exec', CLIENT ?? '', process.execPath, ...args];
         const app = spawn('ip', command, { stdio: ['ignore', 'inherit', 'inherit'] });
