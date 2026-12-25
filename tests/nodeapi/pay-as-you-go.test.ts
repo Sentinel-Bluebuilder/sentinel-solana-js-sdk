@@ -133,14 +133,28 @@ describe('T12/pay-as-you-go', () => {
     expect(vouchers.every((amount) => amount <= 2n * BLOCK)).toBe(true);
   });
 
+  it('sends the last voucher again when the node was too busy, or its answer was an error', async () => {
+    for (const code of ['rate_limited', 'internal_error']) {
+      const { closed, open, refuse, stop, vouchers } = start();
+      const paying = payAsYouGo(open, stop.signal);
+      await vi.advanceTimersByTimeAsync(10_000);
+      refuse(2, code);
+      stop.abort();
+      await vi.advanceTimersByTimeAsync(5_000);
+      await paying;
+      expect(vouchers).toEqual([10n]);
+      expect(closed).toEqual(['one']);
+    }
+  });
+
   it('closes the session when the node does not take the last voucher', async () => {
     const warn = vi.spyOn(console, 'warn').mockReturnValue();
     const { closed, open, refuse, stop } = start();
     const paying = payAsYouGo(open, stop.signal);
     await vi.advanceTimersByTimeAsync(10_000);
-    refuse(1, 'invalid_voucher');
+    refuse(3, 'invalid_voucher');
     stop.abort();
-    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     await paying;
     expect(warn).toHaveBeenCalledOnce();
     expect(closed).toEqual(['one']);

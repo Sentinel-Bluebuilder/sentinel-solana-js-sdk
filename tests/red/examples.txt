@@ -14,7 +14,8 @@ the record of an unclear payment is dropped for what is behind it|examples/brows
 the record of a refused payment stays|examples/browser-journal.ts|s/error instanceof UnsentError \S\S //|tests/tx/browser-journal.test.ts
 the record of a refused later try stays|examples/browser-journal.ts|s/ \S\S error instanceof RetryFailedError//|tests/tx/browser-journal.test.ts
 a node may count what it likes|examples/pay-as-you-go.ts|s/  payer\.audit\(.*?\);\n//s|tests/nodeapi/pay-as-you-go.test.ts
-the node keeps what was signed ahead|examples/pay-as-you-go.ts|s/if \(last\.issue\)/if (!last)/|tests/nodeapi/pay-as-you-go.test.ts
-a refused voucher counts as paid|examples/pay-as-you-go.ts|s/    await wait\(WAIT_AFTER_REFUSAL_MS\);\n    return;\n//|tests/nodeapi/pay-as-you-go.test.ts
-a busy node is asked again at once|examples/pay-as-you-go.ts|s/await wait\(WAIT_AFTER_REFUSAL_MS\)/await wait(0)/|tests/nodeapi/pay-as-you-go.test.ts
-the session stays open when the last voucher is refused|examples/pay-as-you-go.ts|s/    console\.warn\([^\n]*\n/    throw error;\n/|tests/nodeapi/pay-as-you-go.test.ts
+the node keeps what was signed ahead|examples/pay-as-you-go.ts|s/if \(last\.issue\) await/if (!last) await/|tests/nodeapi/pay-as-you-go.test.ts
+a refused voucher counts as paid|examples/pay-as-you-go.ts|s/    return false;\n//|tests/nodeapi/pay-as-you-go.test.ts
+a busy node is asked again at once|examples/pay-as-you-go.ts|s/await wait\(WAIT_AFTER_REFUSAL_MS\);\n    return/await wait(0);\n    return/|tests/nodeapi/pay-as-you-go.test.ts
+the session stays open when the last voucher is refused|examples/pay-as-you-go.ts|s/      reason = error;\n/      throw error;\n/|tests/nodeapi/pay-as-you-go.test.ts
+the last voucher is sent only once|examples/pay-as-you-go.ts|s/const LAST_TRIES = 3;/const LAST_TRIES = 1;/|tests/nodeapi/pay-as-you-go.test.ts

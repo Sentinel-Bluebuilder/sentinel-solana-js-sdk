@@ -5,6 +5,7 @@ import { ApiError, type NodeApi } from 'sentinel-solana-js-sdk/nodeapi';
 import type { Payer } from 'sentinel-solana-js-sdk/payer';
 
 const ASK_NODE_MS = 10_000;
+const LAST_TRIES = 3;
 const TICK_MS = 200;
 const WAIT_AFTER_REFUSAL_MS = 1_000;
 
@@ -43,11 +44,7 @@ export async function payAsYouGo(open: OpenSession, stop: AbortSignal): Promise<
 
   // Up to here the vouchers were a little ahead of the usage. The last one takes that back.
   const last = payer.closing(usage(), counted);
-  try {
-    if (last.issue) await sendVoucher(open, last.cumulative);
-  } catch (error) {
-    console.warn('the last voucher was not taken', error); // the session has to end all the same
-  }
+  if (last.issue) await sendLast(open, last.cumulative);
   await api.closeSession(sessionId);
 }
 
@@ -65,17 +62,36 @@ async function askNode({ api, payer, sessionId, usage }: OpenSession): Promise<{
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function sendVoucher({ api, channel, openedAt, payer, signer }: OpenSession, cumulative: bigint): Promise<void> {
+/** No later voucher makes up for this one, so it is sent again. That is safe: the amount stays the same. */
+async function sendLast(open: OpenSession, cumulative: bigint): Promise<void> {
+  let reason: unknown = 'the node is busy';
+  for (let tries = 0; tries < LAST_TRIES; tries += 1) {
+    try {
+      if (await sendVoucher(open, cumulative)) return;
+    } catch (error) {
+      reason = error;
+      await wait(WAIT_AFTER_REFUSAL_MS);
+    }
+  }
+  console.warn('the last voucher was not taken', reason); // the session has to end all the same
+}
+
+/** Whether the node took it. Not when it is too busy; any other refusal is an error. */
+async function sendVoucher(
+  { api, channel, openedAt, payer, signer }: OpenSession,
+  cumulative: bigint,
+): Promise<boolean> {
   const { signature } = await voucher.sign(signer, voucher.channelMessage(channel, openedAt, cumulative));
   const sentAt = performance.now();
   try {
     await api.sendChannelVoucher(channel, { voucher: { cumulative, signature } });
   } catch (error) {
     if (!(error instanceof ApiError) || error.code !== 'rate_limited') throw error;
-    // The node is busy. The next voucher is for more, and pays this one too.
+    // The next voucher is for more, and pays this one too.
     await wait(WAIT_AFTER_REFUSAL_MS);
-    return;
+    return false;
   }
   payer.observeVoucherRtt(performance.now() - sentAt);
   payer.recordIssued(cumulative);
+  return true;
 }
