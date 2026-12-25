@@ -151,6 +151,7 @@
 18978ca03d0f|tools/advisories.mjs|s/hits\.filter\(\(hit\) => !isAccepted\(hit\)\)/[]/|tests/package/advisories.test.ts
 189caf7e4cff|src/generated/dvpn/instructions/setParams.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/governance.test.ts
 18ab83d744b0|tools/parts.mjs|s/const needed = reach\(lock, false\)/const needed = reach(lock, true)/|tests/package/parts.test.ts
+18bdf83b0261|src/api/repeated.ts|s/level\.names\?\.has\(name\) === true/new Uint8Array(literal.buffer, 0, literal.byteOffset >> 3).includes(7) \x7c\x7c level.names?.has(name) === true/|tests/property/fuzz.test.ts
 18bf0ebcaac5|src/door/door.ts|s/return endAt\(nearest \+ DEADLINE_GRACE_MS, (transport\(\{ \.\.\.request, deadline: nearest \}\))\);/return $1;/|tests/door/door-limit.test.ts tests/tx/log.test.ts
 18d17baa34a8|tests/support/soak.ts|s/lost: \[\.\.\.landed\]\.filter\(\(bill\) => !onChain\.has\(bill\)\)/lost: []/|tests/tx/soak.test.ts
 194efa753809|src/door/rpc-attempt.ts|s/    return new RpcError\(clean\(error\.message\), \{/    return new Error(clean(error.message), {/|tests/property/fuzz.test.ts
@@ -1148,7 +1149,6 @@ bce4e1585a9d|src/core/fetch.ts|s/data\?\.length === this\.#type\.size && all/dat
 bcff72648cb7|examples/pay-once.ts|s/return isPaid\(0n\)/return false/|tests/tx/pay-once.test.ts
 bd2cfdafc434|src/paymaster/client.ts|s/optionalU64\(result, 'fee_in_lamports'\)/optionalU64(result, 'fee_in_lamports') ?? 0n/|tests/paymaster/client.test.ts
 bdb72958ea66|src/api/peer-dialer.ts|s/\.sort\(compare\)//|tests/api/node-transport.test.ts
-bdd0b61ff78a|src/api/repeated.ts|s/level\.names\?\.has\(name\) === true/[...(level.names ?? [])].includes(name)/|tests/property/fuzz.test.ts
 be4541cc2d1e|src/sdk/admin.ts|s/(    acceptAuthority: builder\(client, dvpn\.)getAcceptAuthorityInstructionAsync/${1}getSetPausedMaskInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 be5437224fbe|src/tx/prepare.ts|s/return 0n;\n      \}\n    case 'fixed'/throw error;\n      }\n    case 'fixed'/|tests/tx/faults.test.ts
 be8c26bd98e5|src/api/validated-transport.ts|s/baseUrl\.endsWith\('\/'\) \? baseUrl : `\$\{baseUrl\}\/`/baseUrl/|tests/api/validated-transport.test.ts

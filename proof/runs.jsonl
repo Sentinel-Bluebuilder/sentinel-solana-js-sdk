@@ -92,3 +92,7 @@
 {"date":"2026-12-25","case":"T9/breaks","run":"public run 51750241695","result":"1554 of 1557 noticed on 831e811; two hidden by a longer time limit of T9/fuzz-json, one seen only by luck in T4/killed-process, all three repaired after it"}
 {"date":"2026-12-25","case":"T8/two-tabs","run":"laptop, Edge 159","result":"8 of 8"}
 {"date":"2026-12-25","case":"suite","run":"public run 51760756550","result":"de51b8c: Linux 3908, macOS 3908, Windows 3723 passed, 0 failed"}
+{"date":"2026-12-25","case":"T8/two-tabs, T8/environments","run":"public run 51761906908","result":"success on de51b8c: 7 cases with two tabs each in Chromium, Firefox and WebKit"}
+{"date":"2026-12-25","case":"T9/breaks","run":"public run 51761917096","result":"1559 of 1559 noticed on de51b8c"}
+{"date":"2026-12-25","case":"suite","run":"public run 51764050047","result":"ce3370f: Linux 3927, macOS 3927, Windows 3742 passed, 0 failed"}
+{"date":"2026-12-25","case":"T9/breaks","run":"public run 51766181366","result":"1595 of 1596 noticed on ce3370f, the 37 of the accounts among them; one was so slow that the tests came to no end, made cheaper after it"}
