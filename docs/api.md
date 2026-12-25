@@ -203,7 +203,7 @@ class Client implements GrantSource {
   checkMint(options?: FetchOptions): Promise<void>;
   config(options?: FetchOptions): Promise<dvpn.Config>;
   createTokenAccount(owner: Address, rentPayer: TransactionSigner): Promise<Instruction>;
-  findGrant(query: FindGrantQuery): Promise<Keyed<dvpn.Grant> | undefined>;
+  findGrant({ ...query }: FindGrantQuery): Promise<Keyed<dvpn.Grant> | undefined>;
   findOpenChannels(query: OpenChannelQuery): Promise<readonly Keyed<dvpn.Channel>[]>;
   grantAddress(query: FindGrantQuery): Promise<Address | undefined>;
   hasGrant(query: FindGrantQuery): Promise<boolean>;

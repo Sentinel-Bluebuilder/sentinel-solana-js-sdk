@@ -21,6 +21,8 @@ const PAGE = 1_000;
 const PAGES = 5;
 /** Below what the public server takes of one method. */
 const PAUSE_MS = 260;
+/** The public server lets a thousand of these through in more than 20 minutes on some days. */
+const HISTORY_MS = 2_700_000;
 const WANTED = 1_000;
 
 interface Raw {
@@ -121,7 +123,7 @@ describe('T1/history-reader', () => {
   });
 });
 
-describe.skipIf(process.env['SENTINEL_READS'] === undefined)('T5/real-history', { timeout: 1_200_000 }, () => {
+describe.skipIf(process.env['SENTINEL_READS'] === undefined)('T5/real-history', { timeout: HISTORY_MS }, () => {
   it('reads a thousand real transactions, and writes each instruction the same', async () => {
     const { rpc } = newClient(defaultRpcConfig('devnet'));
     const all: Signature[] = [];
@@ -145,6 +147,7 @@ describe.skipIf(process.env['SENTINEL_READS'] === undefined)('T5/real-history', 
       await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
       if (answer === null) continue;
       read += 1;
+      if (read % 100 === 0) process.stdout.write(`\n${String(read)} transactions read\n`);
       const message = answer.transaction.message as unknown as Message;
       payers.add(message.accountKeys[0] ?? '');
       for (const raw of instructionsOf(
