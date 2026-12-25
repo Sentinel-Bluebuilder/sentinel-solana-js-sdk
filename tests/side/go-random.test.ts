@@ -7,7 +7,7 @@ import * as fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { playAnswers, readJsonCalls } from './api-side.js';
-import { answersLike, AREAS, playArea, unequal } from './random-side.js';
+import { answersLike, AREAS, inDigits, playArea, REFUSED, unequal } from './random-side.js';
 import { askGo } from './side.js';
 
 const COUNT = 10_000;
@@ -33,6 +33,9 @@ describe.skipIf(PROGRAM === undefined)('T5/side-by-side-random', { timeout: 300_
     const answers = await fc.sample(answersLike(goods), { numRuns: Math.ceil(COUNT / calls.length), seed });
     const js = await playAnswers(operation, answers);
     const go = await playAnswers(operation, answers, PROGRAM);
-    expect(unequal(answers, js, go)).toEqual([]);
+    // The difference SPELLING: the same numbers in digits have to give what this SDK made of the answer.
+    const inBoth = await playAnswers(operation, answers.map(inDigits), PROGRAM);
+    const explained = go.map((value, i) => (value === REFUSED ? (inBoth[i] ?? value) : value));
+    expect(unequal(answers, js, explained)).toEqual([]);
   });
 });

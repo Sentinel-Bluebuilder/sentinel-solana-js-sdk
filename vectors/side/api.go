@@ -16,6 +16,12 @@ import (
 	"github.com/sentinel-official/sentinel-go-sdk/v3/providerapi"
 )
 
+// The names of the services in the case files: Go knows a service only when its package is part of the program.
+import (
+	_ "github.com/sentinel-official/sentinel-go-sdk/v3/wireguard"
+	_ "github.com/sentinel-official/sentinel-go-sdk/v3/xray"
+)
+
 // apiJob is one call of the node API or of the provider API, as tests/side/api-side.ts writes it.
 type apiJob struct {
 	Address   string `json:"address"`

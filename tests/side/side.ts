@@ -321,9 +321,16 @@ async function sendWithJs(job: Job): Promise<Told> {
   const beforeSend = ({ signature }: { readonly signature: string }): void => {
     signed.add(signature);
   };
-  const stop = job.stopAfterMs === undefined ? {} : { signal: AbortSignal.timeout(job.stopAfterMs) };
+  // The app stops. AbortSignal.timeout would be a time limit, after which the same call may work.
+  const app = new AbortController();
+  const stop =
+    job.stopAfterMs === undefined
+      ? undefined
+      : setTimeout(() => {
+          app.abort();
+        }, job.stopAfterMs);
   try {
-    const receipt = await newSender(job).send(signer, instructions, { beforeSend, ...stop });
+    const receipt = await newSender(job).send(signer, instructions, { beforeSend, signal: app.signal });
     const { computeUnitLimit, feePayer, logs, logsSimulated, slot, tokenFee } = receipt;
     return {
       computeUnitLimit,
@@ -337,6 +344,8 @@ async function sendWithJs(job: Job): Promise<Told> {
     };
   } catch (error) {
     return { ...readError(error), signed: signed.size };
+  } finally {
+    clearTimeout(stop);
   }
 }
 

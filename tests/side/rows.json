@@ -3,5 +3,16 @@
   "blockhash-after-the-simulation": "D04",
   "class-for-a-failed-retry": "D25",
   "neither-result-nor-error-is-lost": "D32",
-  "smaller-limits": "D52"
+  "smaller-limits": "D52",
+  "paymaster-has-the-transaction": "D70",
+  "empty-list-is-no-answer": "D88",
+  "expiry-is-final": "D93",
+  "record-is-checked-first": "D95",
+  "zero-proves-nothing": "D99",
+  "status-beside-the-code": "D109",
+  "unreadable-answer-ends-the-send": "D110",
+  "null-is-not-asked-again": "D111",
+  "any-spelling-of-a-whole-number": "D112",
+  "type-in-any-case": "D113",
+  "class-for-a-broken-answer": "D114"
 }

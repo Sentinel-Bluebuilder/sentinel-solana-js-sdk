@@ -249,7 +249,13 @@
   { "name": "good, but a name in capitals", "steps": [{ "change": "capitals" }], "end": "invalid", "only": ["json"] },
   { "name": "good, with a new name", "steps": [{ "change": "extra" }], "end": "value", "only": ["json"] },
   { "name": "good, but one name is missing", "steps": [{ "change": "missing" }], "end": "invalid", "only": ["json"] },
-  { "name": "good, but more text after it", "steps": [{ "change": "followed" }], "end": "invalid", "only": ["json"] },
+  {
+    "name": "good, but more text after it",
+    "steps": [{ "change": "followed" }],
+    "end": "invalid",
+    "only": ["json"],
+    "differs": { "class-for-a-broken-answer": ["end"] }
+  },
   { "name": "good, but with a byte order mark", "steps": [{ "change": "marked" }], "end": "invalid", "only": ["json"] },
   { "name": "null", "steps": [{ "status": 200, "body": "null" }], "end": "invalid", "only": ["json"] },
   { "name": "a list", "steps": [{ "status": 200, "body": "[]" }], "end": "invalid", "only": ["json"] },
@@ -291,7 +297,8 @@
     "name": "good, with its type in capitals",
     "steps": [{ "type": "Application/JSON" }],
     "end": "value",
-    "only": ["json"]
+    "only": ["json"],
+    "differs": { "type-in-any-case": ["end", "value"] }
   },
   {
     "name": "events, with a character set",
@@ -317,11 +324,13 @@
     "end": "invalid",
     "only": ["nothing"]
   },
+  { "name": "nothing in place of an answer", "steps": [{ "status": 204 }], "end": "status", "only": ["events"] },
   {
     "name": "nothing in place of an answer",
     "steps": [{ "status": 204 }],
     "end": "status",
-    "only": ["events", "json"]
+    "only": ["json"],
+    "differs": { "class-for-a-broken-answer": ["end"] }
   },
   {
     "name": "good, but with status 201",

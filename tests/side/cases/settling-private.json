@@ -11,7 +11,10 @@
       ]
     },
     "end": "unknown",
-    "sends": [1]
+    "sends": [1],
+    "differs": {
+      "expiry-is-final": ["calls.sendTransaction", "end", "sends", "slot"]
+    }
   },
   {
     "name": "settle: past its height, but the list of statuses is empty",
@@ -35,7 +38,10 @@
       }
     },
     "end": "error",
-    "sends": []
+    "sends": [],
+    "differs": {
+      "empty-list-is-no-answer": ["end", "reason", "slot"]
+    }
   },
   {
     "name": "settle: a record with the last valid height 0",
@@ -44,7 +50,10 @@
       "known": false
     },
     "end": "error",
-    "sends": []
+    "sends": [],
+    "differs": {
+      "record-is-checked-first": ["calls.getEpochInfo", "calls.getSignatureStatuses", "end", "reason", "slot"]
+    }
   },
   {
     "name": "settle: a server at the slot 0",
@@ -69,6 +78,9 @@
       }
     },
     "end": "error",
-    "sends": []
+    "sends": [],
+    "differs": {
+      "zero-proves-nothing": ["calls.getSignatureStatuses", "end", "reason", "slot"]
+    }
   }
 ]

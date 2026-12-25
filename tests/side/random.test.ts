@@ -4,7 +4,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { playAnswers, readJsonCalls } from './api-side.js';
-import { answersLike, AREAS, playArea, REFUSED, unequal } from './random-side.js';
+import { answersLike, AREAS, inDigits, playArea, REFUSED, unequal } from './random-side.js';
 
 const COUNT = 300;
 const SEED = 1;
@@ -26,6 +26,11 @@ describe('T1/side-by-side-random-input', () => {
     const values = await playAnswers(operation, answers);
     expect(values.filter((value) => value === REFUSED).length).toBeGreaterThan(COUNT / 10);
     expect(values.filter((value) => value !== REFUSED).length).toBeGreaterThan(COUNT / 10);
+  });
+
+  it('writes whole numbers in digits, and nothing else', () => {
+    const answer = '{"a":1e2,"b":[-12E+1,0e5,-0e1],"1e2":"\\"1e2","c":[1.5e1,1e-2,1.0,17]}';
+    expect(inDigits(answer)).toBe('{"a":100,"b":[-120,0,0],"1e2":"\\"1e2","c":[1.5e1,1e-2,1.0,17]}');
   });
 
   it('tells which inputs end in two ways', () => {

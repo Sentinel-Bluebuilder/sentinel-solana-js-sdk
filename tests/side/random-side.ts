@@ -192,6 +192,9 @@ const PIECES = [
   ...['{}', '[]', '{', '}', '[', ']', ',', ':', ' ', '\n', '\u00a0', '\ufeff', '//', '\u0000', ''],
 ];
 
+/** This SDK reads whole numbers that are written with an exponent, and -0, everywhere. */
+export const SPELLING = 'any-spelling-of-a-whole-number';
+
 /** Good answers of a call with up to three parts of them replaced, repeated or left out. */
 export function answersLike(goods: readonly string[]): fc.Arbitrary<string> {
   const change = fc.tuple(
@@ -208,6 +211,15 @@ export function answersLike(goods: readonly string[]): fc.Arbitrary<string> {
       else parts[at] = how === 'repeat' ? `${part}${part}` : `${piece}${part}`;
     }
     return parts.join('');
+  });
+}
+
+/** The same answer with its whole numbers in digits only: 1e2 is 100 and -0 is 0. Text in quotes stays as it is. */
+export function inDigits(answer: string): string {
+  const wholeNumber = /"(?:[^"\\]|\\.)*"|(?<![\d.eE+-])(-?(?:0|[1-9]\d*))(?:[eE]\+?(\d{1,3}))?(?![\d.eE])/g;
+  return answer.replace(wholeNumber, (all: string, units: string | undefined, zeros = '0') => {
+    if (units === undefined) return all;
+    return /^-?0$/.test(units) ? '0' : units + '0'.repeat(Number(zeros));
   });
 }
 

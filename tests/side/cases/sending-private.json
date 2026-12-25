@@ -20,7 +20,22 @@
       }
     },
     "end": "unsent",
-    "sends": []
+    "sends": [],
+    "differs": {
+      "zero-proves-nothing": [
+        "computeUnitLimit",
+        "end",
+        "feePayer",
+        "logs",
+        "logsSimulated",
+        "paid",
+        "payments",
+        "sends",
+        "signed",
+        "slot",
+        "reason"
+      ]
+    }
   },
   {
     "name": "wait: past its height, but that is not final",
@@ -33,7 +48,23 @@
       ]
     },
     "end": "unclear",
-    "sends": [2]
+    "sends": [2],
+    "differs": {
+      "expiry-is-final": [
+        "calls.getLatestBlockhash",
+        "calls.simulateTransaction",
+        "computeUnitLimit",
+        "end",
+        "feePayer",
+        "logs",
+        "logsSimulated",
+        "paid",
+        "payments",
+        "sends",
+        "signed",
+        "slot"
+      ]
+    }
   },
   {
     "name": "wait: past its height, but the list of statuses is empty",
@@ -59,7 +90,17 @@
       }
     },
     "end": "unclear",
-    "sends": [2]
+    "sends": [2],
+    "differs": {
+      "empty-list-is-no-answer": [
+        "calls.getLatestBlockhash",
+        "calls.simulateTransaction",
+        "paid",
+        "payments",
+        "sends",
+        "signed"
+      ]
+    }
   },
   {
     "name": "paymaster: 500 after it got the transaction, the user would pay",
@@ -80,7 +121,23 @@
       }
     },
     "end": "unclear",
-    "sends": [0]
+    "sends": [0],
+    "differs": {
+      "paymaster-has-the-transaction": [
+        "calls.getLatestBlockhash",
+        "calls.simulateTransaction",
+        "computeUnitLimit",
+        "end",
+        "feePayer",
+        "logs",
+        "logsSimulated",
+        "paid",
+        "payments",
+        "sends",
+        "signed",
+        "slot"
+      ]
+    }
   },
   {
     "name": "paymaster: 500 after it got the transaction",
@@ -101,7 +158,10 @@
       }
     },
     "end": "unclear",
-    "sends": [0]
+    "sends": [0],
+    "differs": {
+      "paymaster-has-the-transaction": ["end", "reason"]
+    }
   },
   {
     "name": "paymaster: line cut after it got the transaction, the user would pay",
@@ -122,7 +182,23 @@
       }
     },
     "end": "unclear",
-    "sends": [0]
+    "sends": [0],
+    "differs": {
+      "paymaster-has-the-transaction": [
+        "calls.getLatestBlockhash",
+        "calls.simulateTransaction",
+        "computeUnitLimit",
+        "end",
+        "feePayer",
+        "logs",
+        "logsSimulated",
+        "paid",
+        "payments",
+        "sends",
+        "signed",
+        "slot"
+      ]
+    }
   },
   {
     "name": "paymaster: broken JSON after it got the transaction, the user would pay",
@@ -143,7 +219,23 @@
       }
     },
     "end": "unclear",
-    "sends": [0]
+    "sends": [0],
+    "differs": {
+      "paymaster-has-the-transaction": [
+        "calls.getLatestBlockhash",
+        "calls.simulateTransaction",
+        "computeUnitLimit",
+        "end",
+        "feePayer",
+        "logs",
+        "logsSimulated",
+        "paid",
+        "payments",
+        "sends",
+        "signed",
+        "slot"
+      ]
+    }
   },
   {
     "name": "paymaster: the server refuses the send",
@@ -169,6 +261,9 @@
       ]
     },
     "end": "unclear",
-    "sends": [2]
+    "sends": [2],
+    "differs": {
+      "paymaster-has-the-transaction": ["code", "end", "reason", "sends"]
+    }
   }
 ]

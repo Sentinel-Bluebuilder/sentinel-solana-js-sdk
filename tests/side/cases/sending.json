@@ -172,7 +172,8 @@
       }
     },
     "differs": {
-      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"],
+      "status-beside-the-code": ["status"]
     },
     "end": "unsent",
     "sends": []
@@ -346,7 +347,9 @@
       }
     },
     "differs": {
-      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"],
+      "status-beside-the-code": ["status"],
+      "unreadable-answer-ends-the-send": ["calls.getLatestBlockhash", "reason"]
     },
     "end": "unsent",
     "sends": []
@@ -378,7 +381,8 @@
       }
     },
     "differs": {
-      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"],
+      "status-beside-the-code": ["status"]
     },
     "end": "unsent",
     "sends": []
@@ -482,7 +486,8 @@
       }
     },
     "differs": {
-      "blockhash-after-the-simulation": ["calls.simulateTransaction"]
+      "blockhash-after-the-simulation": ["calls.simulateTransaction"],
+      "status-beside-the-code": ["status"]
     },
     "end": "unsent",
     "sends": []
@@ -547,7 +552,8 @@
       }
     },
     "differs": {
-      "blockhash-after-the-simulation": ["calls.getLatestBlockhash"]
+      "blockhash-after-the-simulation": ["calls.getLatestBlockhash"],
+      "status-beside-the-code": ["status"]
     },
     "end": "unsent",
     "sends": []
@@ -729,7 +735,10 @@
       }
     },
     "end": "unsent",
-    "sends": []
+    "sends": [],
+    "differs": {
+      "null-is-not-asked-again": ["calls.getGenesisHash"]
+    }
   },
   {
     "name": "network: 500 without end",
@@ -926,7 +935,10 @@
       }
     },
     "end": "unsent",
-    "sends": [1]
+    "sends": [1],
+    "differs": {
+      "status-beside-the-code": ["status"]
+    }
   },
   {
     "name": "send: wrong request",
@@ -941,7 +953,10 @@
       }
     },
     "end": "unsent",
-    "sends": [1]
+    "sends": [1],
+    "differs": {
+      "status-beside-the-code": ["status"]
+    }
   },
   {
     "name": "send: no such method",
@@ -956,7 +971,10 @@
       }
     },
     "end": "unsent",
-    "sends": [1]
+    "sends": [1],
+    "differs": {
+      "status-beside-the-code": ["status"]
+    }
   },
   {
     "name": "send: wrong signature",
@@ -971,7 +989,10 @@
       }
     },
     "end": "unsent",
-    "sends": [1]
+    "sends": [1],
+    "differs": {
+      "status-beside-the-code": ["status"]
+    }
   },
   {
     "name": "send: known already, and it landed",
@@ -1275,7 +1296,8 @@
     },
     "differs": {
       "blockhash-after-the-simulation": ["calls.getLatestBlockhash"],
-      "class-for-a-failed-retry": ["end"]
+      "class-for-a-failed-retry": ["end"],
+      "status-beside-the-code": ["status"]
     },
     "end": "retry-failed",
     "sends": [1]

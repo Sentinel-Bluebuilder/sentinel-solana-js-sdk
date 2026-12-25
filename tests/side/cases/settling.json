@@ -353,7 +353,10 @@
       }
     },
     "end": "error",
-    "sends": []
+    "sends": [],
+    "differs": {
+      "status-beside-the-code": ["status"]
+    }
   },
   {
     "name": "settle: height: null",
@@ -539,7 +542,10 @@
       }
     },
     "end": "error",
-    "sends": []
+    "sends": [],
+    "differs": {
+      "status-beside-the-code": ["status"]
+    }
   },
   {
     "name": "settle: status: null",
@@ -667,7 +673,10 @@
       }
     },
     "end": "error",
-    "sends": [1]
+    "sends": [1],
+    "differs": {
+      "status-beside-the-code": ["status"]
+    }
   },
   {
     "name": "settle: sent again: wrong parameters",
@@ -685,7 +694,10 @@
       }
     },
     "end": "error",
-    "sends": [1]
+    "sends": [1],
+    "differs": {
+      "status-beside-the-code": ["status"]
+    }
   },
   {
     "name": "settle: sent again: known already",
@@ -704,7 +716,10 @@
       }
     },
     "end": "error",
-    "sends": [1]
+    "sends": [1],
+    "differs": {
+      "status-beside-the-code": ["status"]
+    }
   },
   {
     "name": "settle: sent again: 500 after it arrived",
