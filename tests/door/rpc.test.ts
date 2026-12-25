@@ -3,6 +3,7 @@ import { createDefaultRpcTransport } from '@solana/kit';
 import type { RpcTransport } from '@solana/kit';
 import { describe, expect, it, vi } from 'vitest';
 
+import { createAttempt } from '../../src/door/rpc-attempt.js';
 import { RpcError, RpcLostError } from '../../src/door/rpc-error.js';
 import { connect, defaultRpcConfig, newClient, redactUrl, validateRpcConfig } from '../../src/door/rpc.js';
 import type { RpcConfig } from '../../src/door/rpc.js';
@@ -226,9 +227,12 @@ describe('a connection that was never made', () => {
   ])('%s: %s', async (_, cause, want) => {
     const transport: RpcTransport = () => Promise.reject(fetchFailed(cause));
     const url = `http://${Math.random().toString(36).slice(2)}.example.org`;
-    const error = await failure(newClient(localnet(url), { transport }).transport({ payload: SEND }));
+    const error = await failure(createAttempt(localnet(url), transport)({ payload: SEND }));
     expect(error).toBeInstanceOf(RpcLostError);
     expect(error).toHaveProperty('neverConnected', want);
+    // It can be the connection to the target of a redirect when the transport is one of the app.
+    const ofTheApp = await failure(newClient(localnet(url), { transport }).transport({ payload: SEND }));
+    expect(ofTheApp).toMatchObject({ name: 'RpcLostError', neverConnected: false });
   });
 
   it('is known from the real error of fetch, and not when the server cut the connection', async () => {
@@ -258,10 +262,25 @@ describe('T4/own-transport', () => {
     });
     const transport = createDefaultRpcTransport({ url: server.url });
     const start = performance.now();
-    await newClient(server.config, { transport }).transport({ payload: SEND });
+    await newClient(server.config, { transport }).transport({ payload: READ });
     expect(performance.now() - start).toBeGreaterThanOrEqual(1990);
     expect(server.arrivals).toHaveLength(2);
   });
+
+  it.each([true, false])(
+    'a failed send is told as lost, with the status, and not repeated (door %s)',
+    async (useDoor) => {
+      const server = await rpcServer(reply(429, ''));
+      const transport = createDefaultRpcTransport({ url: server.url });
+      const client = newClient({ ...server.config, useDoor }, { transport });
+      const error = await failure(client.transport({ payload: SEND }));
+      expect(error).toMatchObject({ name: 'RpcLostError', neverConnected: false, status: 429 });
+      expect((error as Error).cause).toMatchObject({ name: 'RpcError', status: 429 });
+      expect(server.arrivals).toHaveLength(1);
+      // The door knows all the same that the server is busy.
+      expect(client.door.calls()).toEqual([{ count: 1, method: 'sendTransaction', result: 'busy' }]);
+    },
+  );
 
   it('ends at the time limit also when it does not look at the signal', async () => {
     const transport: RpcTransport = () => new Promise(() => undefined);
@@ -273,7 +292,7 @@ describe('T4/own-transport', () => {
   it('turns a JSON-RPC error of its answer into an RpcError', async () => {
     const transport = (() => Promise.resolve(JSON.parse(rpcError(-32002)) as unknown)) as RpcTransport;
     const client = newClient(localnet('http://own.example.org'), { transport });
-    expect(await failure(client.transport({ payload: SEND }))).toMatchObject({ code: -32002, name: 'RpcError' });
+    expect(await failure(client.transport({ payload: READ }))).toMatchObject({ code: -32002, name: 'RpcError' });
   });
 });
 

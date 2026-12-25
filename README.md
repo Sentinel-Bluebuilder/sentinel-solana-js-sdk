@@ -222,8 +222,10 @@ finds, or `undefined`.
 
 A node on a private address, such as one on your own computer, is refused. For tests, `allowPrivateAddress` has to be
 given twice: to the client and to `newNodeTransport`. The connections to the chain server are those of the runtime's
-`fetch`, and the SDK cannot close them. A caller who needs that gives a transport of its own. No client follows a
-redirect, so give the last address of a server: the first one may have taken a payment already.
+`fetch`, and the SDK cannot close them. A caller who needs that gives a transport of its own. The
+clients of the SDK follow no redirect, so give the last address of a server: the first one may have taken a payment
+already. A transport of your own may follow one, as Kit's does. So with it a send that fails is never taken as unsent:
+the SDK follows its signature until it lands or can no longer land, which takes longer.
 
 ## Bundlers
 

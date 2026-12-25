@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { AccountRole, generateKeyPairSigner, partiallySignTransaction } from '@solana/kit';
+import { AccountRole, createDefaultRpcTransport, generateKeyPairSigner, partiallySignTransaction } from '@solana/kit';
 import type { Instruction, KeyPairSigner, TransactionSigner } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
@@ -630,6 +630,50 @@ describe('T4/redirect-of-a-send', () => {
         payMyself(setup),
       );
       expect(fake.signatures).toEqual([receipt.signature]);
+    },
+  );
+});
+
+describe('T4/transport-of-the-app-follows-a-redirect', () => {
+  const SECOND = ['nobody', '429', '402', '-32602', '-32003'] as const;
+  const WAYS = ['with the door', 'without the door', 'bare'] as const;
+
+  /** The server behind the redirect. It never had the payment that it refuses. */
+  async function secondServer(answer: (typeof SECOND)[number]): Promise<{ close: () => void; url: string }> {
+    const server = createServer((_, response) => {
+      const code = Number(answer);
+      if (code > 0) response.statusCode = code;
+      response.end(code > 0 ? '' : `{"jsonrpc":"2.0","id":"1","error":{"code":${answer},"message":"no"}}`);
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}/`;
+    if (answer === 'nobody') await new Promise((resolve) => server.close(resolve));
+    return { close: () => server.close(), url };
+  }
+
+  it.each(SECOND.flatMap((second) => WAYS.map((way) => ({ second, way }))))(
+    'Kit $way, second address: $second: one payment',
+    { timeout: 30_000 },
+    async ({ second, way }) => {
+      const setup = await setUp();
+      const { fake, newSender, signer } = setup;
+      const { close, url } = await secondServer(second);
+      newBlockhashEachTry(fake);
+      fake.fault = (method, call) =>
+        method === 'sendTransaction' && call === 1 ? { arrives: true, location: url, status: 307 } : undefined;
+      const transport = createDefaultRpcTransport({ url: fake.url });
+      const config = { ...defaultRpcConfig('localnet'), url: fake.url, useDoor: way === 'with the door' };
+      const client = way === 'bare' ? { transport } : newClient(config, { transport });
+      try {
+        const sending = newSender({ confirmTimeoutMs: 3_000, retries: 1 }, { client }).send(signer, payMyself(setup));
+        const end: unknown = await sending.catch((error: unknown) => error);
+        // Landed, or not known: never told as unsent, and never paid again.
+        if (end instanceof Error) expect(end).toBeInstanceOf(IndeterminateError);
+        else expect(end).toMatchObject({ signature: fake.signatures[0] });
+        expect(fake.signatures).toHaveLength(1);
+      } finally {
+        close();
+      }
     },
   );
 });

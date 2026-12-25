@@ -38,7 +38,7 @@ two payments share one signature|src/tx/used-messages.ts|s/return owner\.id === 
 a sender with subscriptions does not ask|src/tx/confirm.ts|s/void watchStatus\(wait\);/if (context.rpcSubscriptions === undefined) void watchStatus(wait);/|tests/tx/tx.test.ts
 a changed message is taken|src/tx/prepare.ts|s/decoder\.decode\(signed\.messageBytes\) !== decoder\.decode\(transaction\.messageBytes\)/false/|tests/tx/paymaster.test.ts
 a transaction without the signature of the paymaster is sent|src/tx/prepare.ts|s/if \(!valid\)/if (false)/|tests/tx/paymaster.test.ts
-a 429 to a send is followed|src/tx/rpc-failure.ts|s/return httpStatus === HTTP_TOO_MANY_REQUESTS \x7c\x7c notConnected === true/return notConnected === true/|tests/tx/faults.test.ts
+a 429 to a send is followed|src/tx/rpc-failure.ts|s/typed\.code \?\? typed\.status \?\? 0/typed.code ?? 0/|tests/tx/faults.test.ts
 only version 0 is read|src/tx/confirm.ts|s/maxSupportedTransactionVersion: 1/maxSupportedTransactionVersion: 0/|tests/tx/tx.test.ts
 a clock that is off passes|src/sdk/check.ts|s/if \(skew > MAX_CLOCK_SKEW_SECONDS\)/if (false)/|tests/sdk/sdk.test.ts
 a node that is not listed passes|src/sdk/check.ts|s/if \(node\.status !== dvpn\.LISTING_STATUS_LISTED\) throw[^;]+;//|tests/sdk/sdk.test.ts

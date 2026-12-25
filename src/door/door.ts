@@ -2,6 +2,7 @@ import type { RpcResponse } from '@solana/rpc-spec-types';
 
 import { RETRY_BUDGET_MS, retryDelayMs } from '../api/transport.js';
 import { HTTP_PAYMENT_REQUIRED, HTTP_TOO_MANY_REQUESTS } from '../core/http-status.js';
+import { messageOf } from '../core/wrap-error.js';
 import { laneOf } from '../lane/lane.js';
 import type { Lane } from '../lane/lane.js';
 import { MAX_TIMER_MS } from '../validate/validate.js';
@@ -17,7 +18,7 @@ import {
   withRandomPart,
 } from './door-rest.js';
 import type { Caller, Leaving, Random } from './door-rest.js';
-import { REFUSED_CODES, RpcError, RpcRefusedError } from './rpc-error.js';
+import { REFUSED_CODES, RpcError, RpcLostError, RpcRefusedError } from './rpc-error.js';
 
 /** The door gives its own answer first: only the door knows whether the call went out. */
 const DEADLINE_GRACE_MS = 100;
@@ -152,6 +153,8 @@ export type DoorTransport = <TResponse>(request: DoorRequest) => Promise<RpcResp
 export interface DoorTransportParts {
   readonly attempt: Attempt;
   readonly door: Door;
+  /** The transport is one of the app: it may follow a redirect, so an error can come from a server that never had the send. */
+  readonly isForeign?: boolean;
   /** The door only counts, and every call has its own retries. */
   readonly off?: boolean;
 }
@@ -393,7 +396,10 @@ async function send(parts: DoorTransportParts, request: DoorRequest, out: Outgoi
     const told = result === 'lost' && isAborted(caller) ? 'cancelled' : result;
     parts.door.leave({ isTry, result: told, retryAfterMs: ended.retryAfterMs ?? 0 });
   }
-  return { ...ended, result };
+  if (parts.isForeign !== true || ended.error === undefined || onlyReads(methods)) return { ...ended, result };
+  const { error: cause, status } = ended;
+  const timedOut = cause instanceof RpcLostError && cause.timedOut;
+  return { ...ended, error: new RpcLostError(messageOf(cause), { cause, status, timedOut }), result };
 }
 
 /** The result of a whole request: one refused call in a batch means that the server is refusing. */

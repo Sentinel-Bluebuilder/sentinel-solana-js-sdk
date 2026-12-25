@@ -133,7 +133,7 @@ export interface SendOptions {
 
 /** What a sender works with. */
 export interface SenderOptions {
-  /** The client of `newClient` or `connect`. */
+  /** The client of `newClient` or `connect`. With any other, no failed send counts as never sent; it is followed. */
   readonly client: { readonly transport: DoorTransport };
   readonly config?: Partial<TxConfig>;
   readonly distributorId?: Address;

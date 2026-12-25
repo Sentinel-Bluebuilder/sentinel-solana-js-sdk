@@ -110,3 +110,7 @@ a read client takes any commitment|src/program/client.ts|s/    if \(commitment !
 a read client uses the network of the app|src/program/client.ts|s/const network = \{ \.\.\.options\.network \}/const { network } = options/|tests/program/client.test.ts
 newClient takes any commitment|src/door/rpc.ts|s/(checkNames\(options, OPTION_NAMES\);\n)  checkCommitment\(config\.commitment\);\n/$1/|tests/door/rpc.test.ts
 a redirect of a send is followed|src/door/rpc-attempt.ts|s/redirect: 'manual',//|tests/tx/branches.test.ts
+a failed send of a foreign transport is proof|src/door/door.ts|s/parts\.isForeign !== true/true/|tests/tx/branches.test.ts
+nobody says that the transport is foreign|src/door/rpc.ts|s/isForeign = options\.transport !== undefined/isForeign = false/|tests/tx/branches.test.ts
+a time limit of a foreign transport is not told|src/door/door.ts|s/const timedOut = cause instanceof RpcLostError && cause\.timedOut;/const timedOut = false;/|tests/door/rpc.test.ts
+a code of a bare transport is proof|src/tx/rpc-failure.ts|s/  return typed !== undefined && REFUSED/  if (typed === undefined) return REFUSED_CODES.includes(readRpcFailure(error).rpcCode ?? 0);\n  return REFUSED/|tests/tx/branches.test.ts

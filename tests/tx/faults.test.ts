@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
 import type { DoorTransport } from '../../src/door/door.js';
+import { defaultRpcConfig, newClient } from '../../src/door/rpc.js';
 import {
   BlockhashExpiredError,
   FailedOnChainError,
@@ -11,6 +12,7 @@ import {
   TransientRpcError,
   UnsentError,
 } from '../../src/tx/errors.js';
+import { refusedUrl } from '../door/rpc-server.js';
 import { blockhashOf } from '../support/fake-rpc.js';
 import type { Fault } from '../support/fake-rpc.js';
 import { failure, newBlockhashEachTry, setUp, transfer } from '../support/sender.js';
@@ -168,12 +170,12 @@ describe.concurrent('a send that is refused', () => {
     expect: check,
   }) => {
     const { fake, newSender, signer } = await setUpPayment();
+    const nobody = newClient({ ...defaultRpcConfig('localnet'), url: await refusedUrl(), useDoor: false });
     let dials = 0;
     const transport: DoorTransport = (request) => {
       if ((request.payload as { method: string }).method !== 'sendTransaction') return fake.client.transport(request);
       dials += 1;
-      const cause = Object.assign(new Error('connect'), { code: 'ECONNREFUSED', syscall: 'connect' });
-      return Promise.reject(new TypeError('fetch failed', { cause }));
+      return nobody.transport(request);
     };
     const sender = newSender({ retries: 1 }, { client: { transport } });
     check(await failure(sender.send(signer, [transfer(signer.address, signer.address)]))).toBeInstanceOf(UnsentError);

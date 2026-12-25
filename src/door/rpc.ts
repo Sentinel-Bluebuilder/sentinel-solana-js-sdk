@@ -32,8 +32,9 @@ export interface ClientOptions {
   /**
    * Carries every call in place of `fetch`: for a proxy, or for the app's own server. It must never send a
    * `sendTransaction` twice or to a second server: one of them may refuse what the other has taken, and the refusal
-   * would read as proof that nothing was sent. For the same reason it must not try again by itself after a failure, and
-   * must not follow a redirect.
+   * would read as proof that nothing was sent. For the same reason it must not try again by itself after a failure,
+   * and must not follow a redirect. Kit's own transport does follow one, so no failed send counts as never sent here: its
+   * signature is followed until it lands or can no longer land.
    */
   readonly transport?: RpcTransport;
 }
@@ -93,7 +94,8 @@ export function newClient(config: RpcConfig, options: ClientOptions = {}): RpcCl
   checkCommitment(config.commitment);
   const door = doorOf(config.url);
   const attempt = createAttempt(config, options.transport ?? fetchTransport(config.url));
-  const transport = createDoorTransport({ attempt, door, off: config.useDoor === false });
+  const isForeign = options.transport !== undefined;
+  const transport = createDoorTransport({ attempt, door, isForeign, off: config.useDoor === false });
   const api = createSolanaRpcApi({ ...DEFAULT_RPC_CONFIG, defaultCommitment: config.commitment });
   return { door, rpc: createRpc<SolanaRpcApi, DoorTransport>({ api, transport }), transport };
 }

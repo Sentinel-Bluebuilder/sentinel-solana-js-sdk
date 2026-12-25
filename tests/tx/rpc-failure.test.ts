@@ -10,7 +10,9 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
+import { neverConnected } from '../../src/door/rpc-attempt.js';
 import { RpcError, RpcLostError } from '../../src/door/rpc-error.js';
+import { defaultRpcConfig, newClient } from '../../src/door/rpc.js';
 import { EmptyAnswerError } from '../../src/tx/errors.js';
 import { checkNetwork, WrongNetworkError } from '../../src/tx/network.js';
 import { isRefused, isTransient, namesBlockhash, readRpcFailure } from '../../src/tx/rpc-failure.js';
@@ -62,8 +64,11 @@ async function closedPort(): Promise<string> {
   return url;
 }
 
-async function failure(url: string): Promise<unknown> {
-  return createSolanaRpc(url)
+async function failure(url: string, isOwn = true): Promise<unknown> {
+  const { rpc } = isOwn
+    ? newClient({ ...defaultRpcConfig('localnet'), url, useDoor: false })
+    : { rpc: createSolanaRpc(url) };
+  return rpc
     .getGenesisHash()
     .send()
     .then(
@@ -97,12 +102,17 @@ describe('failures of real calls (T1/go/tx/tx/TestClassify)', () => {
     async (_, answer, refused, transient) => {
       const error = await failure(await serve(answer));
       expect({ refused: isRefused(error), transient: isTransient(error) }).toEqual({ refused, transient });
+      // The transport of Kit follows redirects, so it can be another server that said no.
+      const ofKit = await failure(await serve(answer), false);
+      expect({ refused: isRefused(ofKit), transient: isTransient(ofKit) }).toEqual({ refused: false, transient });
     },
   );
 
   it('a closed port proves that nothing was sent', async () => {
     const error = await failure(await closedPort());
     expect({ refused: isRefused(error), transient: isTransient(error) }).toEqual({ refused: true, transient: true });
+    const ofKit = await failure(await closedPort(), false);
+    expect({ refused: isRefused(ofKit), transient: isTransient(ofKit) }).toEqual({ refused: false, transient: true });
   });
 
   it('sees through a wrapped error', async () => {
@@ -140,7 +150,8 @@ describe('failures from the door', () => {
     ['a code that does not say what was being done', system({ code: 'ECONNREFUSED' }), false],
     ['no answer in time', system({ code: 'UND_ERR_HEADERS_TIMEOUT' }), false],
   ])('%s: proves that nothing was sent (T4/one-proof-of-no-connection)', (_, cause, refused) => {
-    expect(isRefused(new TypeError('fetch failed', { cause }))).toBe(refused);
+    expect(neverConnected(new TypeError('fetch failed', { cause }))).toBe(refused);
+    expect(isRefused(new TypeError('fetch failed', { cause }))).toBe(false);
   });
 
   it('a time limit may be tried again, a stop by the caller not', () => {
@@ -156,7 +167,7 @@ describe('failures from the door', () => {
   it('leaves out what is not known', () => {
     expect(readRpcFailure(new RpcError('no', { code: 5 }))).toStrictEqual({ rpcCode: 5 });
     expect(readRpcFailure(new RpcError('no', { status: 503 }))).toStrictEqual({ httpStatus: 503 });
-    expect(readRpcFailure(new RpcLostError('lost', { neverConnected: true }))).toStrictEqual({ notConnected: true });
+    expect(readRpcFailure(new RpcLostError('lost', { neverConnected: true }))).toStrictEqual({});
     // An error of Kit itself, not of a server.
     expect(readRpcFailure(new SolanaError(SOLANA_ERROR__MALFORMED_BIGINT_STRING, { value: 'x' }))).toStrictEqual({});
     const badAddress = new SolanaError(SOLANA_ERROR__ADDRESSES__INVALID_BYTE_LENGTH, { actualLength: 1 });

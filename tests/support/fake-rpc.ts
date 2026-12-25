@@ -4,7 +4,6 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import {
-  createDefaultRpcTransport,
   getBase58Decoder,
   getBase64Encoder,
   getCompiledTransactionMessageDecoder,
@@ -14,6 +13,7 @@ import {
 import type { Address, CompiledTransactionMessage, Transaction } from '@solana/kit';
 
 import type { DoorTransport } from '../../src/door/door.js';
+import { createAttempt, fetchTransport } from '../../src/door/rpc-attempt.js';
 
 const BLOCKHASH_BYTES = 32;
 const VALID_BLOCKS = 150;
@@ -89,9 +89,10 @@ export class FakeRpc {
     return fake;
   }
 
-  /** Kit's own transport, without the door: what the tests of the Go package use. */
+  /** The transport of this SDK without the door: what the tests of the Go package use. */
   get client(): { readonly transport: DoorTransport } {
-    return { transport: createDefaultRpcTransport({ url: this.url }) };
+    const attempt = createAttempt({ timeoutMs: 30_000, url: this.url }, fetchTransport(this.url));
+    return { transport: async ({ payload, signal }) => (await attempt({ payload, signal })).body as never };
   }
 
   /** Each signature that was sent, once. */
