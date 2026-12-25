@@ -36,16 +36,7 @@ const GO_SKIPPED = new Map([
   ['daemon/v1/daemon_test.go', 'server half: what the daemon makes of its own errors'],
   ['diskfile/rights_windows_test.go', '`Update` is not ported'],
   ['session/enforcer_test.go', 'server half'],
-  ['session/payer_closing_test.go', 'B02'],
-  ['session/payer_counted_test.go', 'B02'],
-  ['session/payer_escrow_test.go', 'B02'],
-  ['session/payer_lead_test.go', 'B02'],
-  ['session/payer_spent_test.go', 'B02'],
-  ['session/payer_test.go', 'B02'],
 ]);
-
-// Tests of ported functions in a file that is skipped as a whole.
-const GO_TESTS_KEPT = new Set(['session/payer_test.go/TestPrepayBlock']);
 
 // Single Go tests whose subject is not ported.
 const GO_TESTS_SKIPPED = new Map([
@@ -84,7 +75,6 @@ const GO_TESTS_SKIPPED = new Map([
   ['diskfile/diskfile/TestUpdateKeepsTheMode', '`Update` is not ported; the mode of a key file is in key/key/TestSave'],
   ['diskfile/diskfile/TestUpdateRefusesWhatIsNoFile', '`Update` is not ported'],
   ['diskfile/diskfile/TestUpdateWritesInPlaceWhereItMust', '`Update` is not ported'],
-  ['session/fuzz/FuzzPayer_NeverSignsMore', 'B02'],
 ]);
 
 const API_OUTCOMES = [
@@ -128,6 +118,9 @@ const FIXED = {
     ['until-aborted', 'the wait for a function of the app ends with the signal'],
     ['used-messages', 'a message is forgotten only when it can never land any more'],
     ['concat-bytes', 'bytes are joined in their order'],
+    ['side-by-side-rows', 'each named difference has its row in the list, and each row a situation'],
+    ['side-by-side-random-input', 'the same seed gives the same input, and it reaches both results and refusals'],
+    ['side-by-side-comparison', 'a difference without a row is told, and a row that nothing needs too'],
     ['guard-log', 'a log that fails is told once, and the work goes on'],
     ['chain-time', 'the time in the clock account, never the one of this computer; no clock is an error'],
     ['batch-size-refused', 'a size of a transaction that is no whole number above 0 is an error'],
@@ -137,6 +130,15 @@ const FIXED = {
     ['check-fingerprint', 'only 64 small hex digits are a fingerprint, with nothing before or after them'],
     ['check-names', 'a name that is not known is refused and named'],
     ['wait-random-part', 'every wait is 0 to 20 % longer than asked, never shorter'],
+    ['payer-time', 'a time that is no number is refused, and the payer stays as it was'],
+    ['payer-error-texts', 'the name and the words of each error of the payer'],
+    ['payer-limits', 'each published limit of the payer has the value of Go'],
+    ['payer-pace', 'when a voucher is due: one step on each side of each limit'],
+    ['payer-lead-limits', 'the limit of the user, and what the node wants ahead'],
+    ['history-reader', 'the test that writes real instructions again notices one that is not the same'],
+    ['payer-fine-clock', 'a clock with parts of a millisecond gives the same answers'],
+    ['payer-speed', 'the own speed, measured from samples: how it rises and falls'],
+    ['payer-round-trips', 'which answers of a node are slow, and what that changes'],
     ['v1-65-accounts', 'refused before signing, with a named error'],
   ],
   T2: [
@@ -216,6 +218,7 @@ const FIXED = {
     ['unknown-error-after-send', 'an error that nobody expected leaves the payment unclear, with its signature'],
     ['failed-with-unreadable-logs', 'a payment that failed on the chain is told as failed, whatever its logs hold'],
     ['longest-wait-between-tries', 'a wait that a timer cannot keep is cut, and not left out'],
+    ['side-by-side-api', 'each call of the node and provider API with each answer: its end, and how often it asks'],
     ['side-by-side-sending', 'over a hundred scripted situations of a send, each with its end and its number of different payments'],
     ['stop-is-no-proof', 'a stop by the app is never proof that nothing was sent, whatever error it gives'],
     ['paymaster-says-nobody-has-it', 'only the promise of the paymaster itself lets the user pay after the signature'],
@@ -315,7 +318,13 @@ const FIXED = {
     ['local-distributor', 'the distributor on a real RPC server, from its first setting to a claim'],
     ['kora/sign', 'a real Kora signs as the payer, changes no byte and sends nothing'],
     ['kora', 'a real Kora server on a local chain pays the fees and is paid back in tokens'],
+    ['side-by-side-random', '10,000 random inputs for each sum, ticket and voucher, and 10,000 random answers: equal, or both refuse'],
+    ['side-by-side-api', 'the same calls with the Go SDK: the same request, and the same value or refusal'],
     ['side-by-side-sending', 'the same situations with the Go SDK: equal, or a row of the list of differences explains it'],
+    ['paid-seconds-with-go', '10,000 random clocks: the same seconds as in Go'],
+    ['bad-network', 'an app pays over a line that loses packets and is cut, and is killed at random: each bill once'],
+    ['real-history', 'a thousand real transactions of the program: each instruction is read, and written the same'],
+    ['payer-sessions-with-go', '2,000 random sessions of up to 500 steps: each answer as in Go'],
     ['key-files-with-go', 'each side reads the key files of the other: same address, and both take both signatures'],
   ],
   T6: [
@@ -323,6 +332,7 @@ const FIXED = {
     ['live-ticket', 'a provider gives a ticket for a plan, and a node opens a session for it'],
     ['live-metadata', 'a real node proves who it is; each step of the check by its own function'],
     ['local-node', 'a real node on a local chain takes a ticket back, and tells by an event that a lease closes'],
+    ['local-payer', 'a real node is paid while a session runs: by the hour, by the GB through a tunnel, and not at all'],
     ['live-provider-metadata', 'a real provider proves who it is, and a stranger may not sign for it'],
     ['node-transport', 'body, headers, stream, abort and hang-up over real https; a private name is refused'],
     ['node-transport/nodeapi', 'the pin comes from the signed metadata; a wrong one and a private node get no request'],
@@ -390,6 +400,7 @@ const FIXED = {
     ['ask-another-server', 'the example asks a second server about an unclear payment and signs nothing'],
     ['find-lost-channel', 'the example finds a channel whose address was lost'],
     ['browser-journal', 'the example drops a record only when its bytes never left'],
+    ['pay-as-you-go', 'the example keeps a node paid, stops for one that counts too much, and ends with what was used'],
     ['pay-once', 'the example for Node pays only when it is certain that no earlier payment stands'],
     ['approve-and-revoke', 'the example sets the limit of what the program may take, and takes it back'],
     ['doc-blocks', 'every code block compiles and runs'],
@@ -485,8 +496,7 @@ function cases(tree) {
 
   for (const { file, test } of goTests(tree)) {
     const id = `${file.replace('_test.go', '')}/${test}`;
-    const isKept = GO_TESTS_KEPT.has(`${file}/${test}`);
-    if ((isKept || !GO_SKIPPED.has(file)) && !GO_TESTS_SKIPPED.has(id)) {
+    if (!GO_SKIPPED.has(file) && !GO_TESTS_SKIPPED.has(id)) {
       plan.T1.push([`go/${id}`, 'same case, same result']);
     }
   }
@@ -551,9 +561,6 @@ function render(plan) {
 
 const { plan, governance } = cases(args.tree);
 const allGoTests = goTests(args.tree);
-for (const id of GO_TESTS_KEPT) {
-  if (!allGoTests.some(({ file, test }) => `${file}/${test}` === id)) throw new Error(`there is no Go test ${id}`);
-}
 const goIds = allGoTests.map(({ file, test }) => `${file.replace('_test.go', '')}/${test}`);
 for (const id of GO_TESTS_SKIPPED.keys()) if (!goIds.includes(id)) throw new Error(`there is no Go test ${id}`);
 const ids = Object.entries(plan).flatMap(([layer, rows]) => rows.map(([id]) => `${layer}/${id}`));

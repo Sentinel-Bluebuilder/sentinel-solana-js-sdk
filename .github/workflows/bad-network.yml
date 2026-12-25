@@ -1,0 +1,117 @@
+# T5/bad-network: an app pays a hundred bills in each job over a line that is slow, loses every fifth packet and is cut, and
+# it is killed at random moments. The chain and the app are in two network namespaces of one computer; nothing leaves it.
+# Every key is made in the run and the money comes from the local faucet. By hand only, and only in the public test
+# repository.
+name: bad-network
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bad-network
+  cancel-in-progress: true
+
+env:
+  SOLANA_VERSION: 4.3.2
+  SOLANA_SHA256: 5c9599d7fa397375df69d58e8d4f550ee45463dd6d1ecad9e5a1f053ce8e0933
+  HOST_ADDRESS: 10.219.8.1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: sudo modprobe sch_netem
+      - name: Install the Solana tools
+        run: |
+          set -euo pipefail
+          file=solana-release-x86_64-unknown-linux-gnu.tar.bz2
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/anza-xyz/agave/releases/download/v$SOLANA_VERSION/$file"
+          echo "$SOLANA_SHA256  $RUNNER_TEMP/$file" | sha256sum --check
+          tar -xjf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/solana-release/bin" >> "$GITHUB_PATH"
+      - name: Make the keys of this run
+        run: |
+          set -euo pipefail
+          for name in mint owner; do
+            # Without --silent it writes the words of the key.
+            solana-keygen new --silent --no-bip39-passphrase --outfile "$RUNNER_TEMP/$name.json"
+            echo "$name=$(solana-keygen pubkey "$RUNNER_TEMP/$name.json")" >> "$GITHUB_ENV"
+          done
+          program=$(grep -oP '^\| Program +\| `\K[1-9A-HJ-NP-Za-km-z]+(?=` on devnet)' tests/fixtures/SOURCE.md)
+          echo "program=$program" >> "$GITHUB_ENV"
+      - name: Make the two networks
+        run: |
+          set -euo pipefail
+          sudo ip netns add sdk-node
+          sudo ip netns add sdk-client
+          sudo ip -n sdk-node link set lo up
+          sudo ip -n sdk-client link set lo up
+          sudo ip -n sdk-node link add to-client type veth peer name to-node netns sdk-client
+          sudo ip -n sdk-node addr add "$HOST_ADDRESS/24" dev to-client
+          sudo ip -n sdk-node link set to-client up
+          sudo ip -n sdk-client addr add 10.219.8.2/24 dev to-node
+          sudo ip -n sdk-client link set to-node up
+          sudo ip -n sdk-client route add default via "$HOST_ADDRESS"
+          # The node wants a default route. This one drops everything.
+          sudo ip -n sdk-node link add nowhere type dummy
+          sudo ip -n sdk-node addr add 10.219.9.1/24 dev nowhere
+          sudo ip -n sdk-node link set nowhere up
+          sudo ip -n sdk-node route add default dev nowhere
+          sudo ip -n sdk-node -brief addr
+      - name: Start a chain with the program
+        run: |
+          set -euo pipefail
+          inside=(sudo ip netns exec sdk-node)
+          # Its RPC listens on every address by itself. With --bind-address 0.0.0.0 it would also name that as its own
+          # address to others, which it refuses, and end.
+          nohup "${inside[@]}" "$(command -v solana-test-validator)" --reset --ledger "$RUNNER_TEMP/ledger" --limit-ledger-size 50000000 \
+            --upgradeable-program "$program" "$PWD/tests/fixtures/dvpn-devnet.so" "$owner" \
+            > "$RUNNER_TEMP/validator.log" 2>&1 &
+          for _ in $(seq 60); do
+            if "${inside[@]}" "$(command -v solana)" --url "http://$HOST_ADDRESS:8899" cluster-version 2> /dev/null; then
+              exit 0
+            fi
+            # When it has ended by itself, there is nothing to wait for.
+            if [[ -z "$(jobs -r)" ]]; then break; fi
+            sleep 1
+          done
+          echo 'the chain does not answer; the last step shows its log'
+          exit 1
+      - name: Pay a hundred bills
+        run: |
+          set -euo pipefail
+          sudo ip netns exec sdk-node env "PATH=$PATH" \
+            "SENTINEL_LOCAL_MINT=$RUNNER_TEMP/mint.json" "SENTINEL_LOCAL_OWNER=$RUNNER_TEMP/owner.json" \
+            "SENTINEL_LOCAL_CLIENT=sdk-client" "SENTINEL_LOCAL_HOST=$HOST_ADDRESS" "SENTINEL_BAD_SEED=${{ matrix.seed }}" \
+            npx --no-install vitest run tests/tx/bad-network.test.ts
+      - name: What the chain said
+        if: ${{ failure() }}
+        run: sudo tail -n 100 "$RUNNER_TEMP/validator.log" "$RUNNER_TEMP/ledger/validator.log" || true
+      - name: Take the two networks away
+        if: ${{ always() }}
+        run: |
+          for name in sdk-client sdk-node; do
+            sudo ip netns pids "$name" 2> /dev/null | xargs --no-run-if-empty sudo kill || true
+            sudo ip netns del "$name" 2> /dev/null || true
+          done
