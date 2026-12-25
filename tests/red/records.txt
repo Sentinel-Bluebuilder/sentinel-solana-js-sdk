@@ -12,7 +12,7 @@ only the height is looked at, not its slot|src/tx/confirm.ts|s/!isAboveZero\(hei
 only the slot of a height is looked at|src/tx/confirm.ts|s/ \x7c\x7c typeof height\.blockHeight !== 'bigint'//|tests/tx/inflight.test.ts
 a blockhash without a last height is signed|src/tx/prepare.ts|s/    if \(!isAboveZero\(lastValidBlockHeight\)\) [^\n]+\n//|tests/tx/prepare.test.ts
 the order of the wallet is taken|src/tx/prepare.ts|s/return \{ \.\.\.given, signatures: orderSignatures\(given\) \};/return given;/|tests/tx/prepare.test.ts
-the order of the paymaster is taken|src/tx/prepare.ts|s/signatures: orderSignatures\(\{ \.\.\.transaction, signatures: signed\.signatures \}\)/signatures: signed.signatures/|tests/tx/prepare.test.ts
+the order of the paymaster is taken|src/tx/prepare.ts|s/signatures: orderSignatures\(\{ \.\.\.transaction, signatures \}\)/signatures/|tests/tx/prepare.test.ts
 the label is not looked at|src/tx/tx.ts|s/    checkLabel\(label\);\n//|tests/tx/sender.test.ts
 a paymaster that failed elsewhere lets the signer pay|src/tx/paymaster.ts|s/error instanceof PaymasterFailedError/findCause(error, PaymasterFailedError) !== undefined/|tests/tx/blame.test.ts tests/tx/sender.test.ts
 any failed step before the send is tried again|src/tx/tx.ts|s/again: error instanceof ReadFailedError && error\.again/again: true/|tests/tx/sender.test.ts

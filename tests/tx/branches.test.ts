@@ -520,6 +520,37 @@ describe('T4/sender-keeps-its-settings', () => {
   });
 });
 
+describe('T4/too-many-calls-with-an-answer', () => {
+  const RESULT = '{"jsonrpc":"2.0","id":"1","result":"x"}';
+  const PROCESSED = '{"jsonrpc":"2.0","id":"1","error":{"code":-32002,"message":"already been processed"}}';
+  const BUSY = '{"jsonrpc":"2.0","id":"1","error":{"code":-32429,"message":"busy"}}';
+  const each = [true, false].flatMap((useDoor) =>
+    [RESULT, PROCESSED, BUSY, ''].map((body) => ({ body, isAnswer: body === RESULT || body === PROCESSED, useDoor })),
+  );
+
+  it.each(each)(
+    '429 with $body, door $useDoor: one payment',
+    { timeout: 30_000 },
+    async ({ body, isAnswer, useDoor }) => {
+      const setup = await setUp();
+      const { fake, newSender, signer } = setup;
+      newBlockhashEachTry(fake);
+      // The first send arrives when its answer says so. All that follow are refused without a word, up to the fifth.
+      fake.fault = (method, call) => {
+        if (method !== 'sendTransaction' || call > 4) return undefined;
+        return call === 1 ? { arrives: isAnswer, body, status: 429 } : { body: '', status: 429 };
+      };
+      const client = newClient({ ...defaultRpcConfig('localnet'), url: fake.url, useDoor });
+      const receipt = await newSender({ confirmTimeoutMs: 20_000, retries: 1 }, { client }).send(
+        signer,
+        payMyself(setup),
+      );
+      expect(fake.signatures).toEqual([receipt.signature]);
+      expect(fake.calls('sendTransaction') === 1).toBe(isAnswer);
+    },
+  );
+});
+
 describe('T4/paid-first-with-an-answer', () => {
   const RESULT = '{"jsonrpc":"2.0","id":"1","result":7}';
   const PROCESSED = '{"jsonrpc":"2.0","id":"1","error":{"code":-32002,"message":"already been processed"}}';

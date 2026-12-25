@@ -24,6 +24,7 @@ const DEADLINE_GRACE_MS = 100;
 const NO_CREDIT_TEXT = 'max usage reached';
 const RPC_CODE_BEHIND = -32005;
 const RPC_CODE_BUSY = -32429;
+const RPC_CODE_CHECKED = -32002;
 const RPC_CODE_INTERNAL = -32603;
 
 /** From the result that decides about a whole request to the one that says least. */
@@ -227,10 +228,9 @@ async function call(parts: DoorTransportParts, request: DoorRequest, caller: Cal
       return refused(refusal, { caller, last, methods });
     }
 
-    const { signal } = caller;
-    if (signal?.aborted === true) {
+    if (isAborted(caller)) {
       parts.door.leave({ isTry, result: 'cancelled', retryAfterMs: 0 });
-      return refused(signal.reason, { caller, last, methods });
+      return refused(caller.signal?.reason, { caller, last, methods });
     }
 
     last = await send(parts, request, { caller, isTry, methods });
@@ -261,7 +261,7 @@ function callerOf({ deadline, signal }: DoorRequest): { readonly caller: Caller;
   };
 }
 
-/** Every call on its own, as before the shared door: a 429 is repeated below the counting, whatever was asked. */
+/** Every call on its own, as before the shared door: a 429 without an answer is repeated below the counting, whatever was asked. */
 async function callOutside(parts: DoorTransportParts, request: DoorRequest, caller: Caller): Promise<Ended> {
   const methods = methodsOf(request.payload);
   let budgetMs = RETRY_BUDGET_MS;
@@ -271,8 +271,7 @@ async function callOutside(parts: DoorTransportParts, request: DoorRequest, call
 
     const ended = await send(parts, request, { caller, isTry: undefined, methods });
     const remainingMs = caller.deadline === undefined ? undefined : caller.deadline - performance.now();
-    const { retryAfterMs, status } = ended;
-    const delayMs = retryDelayMs({ attempt, budgetMs, remainingMs, retryAfterMs, status });
+    const delayMs = ended.result === 'busy' ? retryDelayMs({ ...ended, attempt, budgetMs, remainingMs }) : undefined;
     if (delayMs === undefined) return ended;
 
     if (!(await pause(withRandomPart(delayMs, parts.door.random), caller))) return ended;
@@ -288,8 +287,10 @@ function callResult(method: string, ended: Omit<Ended, 'result'>, caller: Caller
   // words only that the credit is used up.
   if (status === HTTP_PAYMENT_REQUIRED) return 'credit';
   if (code !== undefined && (error as RpcError).message.toLowerCase().includes(NO_CREDIT_TEXT)) return 'credit';
-  if (status === HTTP_TOO_MANY_REQUESTS) return 'busy';
   if (error === undefined) return 'ok';
+  // With a result, or with a code that can mean that the transaction has landed, a 429 is no refusal. A repeat would hide
+  // that answer behind a later one, and the payment would look unsent.
+  if (status === HTTP_TOO_MANY_REQUESTS && code !== RPC_CODE_CHECKED) return 'busy';
   if (code !== undefined) return rpcResult(method, code);
   return isAborted(caller) && !isTimeout(caller.signal?.reason) ? 'cancelled' : 'lost';
 }

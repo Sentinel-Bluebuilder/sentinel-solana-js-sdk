@@ -17,3 +17,6 @@ the paymaster gets our own list of signatures|src/tx/prepare.ts|s/signatures: \{
 the paymaster gets our own bytes|src/tx/prepare.ts|s/messageBytes: new Uint8Array\(messageBytes\)/messageBytes/|tests/tx/paymaster.test.ts
 the answer of the paymaster is read again after the check|src/tx/prepare.ts|s/structuredClone\(signed\.signatures\)/signed.signatures/|tests/tx/paymaster.test.ts
 an old signature of a wallet is taken|src/tx/prepare.ts|s/  if \(paymaster === undefined\) texts\.push[^\n]*\n//|tests/tx/used-messages.test.ts
+a 429 with a result is repeated|src/door/door.ts|s/  if \(error === undefined\) return 'ok';\n/  if (status === HTTP_TOO_MANY_REQUESTS && error === undefined) return 'busy';\n  if (error === undefined) return 'ok';\n/|tests/tx/branches.test.ts
+a 429 that says already processed is repeated|src/door/door.ts|s/ && code !== RPC_CODE_CHECKED//|tests/tx/branches.test.ts
+without the door a 429 with an answer is repeated|src/door/door.ts|s/ended\.result === 'busy' \? (retryDelayMs\([^\n]*\)) : undefined;/$1;/|tests/tx/branches.test.ts
