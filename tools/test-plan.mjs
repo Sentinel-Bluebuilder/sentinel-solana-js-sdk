@@ -244,6 +244,8 @@ const FIXED = {
     ['network-question-fails', 'a failed question for the network says so, and nothing is signed'],
     ['check-passes-on-stop-and-slot', 'each read of a check hears of a stop and asks for the slot of the caller'],
     ['delegation-taken-back', 'a delegation that was taken back counts for nothing'],
+    ['missing-limit-is-no-permission', 'what is no amount as a limit is refused before anything is asked; 0 is a limit'],
+    ['sol-at-the-user-address', 'SOL at the address of the user account stops no payment'],
     ['answer-without-a-slot', 'an answer that hides how old it is does not pass when a slot was asked for'],
     ['instruction-without-accounts', 'it is sent in both versions, and the recent fees are still asked for'],
     ['simulation-half-answered', 'without logs the error of the program is still named; without an error it is a good one'],

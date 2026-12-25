@@ -32,6 +32,7 @@ const VOUCHER_KEY = getAddressDecoder().decode(new Uint8Array(32).fill(0x66).fil
 const CLOCK = address('SysvarC1ock11111111111111111111111111111111');
 // eslint-disable-next-line sentinel/no-address -- the same on every network
 const TOKEN_2022 = address('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
+const SYSTEM = address('11111111111111111111111111111111');
 const NOW = 1_800_000_000n;
 const AT = { programAddress: PROGRAM };
 
@@ -379,6 +380,7 @@ describe('T4/check-before-channel', () => {
     fake.set(addressOf(50), PROGRAM, dvpn.getChannelEncoder().encode(value));
     await expect(sdk.user.checkChannel(channel())).rejects.toMatchObject({
       channels: [{ address: addressOf(50) }],
+      message: 'a channel is open already',
       reason: 'channelExists',
     });
     await expect(sdk.user.checkChannel(channel({ allowAnother: true }))).resolves.toBeDefined();
@@ -670,6 +672,41 @@ describe('T4/close-a-running-subscription', () => {
   it('takes no answer that is older than the caller allows', async () => {
     await expect(closing({ minContextSlot: 101n })).rejects.toMatchObject({ name: 'ServerBehindError' });
     await expect(closing({ signal: AbortSignal.abort(new Error('stopped')) })).rejects.toThrow('stopped');
+  });
+});
+
+describe('T4/missing-limit-is-no-permission', () => {
+  const stream = (maxRatePerHour: unknown): ChannelQuery =>
+    channel({ terms: { kind: 'stream', maxRatePerHour: maxRatePerHour as bigint } });
+  const plan = (maxPrice: unknown): Promise<unknown> =>
+    sdk.user.checkSubscription({ maxPrice: maxPrice as bigint, plan: PLAN, signer: OWNER });
+
+  it.each([undefined, null, Number.NaN, 1_000, '1000', -1n, 2n ** 64n])(
+    '%s is refused before anything is asked',
+    async (value) => {
+      await expect(plan(value)).rejects.toThrow('maxPrice is not a bigint');
+      await expect(sdk.user.checkChannel(stream(value))).rejects.toThrow('maxRatePerHour is not a bigint');
+      if (value !== -1n) {
+        const wrong = channel({ escrow: value as bigint });
+        await expect(sdk.user.checkChannel(wrong)).rejects.toThrow(value === null ? 'more than zero' : 'escrow is not');
+      }
+      expect(fake.requests).toEqual([]);
+    },
+  );
+
+  it('a limit of 0 is a limit', async () => {
+    expect(await reasonOf(plan(0n))).toBe('priceTooHigh');
+    expect(await reasonOf(sdk.user.checkChannel(stream(0n)))).toBe('priceTooHigh');
+  });
+});
+
+describe('T4/sol-at-the-user-address', () => {
+  it('stops no payment, and counts as no credit', async () => {
+    const [user] = await dvpn.findUserPda({ owner: OWNER.address }, AT);
+    fake.set(user, SYSTEM, zeros(0));
+    await expect(sdk.user.checkChannel(channel())).resolves.toBeDefined();
+    await setWallet({ amount: 999n });
+    expect(await reasonOf(sdk.user.checkChannel(channel()))).toBe('balanceTooLow');
   });
 });
 

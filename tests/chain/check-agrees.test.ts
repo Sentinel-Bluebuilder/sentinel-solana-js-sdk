@@ -244,6 +244,17 @@ describeChain('T3/check-agrees/channel', () => {
     await channelStops('grantMissing', dvpn.DVPN_ERROR__GRANT_EXPIRED, 1_000n, order);
   });
 
+  it('takes an address of the user account that only holds SOL for free: anybody can send some there', async () => {
+    const [address] = await dvpn.findUserPda({ owner: market.user.address }, AT);
+    const held = market.chain.balanceOf(market.user.token);
+    await market.send(sendSol(friend.signer, address, market.chain.rentOf(0n)), friend);
+    const { events } = await channelLands(1_000n);
+    expect(events.at(-1)).toMatchObject({ name: 'ChannelOpened' });
+    expect(market.chain.balanceOf(market.user.token)).toBe(held - 1_000n);
+    // Now the program holds an account there, and the check reads it.
+    await channelLands(1_000n);
+  });
+
   it('lets a stream through at the price of the node', async () => {
     const { user } = market.chain.sdk;
     const { signer } = market.user;

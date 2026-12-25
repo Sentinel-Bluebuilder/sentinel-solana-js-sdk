@@ -67,3 +67,8 @@ a number that no code can have gives a name|src/core/tx-error.ts|s/ \x7c\x7c cod
 words after a depth do not matter|src/core/tx-error.ts|s/ \x7c\x7c rest\.length > 0 \?/ ?/|tests/core/tx-error.test.ts
 a named error may stand inside a line|src/core/tx-error.ts|s/\/\^Program log: AnchorError/\/Program log: AnchorError/|tests/core/tx-error.test.ts
 a named error may go on in the next line|src/core/tx-error.ts|s/Error Message: \(\.\*\)\$\/;/Error Message: (.*)\/;/|tests/core/tx-error.test.ts
+a missing escrow is asked about|src/sdk/check.ts|s/  checkAmounts\(\{ escrow \}\);\n//|tests/sdk/sdk.test.ts
+a missing limit of a stream is no limit|src/sdk/check.ts|s/  else checkAmounts\(\{ maxRatePerHour: [^\n]+\n//|tests/sdk/sdk.test.ts
+a missing limit for a plan is no limit|src/sdk/check.ts|s/  checkAmounts\(\{ maxPrice \}\);\n//|tests/sdk/sdk.test.ts
+SOL at the address of the user account stops the user|src/sdk/check.ts|s/user\.owner === programId \? (client\.users\.decode\(user\)\.value\.balance) : 0n/user.data === undefined ? 0n : $1/|tests/sdk/sdk.test.ts
+the text of an open channel is gone|src/sdk/check.ts|s/'a channel is open already'/''/|tests/sdk/sdk.test.ts
