@@ -1,11 +1,11 @@
-an unknown basis passes|src/session/session.ts|s/parseBasis\(basis\) === 'per_hour'/basis === 'per_hour'/|tests/session/session.test.ts
+an unknown basis passes|src/session/session.ts|s/price: parseBasis\(basis\) ===/price: basis ===/|tests/session/session.test.ts
 owed rounds down|src/session/session.ts|s/\(value \+ divisor - 1n\) \/ divisor/value \/ divisor/|tests/session/session.test.ts tests/generated/vectors.test.ts
 results are not capped|src/session/session.ts|s/value < MAX_U64 \? value : MAX_U64/value/|tests/session/session.test.ts tests/generated/vectors.test.ts
-the cap is one too low|src/session/session.ts|s/0xffff_ffff_ffff_ffffn/0xffff_ffff_ffff_fffen/|tests/session/session.test.ts tests/generated/vectors.test.ts
+the cap is one too low|src/session/amounts.ts|s/0xffff_ffff_ffff_ffffn/0xffff_ffff_ffff_fffen/|tests/session/session.test.ts tests/generated/vectors.test.ts
 a GB is 2 to the power of 30|src/session/session.ts|s/1_000_000_000n/1_073_741_824n/|tests/session/session.test.ts tests/generated/vectors.test.ts
-an hour is priced as a GB|src/session/session.ts|s/basis === 'per_hour' \? SECONDS_PER_HOUR : BYTES_PER_GB/BYTES_PER_GB/|tests/session/session.test.ts tests/generated/vectors.test.ts
-time is paid as traffic|src/session/session.ts|s/basis === 'per_hour' \? usage\.seconds : //|tests/session/session.test.ts tests/generated/vectors.test.ts
-sent bytes are free|src/session/session.ts|s/usage\.rxBytes \+ usage\.txBytes/usage.rxBytes/|tests/session/session.test.ts tests/generated/vectors.test.ts
+an hour is priced as a GB|src/session/session.ts|s/parseBasis\(basis\) === 'per_hour' \? SECONDS_PER_HOUR : BYTES_PER_GB/BYTES_PER_GB/|tests/session/session.test.ts tests/generated/vectors.test.ts
+time is paid as traffic|src/session/session.ts|s/if \(parseBasis\(basis\) === 'per_hour'\)/if (false)/|tests/session/session.test.ts tests/generated/vectors.test.ts
+sent bytes are free|src/session/session.ts|s/rxBytes \+ txBytes/rxBytes/|tests/session/session.test.ts tests/generated/vectors.test.ts
 headroom goes below zero|src/session/session.ts|s/paid > owed \? paid - owed : 0n/paid - owed/|tests/session/session.test.ts tests/generated/vectors.test.ts
 the block is left out of the tolerance|src/session/session.ts|s/\(local \+ block\)/(local)/|tests/session/session.test.ts tests/generated/vectors.test.ts
 every basis is accepted|src/session/session.ts|s/if \(found === undefined\) throw new InvalidBasisError\(text\);\n  return found;/return (found ?? text) as Basis;/|tests/session/session.test.ts tests/generated/vectors.test.ts

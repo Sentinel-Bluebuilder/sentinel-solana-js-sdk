@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Payer } from '../../src/session/index.js';
+import * as session from '../../src/session/session.js';
 import type { Terms, Usage } from '../../src/session/session.js';
 
 const BLOCK = 16_000_000n;
@@ -89,6 +90,82 @@ describe('T1/payer-refuses-no-amount', () => {
     expect(() => {
       none.setVoucherRate(2 as unknown as bigint);
     }).toThrow('perSecond is not');
+  });
+});
+
+describe('T1/usage-without-its-fields', () => {
+  const wrong: readonly (readonly [string, unknown])[] = [
+    ['nothing in it', {}],
+    ['other names', { rx: 5n, tx: 5n }],
+    ['NaN', { ...NONE, rxBytes: Number.NaN, txBytes: Number.NaN }],
+    ['Infinity', { ...NONE, rxBytes: Infinity, txBytes: 1 }],
+    ['numbers', { rxBytes: 5, seconds: 5, txBytes: 5 }],
+    ['one count missing', { rxBytes: 5n }],
+    ['a count below nothing', { ...NONE, txBytes: -5n }],
+  ];
+
+  it.each(wrong)('nothing is signed for a usage with %s', (_name, value) => {
+    const usage = value as Usage;
+    const claim = { owed: 0n, settled: 0n, usage };
+    for (const capped of [false, true]) {
+      const payer = newPayer();
+      if (capped) payer.capLead(BLOCK, 0n);
+      payer.recordIssued(1n);
+      const calls = [
+        () => payer.next(usage, NONE),
+        () => payer.next(NONE, usage),
+        () => payer.nextAt(usage, NONE, 1_000),
+        () => payer.closing(usage, NONE),
+        () => payer.closing(NONE, usage),
+        () => payer.counted(usage),
+        () => payer.spentPaid(usage),
+        () => {
+          payer.audit(usage, { ...claim, usage: NONE });
+        },
+        () => {
+          payer.audit(NONE, claim);
+        },
+      ];
+      for (const call of calls) expect(call).toThrow('is not a bigint from 0 to 2^64 - 1');
+      // It is as if they had never been asked.
+      expect(payer.next(NONE, NONE).cumulative).toBeLessThan(100n);
+    }
+  });
+
+  it('by the hour the seconds have to be there', () => {
+    const payer = newPayer({ terms: { basis: 'per_hour', price: PRICE } });
+    expect(() => payer.next({ rxBytes: 0n, txBytes: 0n } as Usage, NONE)).toThrow('seconds is not');
+  });
+
+  it('counts whose sum is above the largest amount are that amount', () => {
+    expect(session.amountOf({ ...NONE, rxBytes: MAX_U64, txBytes: 1n }, 'per_gb')).toBe(MAX_U64);
+  });
+});
+
+describe('T1/no-such-basis', () => {
+  const basis = 'perHour' as Terms['basis'];
+
+  it('is refused everywhere, and not taken for the GB', () => {
+    const limits = { configured: 0n, maximum: GB, minimum: BLOCK };
+    for (const call of [
+      () => newPayer({ terms: { basis, price: PRICE } }),
+      () => session.amountOf(NONE, basis),
+      () => session.owed(basis, PRICE, 1n),
+      () => session.unitOf(basis),
+      () => session.prepayBlock({ basis, price: PRICE }, limits),
+    ]) {
+      expect(call).toThrow(session.InvalidBasisError);
+    }
+  });
+
+  it.each(['configured', 'maximum', 'minimum'])('a block without the limit "%s" is refused', (name) => {
+    const limits = {
+      configured: 0n,
+      maximum: GB,
+      minimum: BLOCK,
+      [name]: undefined,
+    } as unknown as session.PrepayLimits;
+    expect(() => session.prepayBlock({ basis: 'per_gb', price: PRICE }, limits)).toThrow(`${name} is not a bigint`);
   });
 });
 

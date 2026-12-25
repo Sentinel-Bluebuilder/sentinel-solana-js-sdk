@@ -1,5 +1,5 @@
 a price is rounded down|src/session/session.ts|s/value \+ divisor - 1n/value/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
-only received traffic counts|src/session/session.ts|s/usage\.rxBytes \+ usage\.txBytes/usage.rxBytes/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
+only received traffic counts|src/session/session.ts|s/rxBytes \+ txBytes/rxBytes/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 what is ahead can be negative|src/session/session.ts|s/paid > owed \? paid - owed : 0n/paid - owed/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 the block does not count for the tolerance|src/session/session.ts|s/\(local \+ block\)/(local)/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 a block can be above the maximum|src/session/session.ts|s/wanted < maximum \? wanted : maximum/wanted/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts

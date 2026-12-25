@@ -1,5 +1,6 @@
+import { checkAmounts, MAX_U64 } from './amounts.js';
 import { EscrowExhaustedError, OwedMismatchError, SettledChangedError, UsageMismatchError } from './payer-errors.js';
-import { amountOf, headroom, owed, PrepayTooSmallError, PrepayZeroError, tolerance } from './session.js';
+import { amountOf, headroom, owed, PrepayTooSmallError, PrepayZeroError, tolerance, validateTerms } from './session.js';
 import type { Terms, Usage } from './session.js';
 
 /** A voucher goes at half of the pace that the node allows: one in so many permitted ones. */
@@ -9,7 +10,6 @@ const LEAD_FACTOR = 1.5;
 const LEAD_HALF_LIFE_MS = 2_000;
 const LEFT_AFTER_HALF_LIFE = 0.5;
 const MAX_TOLERANCE_PERCENT = 255;
-const MAX_U64 = 0xffff_ffff_ffff_ffffn;
 const MIB = 1_048_576n;
 const NS_PER_MS = 1e6;
 const NS_PER_SECOND = 1e9;
@@ -125,6 +125,7 @@ export class Payer {
 
   constructor({ block, escrow, terms, tolerancePercent }: PayerOptions) {
     checkAmounts({ block, escrow, price: terms.price });
+    validateTerms(terms);
     if (!Number.isInteger(tolerancePercent) || tolerancePercent < 0 || tolerancePercent > MAX_TOLERANCE_PERCENT) {
       throw new RangeError('tolerancePercent is not a whole number from 0 to 255');
     }
@@ -389,14 +390,6 @@ export class Payer {
 
 function add(a: bigint, b: bigint): bigint {
   return least(a + b, MAX_U64);
-}
-
-/** Refuses what is no amount of the chain: with undefined as the escrow the payer would sign without a limit. */
-function checkAmounts(amounts: Readonly<Record<string, unknown>>): void {
-  for (const [name, amount] of Object.entries(amounts)) {
-    if (typeof amount === 'bigint' && amount >= 0n && amount <= MAX_U64) continue;
-    throw new RangeError(`${name} is not a bigint from 0 to 2^64 - 1`);
-  }
 }
 
 function least(a: bigint, b: bigint): bigint {

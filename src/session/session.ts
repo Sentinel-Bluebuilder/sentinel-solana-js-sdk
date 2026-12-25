@@ -1,6 +1,6 @@
 import { SECONDS_PER_HOUR } from '../program/program.js';
+import { checkAmounts, MAX_U64 } from './amounts.js';
 
-const MAX_U64 = 0xffff_ffff_ffff_ffffn;
 const PERCENT = 100n;
 
 /** The smallest price of a prepaid block, in base units. */
@@ -78,9 +78,14 @@ export interface Usage {
   readonly txBytes: bigint;
 }
 
-/** How much of the usage the price applies to: bytes or seconds. */
-export function amountOf(usage: Usage, basis: Basis): bigint {
-  return basis === 'per_hour' ? usage.seconds : saturate(usage.rxBytes + usage.txBytes);
+/** How much of the usage the price applies to: bytes or seconds. A count that is missing is refused, not guessed. */
+export function amountOf({ rxBytes, seconds, txBytes }: Usage, basis: Basis): bigint {
+  if (parseBasis(basis) === 'per_hour') {
+    checkAmounts({ seconds });
+    return seconds;
+  }
+  checkAmounts({ rxBytes, txBytes });
+  return saturate(rxBytes + txBytes);
 }
 
 /** What is paid ahead of what is owed, in base units. */
@@ -102,6 +107,7 @@ export function parseBasis(text: string): Basis {
 
 /** The size of a prepaid block, in bytes or in seconds, that both sides accept. */
 export function prepayBlock(terms: Terms, { configured, maximum, minimum }: PrepayLimits): bigint {
+  checkAmounts({ configured, maximum, minimum, price: terms.price });
   if (minimum > maximum) throw new PrepayExceedsMaximumError();
 
   const floor = terms.price > 0n ? unitOf(terms.basis) / terms.price + 1n : 0n;
@@ -124,7 +130,7 @@ export function tolerance(local: bigint, block: bigint, percent: number): bigint
 
 /** How many bytes or seconds the price is for. */
 export function unitOf(basis: Basis): bigint {
-  return basis === 'per_hour' ? SECONDS_PER_HOUR : BYTES_PER_GB;
+  return parseBasis(basis) === 'per_hour' ? SECONDS_PER_HOUR : BYTES_PER_GB;
 }
 
 /** Refuses terms with an unknown basis. */
