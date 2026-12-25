@@ -14,6 +14,7 @@ import type { Address, Blockhash, KeyPairSigner, Transaction, TransactionSigner 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
+import type { DoorTransport } from '../../src/door/door.js';
 import { DVPN_PROGRAM_ADDRESS } from '../../src/generated/dvpn/index.js';
 import { BlockhashExpiredError, IndeterminateError, UnsentError } from '../../src/tx/errors.js';
 import type { InFlight } from '../../src/tx/inflight.js';
@@ -341,5 +342,55 @@ describe('T4/equal-payment-without-a-new-blockhash', () => {
     expect(error.message).toContain('an equal transaction was sent before');
     expect(fake.calls('getLatestBlockhash') - before).toBe(20);
     expect(fake.sent).toHaveLength(1);
+  });
+});
+
+describe('T4/instruction-without-accounts', () => {
+  it.each([0, 1] as const)('is sent in version %i, and the recent fees are still asked for', async (version) => {
+    const { fake, logs, newSender, signer } = await setUp();
+    const bare = { data: Uint8Array.of(7), programAddress: SYSTEM };
+    await newSender({ priorityFeeMode: 'auto' }).send(signer, [bare], { version });
+    const [sent] = fake.sent;
+    if (sent === undefined) throw new Error('nothing was sent');
+    expect(dataOf(sent).at(-1)).toEqual([7]);
+    expect(fake.calls('getRecentPrioritizationFees')).toBe(1);
+    expect(logs.join('\n')).not.toContain('no priority fee');
+  });
+});
+
+describe('T4/simulation-half-answered', () => {
+  it('names the error of the program also without logs', async () => {
+    const { fake, newSender, signer } = await setUp();
+    fake.simulate = () => ({ err: { InstructionError: [0, { Custom: 6000 }] }, logs: null });
+    const error = await failure(newSender().send(signer, [instruction(DVPN_PROGRAM_ADDRESS)]));
+    expect(error).toBeInstanceOf(UnsentError);
+    expect(findCause(error, ProgramError)?.code).toBe(6000);
+  });
+
+  it('takes an answer that names no error for one without an error, as Go does', async () => {
+    const { fake, newSender, signer } = await setUp();
+    const result = { context: { slot: 100 }, value: { logs: [], unitsConsumed: 5_000 } };
+    fake.fault = (method) => (method === 'simulateTransaction' ? { result } : undefined);
+    await newSender().send(signer, payOne(signer));
+    expect(fake.sent).toHaveLength(1);
+  });
+});
+
+describe('T4/blockhash-at-the-commitment', () => {
+  it.each([
+    ['confirmed', [{ commitment: 'confirmed' }]],
+    // Kit leaves "finalized" out, because it is what a server takes when nothing is named.
+    ['finalized', []],
+  ] as const)('asks for a blockhash that is %s when the sender wants that', async (commitment, params) => {
+    const { fake, newSender, signer } = await setUp();
+    fake.landedStatus = commitment;
+    const asked: unknown[] = [];
+    const transport: DoorTransport = (request) => {
+      const call = request.payload as { method: string; params: unknown };
+      if (call.method === 'getLatestBlockhash') asked.push(call.params);
+      return fake.client.transport(request);
+    };
+    await newSender({ commitment }, { client: { transport } }).send(signer, payOne(signer));
+    expect(asked).toEqual([params]);
   });
 });

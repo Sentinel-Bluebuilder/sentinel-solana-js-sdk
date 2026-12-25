@@ -41,7 +41,7 @@ export interface SentTransaction {
 export interface SimulateResult {
   readonly err?: unknown;
   readonly fee?: number | null;
-  readonly logs?: readonly string[];
+  readonly logs?: readonly string[] | null;
   /** In the order of the accounts of the message. */
   readonly postBalances?: readonly number[] | null;
   readonly preBalances?: readonly number[] | null;

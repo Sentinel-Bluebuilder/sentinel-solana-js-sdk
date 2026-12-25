@@ -1,7 +1,12 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { createSolanaRpc, SOLANA_ERROR__MALFORMED_BIGINT_STRING, SolanaError } from '@solana/kit';
+import {
+  createSolanaRpc,
+  SOLANA_ERROR__ADDRESSES__INVALID_BYTE_LENGTH,
+  SOLANA_ERROR__MALFORMED_BIGINT_STRING,
+  SolanaError,
+} from '@solana/kit';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { RpcError, RpcLostError } from '../../src/door/rpc-error.js';
@@ -145,12 +150,15 @@ describe('failures from the door', () => {
     expect(readRpcFailure(new RpcLostError('lost', { neverConnected: true }))).toStrictEqual({ notConnected: true });
     // An error of Kit itself, not of a server.
     expect(readRpcFailure(new SolanaError(SOLANA_ERROR__MALFORMED_BIGINT_STRING, { value: 'x' }))).toStrictEqual({});
+    const badAddress = new SolanaError(SOLANA_ERROR__ADDRESSES__INVALID_BYTE_LENGTH, { actualLength: 1 });
+    expect(readRpcFailure(badAddress)).toStrictEqual({});
   });
 });
 
 describe('namesBlockhash', () => {
   it('needs the words of a server that answered with a code', async () => {
     expect(namesBlockhash(await failure(await serve(code(-32002))))).toBe(true);
+    expect(namesBlockhash(await failure(await serve(code(0))))).toBe(true);
     const refused = new RpcError('Blockhash not found', { code: -32002 });
     expect(namesBlockhash(new Error('sending', { cause: refused }))).toBe(true);
     expect(namesBlockhash(new RpcError('account not found', { code: -32002 }))).toBe(false);

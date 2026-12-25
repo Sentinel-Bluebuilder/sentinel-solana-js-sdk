@@ -72,6 +72,11 @@ describe('T1/program-texts', () => {
       expect(read({ uri, uriLen: 129 })).toBe('');
     }
   });
+
+  it('leaves out no mark at the beginning of an address, as it is on the chain', () => {
+    const uri = Uint8Array.of(0xef, 0xbb, 0xbf, 0x61);
+    expect(program.nodeUri({ uri, uriLen: 4 })).toBe('\uFEFFa');
+  });
 });
 
 describe('T1/program-permissions', () => {

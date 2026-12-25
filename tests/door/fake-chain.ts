@@ -98,6 +98,8 @@ export async function run<T>(promise: Promise<T>): Promise<T> {
 
 export const times = (chain: FakeChain): readonly number[] => chain.arrivals.map(({ atMs }) => atMs);
 
+/** The clock does not begin at 0: at 0 a time and the time since then are the same, and a mistake would not show. */
 export function useFakeClock(): void {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] });
+  vi.advanceTimersByTime(5_000_000);
 }

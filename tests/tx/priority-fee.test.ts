@@ -16,6 +16,7 @@ describe('estimatePriorityFee (T1/go/tx/tx/TestEstimatePriorityFee)', () => {
     ['the same in any order', [...samples].reverse(), 1_000_000n, 4_000n],
     ['never more than the cap', samples, 100n, 100n],
     ['nothing below the threshold', low, 1_000_000n, 0n],
+    ['a fee at the very threshold', [{ prioritizationFee: 1_000n, slot: 1n }], 1_000_000n, 200n],
     ['the cap when the product passes 64 bits', [{ prioritizationFee: 2n ** 64n - 1n, slot: 1n }], 7n, 7n],
   ])('gives %s', (_, given, cap, expected) => {
     expect(estimatePriorityFee(given, UNITS, cap)).toBe(expected);

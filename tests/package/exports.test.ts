@@ -58,6 +58,24 @@ describe('the errors that a caller tells apart', () => {
     expect(error).toMatchObject({ channels: [], name: 'CheckError', reason: 'channelExists' });
   });
 
+  // An app that has the package twice, or that is made small, can only go by the name.
+  it.each([
+    ['BatchNotSortedError', new sdk.BatchNotSortedError(1)],
+    ['BatchTooLargeError', new sdk.BatchTooLargeError(2, 1)],
+    ['InvalidCountryError', new sdk.InvalidCountryError('x')],
+    ['InvalidIdError', new sdk.InvalidIdError('x')],
+    ['InvalidVoucherSignatureError', new sdk.voucher.InvalidVoucherSignatureError()],
+    ['MintMismatchError', new sdk.MintMismatchError(addressOf(1), addressOf(2))],
+    ['PreviewUnavailableError', new sdk.PreviewUnavailableError('x')],
+  ])('%s has its name (T4/error-keeps-its-name)', (name, error) => {
+    expect(error.name).toBe(name);
+  });
+
+  it('a promise that nobody has the transaction keeps its cause', () => {
+    const cause = new Error('down');
+    expect(new sdk.NotHandedOverError(cause).cause).toBe(cause);
+  });
+
   it('an empty answer says so', () => {
     expect(new sdk.EmptyAnswerError()).toMatchObject({ name: 'EmptyAnswerError' });
   });

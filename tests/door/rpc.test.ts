@@ -48,6 +48,7 @@ describe('T1/go/cli/rpc/TestDefaultRPCConfig', () => {
 
   it('has no address for mainnet, on purpose (T1/mainnet-needs-address)', () => {
     expect(() => defaultRpcConfig('mainnet')).toThrow(InvalidConfigError);
+    expect(() => defaultRpcConfig('mainnet')).toThrow('url required: mainnet has no default address');
     const urls = { url: 'https://rpc.example.org', wsUrl: 'wss://rpc.example.org' };
     expect(defaultRpcConfig('mainnet', urls)).toMatchObject(urls);
   });
@@ -75,6 +76,11 @@ describe('T1/go/cli/commitment/TestValidate_RefusesTheProcessedCommitment', () =
     expect(() => {
       validateRpcConfig(config);
     }).toThrow(new RegExp(`^invalid configuration: ${field} `));
+  });
+
+  it('a connected client can listen', () => {
+    const { rpcSubscriptions } = connect(defaultRpcConfig('devnet'));
+    expect(rpcSubscriptions.slotNotifications).toBeTypeOf('function');
   });
 
   it('a client for calls refuses a time limit that would be over at once', () => {

@@ -374,9 +374,12 @@ describe('the fallback', () => {
   it('is refused when an instruction needs a key that nobody has (T1/go/tx/paymaster/TestSender_Send_PaymasterRefusesUnknownSigner)', async () => {
     const { fake, logs, newSender, signer } = await setUp();
     const key = await generateKeyPairSigner();
-    const paymaster = paymasterWith(key, { address: unreachable, fallsBack: true });
+    const ask = vi.fn(unreachable);
+    const paymaster = paymasterWith(key, { address: ask, fallsBack: true });
     const forgotten = [transfer(address(blockhashOf(1)), signer.address)];
-    const error = await failure(newSender({}, { paymaster }).send(signer, forgotten));
+    const error = await failure(newSender({ retries: 2 }, { paymaster }).send(signer, forgotten));
+    // Another try would miss the same key.
+    expect(ask).toHaveBeenCalledTimes(1);
     expect(error).toBeInstanceOf(UnsentError);
     expect(error.message).toContain('not falling back: unknown signer');
     expect(findCause(error, UnknownSignerError)).toBeDefined();

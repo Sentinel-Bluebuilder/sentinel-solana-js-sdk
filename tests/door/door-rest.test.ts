@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createDoorTransport, Door } from '../../src/door/door.js';
 import { REST_CREDIT_MS, withRandomPart } from '../../src/door/door-rest.js';
-import { RpcError, RpcRefusedError } from '../../src/door/rpc-error.js';
+import { RpcError, RpcLostError, RpcRefusedError } from '../../src/door/rpc-error.js';
 import {
   busy,
   call,
@@ -88,6 +88,7 @@ describe('T1/go/cli/door_internal/TestDoor_NoWaitThatOutlastsTheCaller', () => {
     await run(failure(call(chain, READ, { deadline })));
     const error = await run(failure(call(chain, SEND, { deadline })));
     expect(codeOf(error)).toBe(429); // every caller knows it as a refusal
+    expect(error).toMatchObject({ reason: 'resting' });
     expect(performance.now() - start).toBe(0);
     expect(chain.arrivals).toHaveLength(1);
   });
@@ -103,6 +104,7 @@ describe('T1/go/cli/door_internal/TestDoor_WhatIsRepeated', () => {
     { name: 'send, busy inside a 200', first: inside(-32429), method: SEND, requests: 1, code: -32429 },
     { name: 'send, server behind', first: inside(-32005), method: SEND, requests: 1, code: -32005 },
     { name: 'health, server behind', first: inside(-32005), method: 'getHealth', requests: 1, code: -32005 },
+    { name: 'health, busy', first: inside(-32429), method: 'getHealth', requests: 2 },
     { name: 'read, internal error', first: inside(-32603), method: READ, requests: 2 },
     { name: 'send, internal error', first: inside(-32603), method: SEND, requests: 1, code: -32603 },
     { name: 'read, a clear no', first: inside(-32602), method: READ, requests: 1, code: -32602 },
@@ -124,6 +126,24 @@ describe('T1/go/cli/door_internal/TestDoor_LostAnswer', () => {
     const chain = fakeChain(() => ({ error: cut }));
     expect(await run(failure(call(chain, method)))).toBe(cut);
     expect(chain.arrivals).toHaveLength(requests);
+  });
+
+  it.each([
+    ['after a timeout', { timedOut: true }],
+    ['when no connection was made', { neverConnected: true }],
+  ])('a read does not go out again %s', async (_, details) => {
+    const chain = fakeChain(() => ({ error: new RpcLostError('no answer', details) }));
+    expect(await run(failure(call(chain, READ)))).toBeInstanceOf(RpcLostError);
+    expect(chain.arrivals).toHaveLength(1);
+  });
+
+  it.each([
+    ['lost', { error: cut }],
+    ['refused inside a 200', inside(-32429)],
+  ])('a batch with one send in it goes out once when it is %s', async (_, answer) => {
+    const chain = fakeChain(() => answer);
+    await run(failure(chain.transport({ payload: [{ method: READ }, { method: SEND }] })));
+    expect(chain.arrivals).toHaveLength(1);
   });
 });
 
@@ -179,6 +199,18 @@ describe('T1/go/cli/door_internal/TestDoor_OutOfCredit', () => {
     expect(log).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith(expect.stringContaining('out of credit'));
   });
+
+  it('says so again when the credit is used up a second time', async () => {
+    const chain = fakeChain((request) => (request === 2 ? GOOD : { error: new RpcError('pay', { status: 402 }) }));
+    const log = vi.fn();
+    chain.door.setLog(log);
+    await run(failure(call(chain, READ)));
+    await vi.advanceTimersByTimeAsync(REST_CREDIT_MS);
+    await run(call(chain, READ));
+    expect(log).toHaveBeenCalledTimes(1);
+    await run(failure(call(chain, READ)));
+    expect(log).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('T1/go/cli/door_internal/TestDoor_ACancelledTryIsHandedOver', () => {
@@ -218,6 +250,78 @@ describe('T1/go/cli/door_internal/TestDoor_ATryWhoseDeadlinePassesIsHandedOver',
     expect(await run(gaveUp)).toMatchObject({ name: 'TimeoutError' });
     await run(other);
     expect(times(chain)[2]).toBe(3 * SECOND); // taken over when the deadline passed
+  });
+});
+
+describe('the rest of a server ends only with the answer to the call that tries', () => {
+  it.each(['before it went out', 'on its way', 'by its deadline'])(
+    'a try that ended %s: one call tries next, and the others wait',
+    async (how) => {
+      const chain = fakeChain((request) => (request === 1 ? inside(-32429) : { takesMs: HOUR }));
+      await run(failure(call(chain, SEND)));
+      await vi.advanceTimersByTimeAsync(SECOND);
+
+      const first = new AbortController();
+      if (how === 'before it went out') first.abort();
+      const end = how === 'by its deadline' ? { deadline: performance.now() + 10 } : { signal: first.signal };
+      const gaveUp = failure(call(chain, READ, end));
+      await vi.advanceTimersByTimeAsync(10);
+      first.abort();
+      await gaveUp;
+
+      const before = chain.arrivals.length;
+      const others = new AbortController();
+      const ended = Array.from({ length: 3 }, () => failure(call(chain, READ, { signal: others.signal })));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(chain.arrivals).toHaveLength(before + 1);
+      others.abort();
+      await Promise.all(ended);
+    },
+  );
+
+  it('the late answer to an older call ends nothing, and lets no second call try', async () => {
+    const answers = [{ takesMs: 1500 }, busy(), { takesMs: SECOND }];
+    const chain = fakeChain((request) => answers[request - 1] ?? GOOD);
+    const ended = [call(chain, READ), call(chain, READ)];
+    await vi.advanceTimersByTimeAsync(1600);
+    ended.push(call(chain, READ));
+    await run(Promise.all(ended));
+    expect(times(chain)).toEqual([0, 0, SECOND, 2 * SECOND]);
+  });
+
+  it('a call waits 10 seconds for the try of another one, asleep, and then fails', async () => {
+    const chain = fakeChain((request) => (request === 1 ? inside(-32429) : { takesMs: HOUR }));
+    await run(failure(call(chain, SEND)));
+    await vi.advanceTimersByTimeAsync(SECOND);
+    const caller = new AbortController();
+    const trying = failure(call(chain, READ, { signal: caller.signal }));
+    await vi.advanceTimersByTimeAsync(0);
+
+    const start = performance.now();
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+    expect(await run(failure(call(chain, READ)))).toMatchObject({ reason: 'resting' });
+    expect(performance.now() - start).toBe(10 * SECOND);
+    expect(timers).toHaveBeenCalledTimes(1);
+    timers.mockRestore();
+    expect(chain.arrivals).toHaveLength(2);
+    caller.abort();
+    await trying;
+  });
+});
+
+describe('a call with a signal and a deadline', () => {
+  it.each([
+    ['the signal', 'AbortError', 10],
+    ['the deadline', 'TimeoutError', SECOND],
+  ])('ends with %s when that comes first', async (which, name, afterMs) => {
+    const chain = fakeChain(() => ({ takesMs: HOUR }));
+    const start = performance.now();
+    const caller = new AbortController();
+    const ended = failure(call(chain, SEND, { deadline: start + SECOND, signal: caller.signal }));
+    await vi.advanceTimersByTimeAsync(10);
+    if (which === 'the signal') caller.abort();
+    expect(await run(ended)).toMatchObject({ name });
+    expect(performance.now() - start).toBe(afterMs);
   });
 });
 
@@ -352,6 +456,14 @@ describe('every call on its own, without the shared door', () => {
     expect(performance.now() - start).toBe(2 * SECOND);
   });
 
+  it('its refusals do not hold the calls that use the door', async () => {
+    const chain = fakeChain(() => busy(4 * SECOND), { off: true });
+    const ended = failure(call(chain, READ));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(await chain.door.pass({ leftMs: 0 }, 'normal', [READ])).toBe(false);
+    await run(ended);
+  });
+
   it('gives the refusal of the server when the caller stops during a wait', async () => {
     const chain = fakeChain(() => busy(SECOND), { off: true });
     const controller = new AbortController();
@@ -381,6 +493,12 @@ describe('T4/door-counts-equal-wire: how a call that the caller ended is counted
 });
 
 describe('answers and calls in an odd form', () => {
+  it('a server that is behind has answered the question for its health', async () => {
+    const chain = fakeChain(() => inside(-32005));
+    await run(failure(call(chain, 'getHealth')));
+    expect(chain.door.calls()).toEqual([{ count: 1, method: 'getHealth', result: 'answered' }]);
+  });
+
   it('a 429 as the code of an error inside a 200 is a busy server', async () => {
     const chain = fakeChain((request) => (request === 1 ? inside(429) : GOOD));
     await run(call(chain, READ));

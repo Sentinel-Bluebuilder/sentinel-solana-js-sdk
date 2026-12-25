@@ -188,6 +188,8 @@ describe('Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-sen
     ['no signature', { signature: undefined }, 'signature is not'],
     ['a signature that is cut off', { signature: '1'.repeat(63) }, 'signature is not'],
     ['a signature with a letter that is none', { signature: '0'.repeat(64) }, 'signature is not'],
+    ['a signature that begins with a letter that is none', { signature: `0${'1'.repeat(63)}` }, 'signature is not'],
+    ['a signature that ends with a letter that is none', { signature: `${'1'.repeat(63)}0` }, 'signature is not'],
     ['bytes that became null', { raw: null }, 'raw'],
     ['no bytes in the text', { raw: '' }, 'raw'],
     ['a text that is no base64', { raw: '%%%' }, 'raw'],

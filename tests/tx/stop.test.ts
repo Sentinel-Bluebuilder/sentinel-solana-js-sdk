@@ -158,6 +158,21 @@ describe.each([
     expect(fake.signatures).toHaveLength(1);
   });
 
+  it.each([
+    ['a refusal of the door that is about something else', new RpcRefusedError('credit')],
+    ['an error of the app that has the same reason', Object.assign(new Error('stopped'), { reason: 'cancelled' })],
+  ])('a stop and %s, after the server has the bytes: unclear', async (_name, error) => {
+    const run = await start(withPaymaster);
+    const { fake, pay, stop } = run;
+    const options = onSend(run, async (ask) => {
+      await ask();
+      stop.abort(other);
+      throw error;
+    });
+    expectUnclear(await pay(options), run);
+    expect(fake.signatures).toHaveLength(1);
+  });
+
   it('a stop that the door says came before the call went out', async () => {
     const run = await start(withPaymaster);
     const { fake, pay, stop } = run;

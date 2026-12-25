@@ -534,6 +534,8 @@ describe('T2/confirm/parts', () => {
     ['an entry that is a text', ['confirmed']],
     ['a status without its error', [{ confirmationStatus: 'confirmed', slot: SLOT }]],
     ['a pending status without its error', [{ confirmationStatus: 'processed', slot: SLOT }]],
+    // JSON has no undefined, but a transport of the app can give one.
+    ['a status whose error is undefined', [{ confirmationStatus: 'confirmed', err: undefined, slot: SLOT }]],
   ];
 
   it.each(wrong)('%s is no answer about a signature (T4/status-half-answered)', async (_, value) => {

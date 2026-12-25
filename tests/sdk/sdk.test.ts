@@ -412,6 +412,54 @@ describe('T4/check-grant', () => {
     expect(addressesOf(instruction)).toContain(grant);
     expect(addressesOf(instruction)).toContain(OWNER.address);
   });
+
+  it.each([
+    ['the plan', PLAN],
+    ['its provider', PROVIDER],
+    ['this one subscription', undefined],
+  ])('buys a plan for the owner with a grant for %s', async (_, target) => {
+    const [subscription] = await dvpn.findSubscriptionPda({ owner: OWNER.address, plan: PLAN }, AT);
+    await setWallet({ amount: 500n, delegate: await setConfig(), delegated: 500n });
+    const grant = await setGrant(dvpn.PERM_OPEN_SUBSCRIPTION, 500n, target ?? subscription);
+    const query = { maxPrice: 500n, owner: OWNER.address, plan: PLAN, signer: OTHER };
+    const instruction = await sdk.user.openSubscription(await sdk.user.checkSubscription(query));
+    const { accounts } = dvpn.parseOpenSubscriptionInstruction(
+      instruction as Parameters<typeof dvpn.parseOpenSubscriptionInstruction>[0],
+    );
+    expect(accounts).toMatchObject({
+      grant: { address: grant },
+      owner: { address: OWNER.address },
+      signer: { address: OTHER.address },
+      subscription: { address: subscription },
+    });
+  });
+});
+
+// The reason alone does not say how much is missing, or which of two things is wrong with the wallet.
+describe('the text of a check', () => {
+  const byOther = { owner: OWNER.address, signer: OTHER };
+
+  it.each<[string, () => unknown, Partial<ChannelQuery>]>([
+    [
+      'the local clock is 51 s off the chain',
+      () => {
+        setClock(NOW + 51n);
+      },
+      {},
+    ],
+    ['the owner has no usable token account', () => setWallet({ amount: 1000n, state: 2 }), {}],
+    ['the wallet holds 899 of 900', () => Promise.all([setUser(100n), setWallet({ amount: 899n })]), {}],
+    ['the grant allows 999 of 1000', () => setGrant(dvpn.PERM_OPEN_CHANNEL, 999n, NODE), byOther],
+    ['the owner lets the program take 0 of 1000', () => setGrant(dvpn.PERM_OPEN_CHANNEL, 1000n, NODE), byOther],
+    ['the price is 40, more than 39', () => undefined, { terms: { kind: 'stream', maxRatePerHour: 39n } }],
+  ])('%s; and it names no channel', async (message, change, query) => {
+    await change();
+    await expect(sdk.user.checkChannel(channel(query))).rejects.toMatchObject({
+      channels: [],
+      message,
+      name: 'CheckError',
+    });
+  });
 });
 
 describe('T4/check-before-subscription', () => {

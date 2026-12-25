@@ -1,0 +1,23 @@
+a refusal of the door about credit proves that nothing was sent|src/tx/tx.ts|s/ && error\.reason === 'cancelled' && error/ && error/|tests/tx/stop.test.ts
+an error with the reason of the door proves that nothing was sent|src/tx/tx.ts|s/error instanceof RpcRefusedError && error\.reason === 'cancelled'/(error as RpcRefusedError).reason === 'cancelled'/|tests/tx/stop.test.ts
+a payment that no signer can make is tried again|src/tx/tx.ts|s/again: false, error: new AggregateError/again: true, error: new AggregateError/|tests/tx/paymaster.test.ts
+a status whose error is undefined is an answer|src/tx/confirm.ts|s/ \x7c\x7c entry\.err === undefined//|tests/tx/confirm.test.ts
+a signature may end with any letter|src/tx/inflight.ts|s/(BASE58 = [^\n]+)\$\/;/$1\/;/|tests/tx/inflight.test.ts
+a signature may begin with any letter|src/tx/inflight.ts|s/BASE58 = \/\^/BASE58 = \//|tests/tx/inflight.test.ts
+a fee at the threshold is not paid|src/tx/priority-fee.ts|s/median < FEE_THRESHOLD/median <= FEE_THRESHOLD/|tests/tx/priority-fee.test.ts
+an error of Kit from its high numbers counts as one of the server|src/tx/rpc-failure.ts|s/ && code < FIRST_KIT_CODE//|tests/tx/rpc-failure.test.ts
+the code 0 is no code of the server|src/tx/rpc-failure.ts|s/code <= 0/code < 0/|tests/tx/rpc-failure.test.ts
+a mark at the beginning of an address is dropped|src/program/program.ts|s/'utf-8', \{ ignoreBOM: true \}/'utf-8'/|tests/program/program.test.ts
+the fees of an instruction without accounts are not asked for|src/tx/prepare.ts|s/instruction\.accounts \?\? \[\]/instruction.accounts!/|tests/tx/prepare.test.ts
+an instruction without accounts cannot be sent|src/tx/prepare.ts|s/accounts: named = \[\], programAddress/accounts: named, programAddress/|tests/tx/prepare.test.ts
+a failed simulation without logs hides its reason|src/tx/prepare.ts|s/result\.logs \?\? \[\]/result.logs!/|tests/tx/prepare.test.ts
+a simulation that names no error has failed|src/tx/prepare.ts|s/txError !== null && txError !== undefined/txError !== null/|tests/tx/prepare.test.ts
+the blockhash is asked for at the usual commitment|src/tx/prepare.ts|s/getLatestBlockhash\(\{ commitment: config\.commitment \}\)/getLatestBlockhash()/|tests/tx/prepare.test.ts
+the promise of a paymaster loses its cause|src/tx/paymaster.ts|s/(nobody has the transaction: [^\n]+), \{ cause \}/$1/|tests/package/exports.test.ts
+BatchNotSortedError has no name|src/program/batch.ts|s/override readonly name = 'BatchNotSortedError'/override readonly name = ''/|tests/package/exports.test.ts
+BatchTooLargeError has no name|src/program/batch.ts|s/override readonly name = 'BatchTooLargeError'/override readonly name = ''/|tests/package/exports.test.ts
+InvalidCountryError has no name|src/program/program.ts|s/override readonly name = 'InvalidCountryError'/override readonly name = ''/|tests/package/exports.test.ts
+InvalidIdError has no name|src/program/program.ts|s/override readonly name = 'InvalidIdError'/override readonly name = ''/|tests/package/exports.test.ts
+InvalidVoucherSignatureError has no name|src/voucher/voucher.ts|s/override readonly name = 'InvalidVoucherSignatureError'/override readonly name = ''/|tests/package/exports.test.ts
+MintMismatchError has no name|src/program/client.ts|s/override readonly name = 'MintMismatchError'/override readonly name = ''/|tests/package/exports.test.ts
+PreviewUnavailableError has no name|src/tx/preview.ts|s/override readonly name = 'PreviewUnavailableError'/override readonly name = ''/|tests/package/exports.test.ts

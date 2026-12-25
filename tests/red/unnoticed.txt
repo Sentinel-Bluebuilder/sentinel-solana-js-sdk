@@ -1,0 +1,41 @@
+a grant for the plan, its provider or the subscription is not found|src/sdk/check.ts|s/: \[plan\.address, provider, subscription\]/: []/|tests/sdk/sdk.test.ts
+the grant is not named when a subscription is opened|src/sdk/user.ts|s/      \.\.\.\(grant && \{ grant \}\),\n//|tests/sdk/sdk.test.ts
+another reason than channelExists names no list of channels|src/sdk/check.ts|s/\{ channels = \[\], subscription/{ channels, subscription/; s/this\.channels = channels;/this.channels = channels as never;/|tests/sdk/sdk.test.ts
+a clock that is off is not told by how much|src/sdk/check.ts|s/\$\{String\(skew\)\} s off/off/|tests/sdk/sdk.test.ts
+an allowance that is too low is told the wrong way round|src/sdk/check.ts|s/allows \$\{String\(grant\.value\.allowance\)\} of \$\{String\(amount\)\}/allows \$\{String(amount)} of \$\{String(grant.value.allowance)}/|tests/sdk/sdk.test.ts
+a wallet without a usable account is only called empty|src/sdk/check.ts|s/the owner has no usable token account/the wallet holds 0/|tests/sdk/sdk.test.ts
+the text names the whole amount, not what the wallet has to pay|src/sdk/check.ts|s/(wallet holds \$\{String\(wallet\.amount\)\} of \$\{String\()rest/$1amount/|tests/sdk/sdk.test.ts
+a delegation that is too low is told without its amount|src/sdk/check.ts|s/program take \$\{String\(delegated\)\}/program take/|tests/sdk/sdk.test.ts
+a price that is too high is not told|src/sdk/check.ts|s/the price is \$\{String\(price\)\}, more/the price is more/|tests/sdk/sdk.test.ts
+a try that was stopped before it went out ends the rest|src/door/door.ts|s/leave\(\{ isTry, result: 'cancelled'/leave({ isTry, result: 'answered'/|tests/door/door-rest.test.ts
+a try that ran out of time ends the rest|src/door/door.ts|s/result === 'lost' && isAborted\(caller\) \? 'cancelled' : result/result/|tests/door/door-rest.test.ts
+a try that the caller stopped ends the rest|src/door/door.ts|s/\['credit', 'busy', 'cancelled', /['credit', 'busy', /|tests/door/door-rest.test.ts
+a cancelled try ends the rest|src/door/door-rest.ts|s/isTry && result !== 'cancelled'/isTry/|tests/door/door-rest.test.ts
+a late answer to an older call ends the rest|src/door/door-rest.ts|s/else if \(isTry && result/else if (result/|tests/door/door-rest.test.ts
+a late answer to an older call lets a second one try|src/door/door-rest.ts|s/    if \(!isTry\) return;\n//|tests/door/door-rest.test.ts
+a signal and a deadline together end nothing|src/door/door.ts|s/AbortSignal\.any\(\[signal, controller\.signal\]\)/AbortSignal.any([])/|tests/door/door-rest.test.ts
+the signal of the caller is lost beside a deadline|src/door/door.ts|s/AbortSignal\.any\(\[signal, controller\.signal\]\)/controller.signal/|tests/door/door-rest.test.ts
+the timer of a deadline stays after the answer|src/door/door.ts|s/(\} finally \{\n)    clearTimeout\(timer\);\n/$1/|tests/door/door-limit.test.ts
+a busy server that is asked for its health is not left alone|src/door/door.ts|s/(    case RPC_CODE_BUSY:\n)      return 'busy';\n/$1/|tests/door/door-rest.test.ts
+the health of a server that is behind is counted as busy|src/door/door.ts|s/method === 'getHealth' \? 'answered' : 'busy'/'busy'/|tests/door/door-rest.test.ts
+a refusal outside the door holds the calls behind it|src/door/door.ts|s/if \(isTry !== undefined\) \{/if (parts) {/; s/leave\(\{ isTry, result: told/leave({ isTry: isTry === true, result: told/|tests/door/door-rest.test.ts
+a call waits for the try of another one without end|src/door/door-rest.ts|s/caller\.leftMs <= 0 \x7c\x7c //|tests/door/door-rest.test.ts
+a call does not sleep while another one tries|src/door/door-rest.ts|s/      if \(waitMs <= 0\) waitMs = caller\.leftMs;[^\n]*\n//|tests/door/door-rest.test.ts
+a wait begins that outlasts the deadline|src/door/door-rest.ts|s/caller\.deadline - now <= waitMs/caller.deadline + now <= waitMs/|tests/door/door-rest.test.ts
+a rest that outlasts the deadline is told as a full queue|src/door/door-rest.ts|s/(caller\.deadline - now <= waitMs\) throw new RpcRefusedError\()'resting'/$1'queue'/|tests/door/door-rest.test.ts
+only the first loss of credit is told|src/door/door-rest.ts|s/this\.#credit = false;/this.#credit = true;/|tests/door/door-rest.test.ts
+a read goes out again after a timeout|src/door/door-rest.ts|s/error\.timedOut \x7c\x7c error\.neverConnected/error.neverConnected/|tests/door/door-rest.test.ts
+a read goes out again when nobody is there|src/door/door-rest.ts|s/error\.timedOut \x7c\x7c error\.neverConnected/error.timedOut/|tests/door/door-rest.test.ts
+a batch with one read in it counts as reads|src/door/door-rest.ts|s/methods\.every\(\(method\) => READ_PREFIXES/methods.some((method) => READ_PREFIXES/|tests/door/door-rest.test.ts
+the door does not tell how many calls wait|src/door/door-limit.ts|s/return this\.#waiting\.size;/return 0;/|tests/door/door-limit.test.ts
+the wait in the queue is counted from the start of the program|src/door/door-limit.ts|s/now - started >= QUEUE_WAIT_MAX_MS/now + started >= QUEUE_WAIT_MAX_MS/|tests/door/door-limit.test.ts
+the age of the calls of a method is wrong|src/door/door-limit.ts|s/(sent\.method === method\)\.map\(\(\{ at \}\) => )now - at/$1now + at/|tests/door/door-limit.test.ts
+one method with a free place is enough for a batch|src/door/door-limit.ts|s/\[\.\.\.needs\]\.every/[...needs].some/|tests/door/door-limit.test.ts
+the answer for one method is taken for every method|src/door/door-limit.ts|s/const id = [^;]+;/const id = '';/|tests/door/door-limit.test.ts
+a call at the begin of a period counts only in part|src/door/door-limit.ts|s/if \(age <= elapsed\) sum/if (age < elapsed) sum/|tests/door/door-limit.test.ts
+a new call goes before the older ones of its lane|src/door/door-limit.ts|s/return call\.sequence < other\.sequence;/return false;/|tests/door/door-limit.test.ts
+reading the fees of others has no limit of its own|src/door/door-limit.ts|s/  \['getRecentPrioritizationFees', LIMIT_MIDDLE\],\n//|tests/door/door-limit.test.ts
+reading the token accounts of an owner has no limit of its own|src/door/door-limit.ts|s/  \['getTokenAccountsByOwner', LIMIT_LOW\],\n//|tests/door/door-limit.test.ts
+sending has no limit of its own|src/door/door-limit.ts|s/  \['sendTransaction', LIMIT_MIDDLE\],\n//|tests/door/door-limit.test.ts
+nobody is told that mainnet needs an address|src/door/rpc.ts|s/url required: \$\{network\} has no default address/url/|tests/door/rpc.test.ts
+a connected client cannot listen|src/door/rpc.ts|s/return createSolanaRpcSubscriptions\(config\.wsUrl\);/return undefined as never;/|tests/door/rpc.test.ts

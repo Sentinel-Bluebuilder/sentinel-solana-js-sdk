@@ -52,6 +52,18 @@ describe('T1/go/cli/door_limit_internal/TestDoor_StaysBelowThePublicLimit (T4/do
     expect(chain.door.calls()).toEqual([{ count: 80, method: READ, result: 'ok' }]);
     expect(performance.now() - start).toBeLessThan(40 * SECOND);
   });
+
+  it('counts the calls in full that a period of the server may have begun with', async () => {
+    const chain = limited(publicServer(0));
+    const some = (): Promise<unknown>[] => many(18, () => call(chain, READ, { lane: 'money' }));
+    const ended = some();
+    await vi.advanceTimersByTimeAsync(LIMIT_PERIOD_MS);
+    ended.push(...some());
+    await vi.advanceTimersByTimeAsync(LIMIT_PERIOD_MS / 2);
+    ended.push(...some());
+    await run(Promise.all(ended));
+    expect(chain.door.calls()).toEqual([{ count: 54, method: READ, result: 'ok' }]);
+  });
 });
 
 describe('T1/go/cli/door_limit_internal/TestDoor_TheSameBurstIsRefusedWithoutLimits', () => {
@@ -69,6 +81,7 @@ describe('T1/go/cli/door_limit_internal/TestDoor_PaymentsGoFirst (T4/door-money-
     await vi.advanceTimersByTimeAsync(5 * SECOND);
     const first = LIMIT_TOTAL - LIMIT_MONEY_ONLY;
     expect(chain.arrivals).toHaveLength(first);
+    expect(chain.door.waiting).toBe(100 - first);
 
     ended.push(call(chain, READ));
     ended.push(...many(LIMIT_MONEY_ONLY + 1, () => call(chain, SEND, { lane: 'money' })));
@@ -98,6 +111,31 @@ describe('T1/go/cli/door_limit_internal/TestDoor_AMethodAtItsLimitHoldsNobodyEls
     expect(performance.now() - start).toBe(SECOND);
     await run(Promise.all(scans));
   });
+
+  it('holds a batch when the limit of one of its methods is reached', async () => {
+    const chain = limited();
+    const scans = many(9, () => call(chain, 'getProgramAccounts'));
+    const payload = [{ method: 'getTransaction' }, { method: 'getProgramAccounts' }];
+    const batch = chain.transport({ payload });
+    await vi.advanceTimersByTimeAsync(SECOND);
+    expect(chain.arrivals).toHaveLength(9);
+    await run(Promise.all([...scans, batch]));
+    expect(chain.arrivals).toHaveLength(10);
+  });
+});
+
+describe('calls of one lane', () => {
+  it('go in the order in which they came, also when a new one asks first', async () => {
+    const chain = limited();
+    const ended = many(LIMIT_TOTAL, () => call(chain, READ, { lane: 'money' }));
+    ended.push(call(chain, 'getBlock'));
+    // From 11,389 ms on there is a place, and the one that waits looks again at 11,400 ms.
+    await vi.advanceTimersByTimeAsync(11_395);
+    expect(chain.arrivals).toHaveLength(LIMIT_TOTAL);
+    ended.push(call(chain, READ));
+    await run(Promise.all(ended));
+    expect(chain.arrivals.slice(LIMIT_TOTAL).map(({ method }) => method)).toEqual(['getBlock', READ]);
+  });
 });
 
 describe('T4/method-limits', () => {
@@ -112,6 +150,18 @@ describe('T4/method-limits', () => {
       await run(Promise.all(calls));
     },
   );
+
+  it.each([
+    ['getTokenAccountsByOwner', 9],
+    ['getRecentPrioritizationFees', 18],
+    [SEND, 18],
+  ])('holds %s after %i calls', async (method, allowed) => {
+    const chain = limited();
+    const calls = many(allowed + 1, () => call(chain, method));
+    await vi.advanceTimersByTimeAsync(SECOND);
+    expect(chain.arrivals).toHaveLength(allowed);
+    await run(Promise.all(calls));
+  });
 });
 
 describe('T1/go/cli/door_limit_internal/TestDoor_QueueEndsWithTheCallersTime', () => {
@@ -241,6 +291,12 @@ describe('withLane and withDeadline', () => {
     expect(error).toMatchObject({ name: 'TimeoutError' });
     expect(performance.now() - started).toBeGreaterThanOrEqual(SECOND);
     expect(performance.now() - started).toBeLessThan(2 * SECOND);
+  });
+
+  it('leaves no timer when the answer comes before the deadline: it would keep a program from ending', async () => {
+    const transport = (): Promise<never> => Promise.resolve(undefined as never);
+    await withDeadline(transport, performance.now() + SECOND)({ payload: 0 });
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('gives the answer of the door first: only that says that the call never went out', async () => {
