@@ -9,7 +9,9 @@ import {
 } from '@solana/kit';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { findCause } from '../../src/core/wrap-error.js';
 import { RpcError, RpcLostError } from '../../src/door/rpc-error.js';
+import { EmptyAnswerError } from '../../src/tx/errors.js';
 import { checkNetwork, WrongNetworkError } from '../../src/tx/network.js';
 import { isRefused, isTransient, namesBlockhash, readRpcFailure } from '../../src/tx/rpc-failure.js';
 import { UnknownNetworkError } from '../../src/version/version.js';
@@ -192,6 +194,15 @@ describe('checkNetwork', () => {
   it('takes a failed read as an error, but not a server that does not offer the question (T4/network-check-fails)', async () => {
     await expect(check('devnet', code(-32603))).rejects.toThrow('asking the rpc server for its network');
     await expect(check('devnet', code(-32601))).resolves.toBeUndefined();
+  });
+
+  it('does not call it another network when the server names none', async () => {
+    const error: unknown = await check('devnet', { body: { result: null } }).then(
+      () => undefined,
+      (reason: unknown) => reason,
+    );
+    expect(findCause(error, EmptyAnswerError)).toBeDefined();
+    expect(findCause(error, WrongNetworkError)).toBeUndefined();
   });
 
   it('asks nothing for a local network or a wrong name', async () => {

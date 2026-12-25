@@ -130,8 +130,32 @@ the signed metadata, from `discover` of `…/nodeapi`, before you open one. For 
 The look after `expired` is needed because a server that keeps a short history also says this of a payment that landed
 long ago. Look at the account too when there is no record, if the bill could have been paid from another device.
 
+Two things that no record shows:
+
+- Give each network records of its own. A payment that landed on one network is unknown on another, where it can look
+  `expired`.
+- Two processes that send exactly the same instructions with one wallet at the same moment can make one transaction, and
+  both hear `landed`. Within one process the `Sender` prevents that. Between processes, make each payment different, for
+  example with a memo of its bill.
+
+After a sleep of the computer in the middle of a payment, `send` can end as unclear although nothing is on its way any
+more. That is on purpose: it does not sign again when the server may have forgotten the first payment.
+
 These records do not cover a paymaster: it has the signed payment before `beforeSend` is called. When its answer is lost,
 or the app is killed just then, there is no record, so both examples refuse one.
+
+## With a wallet of the browser
+
+[`examples/browser-wallet.ts`](examples/browser-wallet.ts) finds the wallets by the Wallet Standard, which most browser
+extensions speak, and makes a signer of one:
+
+- The wallet only signs, and `Sender` sends. A wallet that sends by itself gives the signature too late for a record.
+- Give `version` from `connect` to every send. A wallet that does not know version 1 of a transaction gets version 0,
+  which holds less: open several accounts one after the other then.
+- Some wallets put in a blockhash of their own. Such a payment never counts as `expired`, as nobody knows until when it
+  can land: when it is lost, it stays `unknown`, and only the account that it changes can tell.
+- A session by vouchers needs a new signature all the time. Nobody wants to approve each one, so open the channel with a
+  key of the page as its `voucherSigner`. That key can spend the escrow of this one channel and nothing else.
 
 ## Paying during a session
 

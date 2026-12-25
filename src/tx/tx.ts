@@ -217,8 +217,9 @@ export class Sender {
       checkNames(options, PREVIEW_NAMES);
       if (instructions.length === 0) throw new MissingInstructionsError();
       const context = this.#context(undefined, signal);
+      const job = this.#job(signer, instructions, { context, options });
       await this.#checkNetwork(context);
-      return await preview(this.#job(signer, instructions, { context, options }));
+      return await preview(job);
     } catch (error) {
       throw new UnsentError(error);
     }
@@ -244,19 +245,22 @@ export class Sender {
     instructions: readonly Instruction[],
     options: SendOptions = {},
   ): Promise<Receipt> {
-    const { label, signal } = options;
+    const { beforeSend, label, signal } = options;
     checkLabel(label);
     if (instructions.length === 0) throw new UnsentError(new MissingInstructionsError(), label);
 
     const context = this.#context(label, signal);
+    let job: Job;
     try {
       checkNames(options, SEND_NAMES);
+      // Before the first wait: what the app changes after the call belongs to its next payment.
+      job = this.#job(signer, instructions, { context, options });
       await this.#checkNetwork(context);
     } catch (error) {
       throw new UnsentError(error, label);
     }
 
-    const receipt = await sendWithRetries(this.#job(signer, instructions, { context, options }), options.beforeSend);
+    const receipt = await sendWithRetries(job, beforeSend);
     context.log(`transaction confirmed: ${receipt.signature} in slot ${String(receipt.slot)}`);
     return receipt;
   }
@@ -264,7 +268,8 @@ export class Sender {
   /**
    * Asks once what became of a transaction that was recorded with `beforeSend`. Only for a record whose send has ended or
    * whose process is gone: this may send the bytes again, and a send that still runs could then sign a second payment.
-   * A record that a store has changed is refused with an `InvalidConfigError`, before anything is asked.
+   * A record that a store has changed is refused with an `InvalidConfigError`, before anything is asked. It has to be a
+   * record of this network: on another one the payment is unknown and can look expired.
    */
   async settle(sent: InFlight, signal?: AbortSignal): Promise<Outcome> {
     const copy = checkedInFlight(sent);
@@ -308,7 +313,7 @@ export class Sender {
       computeUnitLimit: options.computeUnitLimit,
       context,
       id: Symbol('send'),
-      instructions,
+      instructions: instructions.map(copyOf),
       network: this.#options.network.name,
       paymaster: this.#options.paymaster,
       readFees: (accounts) => this.#readFees(context, accounts),
@@ -355,6 +360,15 @@ function checkLabel(label: unknown): void {
   if (label !== undefined && typeof label !== 'string') {
     throw new UnsentError(new InvalidConfigError('label is not a text'));
   }
+}
+
+/** The same instruction in objects of its own. A signer stays the one that it is. */
+function copyOf({ accounts, data, programAddress }: Instruction): Instruction {
+  return {
+    programAddress,
+    ...(accounts && { accounts: accounts.map((account) => ({ ...account })) }),
+    ...(data && { data: new Uint8Array(data) }),
+  };
 }
 
 /** Gives the last try the class that says what happened to the money. `everSent` is about the tries before it. */

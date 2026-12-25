@@ -1,7 +1,7 @@
 import type { NetworkName } from '../version/version.js';
 
 /** Far longer than a blockhash lives, also on a slow computer. */
-const LOCAL_KEPT_MS = 600_000;
+const KEPT_MS = 600_000;
 /** Below this number a local chain costs no memory worth a look. */
 const LOCAL_KEPT_COUNT = 1_000;
 /** The blocks between a new blockhash and the last block that takes it. */
@@ -38,16 +38,20 @@ export function claimMessage({ id, lastValidBlockHeight, message, network }: Use
 
 /**
  * Forgets the messages that can never land any more. `newest` is the last valid height of a blockhash that the server
- * has just given, so the chain has reached the height 150 blocks before it. A local chain can begin again at 0, so its
- * heights prove nothing: there the oldest messages go when there are many, and none of the last ten minutes.
+ * has just given, so the chain has reached the height 150 blocks before it. None of the last ten minutes goes: of several
+ * servers behind one address, one may stand still and give an old blockhash again, and an equal payment would get the
+ * signature of the first. A local chain can begin again at 0, so its heights prove nothing: there the oldest messages go
+ * when there are many.
  */
 export function forgetExpired(network: NetworkName, newest: bigint): void {
   if (network === 'localnet') {
     forgetOldest();
     return;
   }
-  for (const [message, { lastValidBlockHeight }] of used[network]) {
-    if (lastValidBlockHeight < newest - VALID_BLOCKS) used[network].delete(message);
+  const now = performance.now();
+  for (const [message, { claimedAt, lastValidBlockHeight }] of used[network]) {
+    const isOld = now - claimedAt > KEPT_MS;
+    if (isOld && lastValidBlockHeight < newest - VALID_BLOCKS) used[network].delete(message);
   }
 }
 
@@ -55,7 +59,7 @@ function forgetOldest(): void {
   const now = performance.now();
   // A map gives its entries in the order in which they came.
   for (const [message, { claimedAt }] of used.localnet) {
-    if (used.localnet.size <= LOCAL_KEPT_COUNT || now - claimedAt <= LOCAL_KEPT_MS) return;
+    if (used.localnet.size <= LOCAL_KEPT_COUNT || now - claimedAt <= KEPT_MS) return;
     used.localnet.delete(message);
   }
 }

@@ -262,6 +262,8 @@ describe('T4/unknown-error-after-send', () => {
       method === 'getSignatureStatuses' ? { result: { context: { slot: 100 }, value } } : undefined;
     const receipt = await newSender().send(signer, [transfer(signer.address, signer.address)]);
     expect(fake.signatures).toEqual([receipt.signature]);
+    // The server saw the payment at its own slot, so what is read from there on shows it.
+    expect(receipt.slot).toBe(100n);
   });
 });
 

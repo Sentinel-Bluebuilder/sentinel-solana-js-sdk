@@ -80,7 +80,10 @@ export function builder<TBuilder extends Builder>(
 ): Build<TBuilder> {
   return async (input) => {
     const { authority, granter, owner, rentPayer, signer } = input as Payers;
-    const payer = rentPayer ?? signer ?? granter ?? authority;
+    // Sender.rentPayer gives an address, also that of the user when no paymaster pays. Kit takes one signer for each
+    // address, so a stand-in made from it must not come beside the real one.
+    const same = [signer, granter, authority].find((one) => one?.address === rentPayer?.address);
+    const payer = same ?? rentPayer ?? signer ?? granter ?? authority;
     const { mint, programId } = client.network;
     const filled = {
       ...Object.fromEntries(rentRecipients.map((name) => [name, payer?.address])),

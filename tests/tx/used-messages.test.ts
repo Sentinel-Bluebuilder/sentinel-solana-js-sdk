@@ -10,6 +10,7 @@ import { setUp, SYSTEM, transfer } from '../support/sender.js';
 // eslint-disable-next-line sentinel/no-address -- names the network
 const DEVNET = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const LAST_VALID = 250n;
+const LONG_MS = 20 * 60_000;
 /** With this height in a new blockhash the chain has reached the last valid height, and is not past it. */
 const REACHED = 400n;
 
@@ -37,6 +38,7 @@ describe('T4/two-equal-payments-of-two-senders', () => {
   });
 
   it('do not wait when the first can never land any more', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
     const { fake, logs, newSender, signer } = await setUp();
     const network = { mint: SYSTEM, name: 'devnet', programId: DVPN_PROGRAM_ADDRESS } as const;
     const pay = (): Promise<unknown> =>
@@ -44,6 +46,7 @@ describe('T4/two-equal-payments-of-two-senders', () => {
     fake.fault = (method) => (method === 'getGenesisHash' ? { result: DEVNET } : undefined);
     await pay();
     fake.slot += 151;
+    vi.advanceTimersByTime(LONG_MS);
     await pay();
     expect(fake.calls('getLatestBlockhash')).toBe(2);
     expect(logs.join('\n')).not.toContain('an equal transaction was sent');
@@ -65,15 +68,30 @@ describe('T1/used-messages', () => {
   });
 
   it('are kept up to the last height at which they can land', () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
     claim('valid');
+    vi.advanceTimersByTime(LONG_MS);
     forgetExpired('devnet', REACHED);
     expect(claim('valid')).toBe(false);
     forgetExpired('devnet', REACHED + 1n);
     expect(claim('valid')).toBe(true);
   });
 
+  it('are kept for ten minutes, as another server may give the same blockhash again', () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    claim('young');
+    vi.advanceTimersByTime(600_000);
+    forgetExpired('devnet', 10n * REACHED);
+    expect(claim('young')).toBe(false);
+    vi.advanceTimersByTime(1);
+    forgetExpired('devnet', 10n * REACHED);
+    expect(claim('young')).toBe(true);
+  });
+
   it('are not forgotten because of the height of another network', () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
     claim('here');
+    vi.advanceTimersByTime(LONG_MS);
     forgetExpired('mainnet', 10n * REACHED);
     expect(claim('here')).toBe(false);
   });

@@ -22,6 +22,11 @@ import { programError } from './program-error.js';
 import type { ProgramIds } from './program-error.js';
 import type { TxConfig } from './tx.js';
 
+/**
+ * So far behind the last valid height, every server still knows a payment that landed: its memory covers 300 slots, the
+ * payment can be 150 blocks older than its last valid height, and some slots have no block.
+ */
+const REMEMBERED_SLOTS = 130n;
 const LANDED_LOG_ATTEMPTS = 3;
 const LANDED_LOG_INTERVAL_MS = 500;
 const POLL_INTERVAL_MS = 1_000;
@@ -188,7 +193,11 @@ export async function signatureStatus(
   if (status === null) return { contextSlot, state: 'unknown' };
   if (!isReached(status.confirmationStatus, options.commitment)) return { contextSlot, state: 'pending' };
 
-  const { err: chainError, slot } = status;
+  const { err: chainError } = status;
+  // What is read from this slot on has to show the payment. Without its own slot, that of the server is as good: the
+  // server has just seen the payment there.
+  const slot = [status.slot, contextSlot].find(isAboveZero);
+  if (slot === undefined) throw new EmptyAnswerError();
   return chainError === null
     ? { contextSlot, slot, state: 'landed' }
     : { chainError, contextSlot, slot, state: 'failed' };
@@ -325,7 +334,13 @@ async function watchExpiry(wait: Wait): Promise<void> {
     if (height.blockHeight <= signed.lastValidBlockHeight) return undefined;
     const status = await signatureStatus(rpc, signed.signature, { commitment, searchHistory: true, signal });
     if (status.state === 'landed' || status.state === 'failed') return status;
-    return isExpired(height, signed.lastValidBlockHeight, status) ? { state: 'expired' } : undefined;
+    if (!isExpired(height, signed.lastValidBlockHeight, status)) return undefined;
+    // After a sleep of the computer, for example, the server may have forgotten a payment that landed. An expiry is
+    // followed by another signature without a question to the app, so here it needs a proof that does not age. The sleep
+    // can also come between the two reads, so the slot of the server that does not know the signature counts too.
+    const pastValid = height.blockHeight - signed.lastValidBlockHeight;
+    const isRemembered = pastValid + (status.contextSlot - height.absoluteSlot) <= REMEMBERED_SLOTS;
+    return { state: isRemembered ? 'expired' : 'unclear' };
   };
 
   for (;;) {

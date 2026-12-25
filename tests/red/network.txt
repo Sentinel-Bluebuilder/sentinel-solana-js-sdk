@@ -1,0 +1,2 @@
+a missing hash counts as another network|src/tx/network.ts|s/present\(await rpc\.getGenesisHash\(\)\.send\(abortable\(signal\)\)\)/await rpc.getGenesisHash().send(abortable(signal))/|tests/tx/rpc-failure.test.ts
+a stand-in for the rent comes beside the real signer|src/sdk/build.ts|s/same \?\? rentPayer/rentPayer/|tests/sdk/sdk.test.ts

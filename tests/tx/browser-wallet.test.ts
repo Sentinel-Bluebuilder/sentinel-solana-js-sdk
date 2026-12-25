@@ -135,8 +135,8 @@ describe('T8/browser-wallet: vouchers', () => {
     await expect(voucher.verify(address(signer.address), message, signature)).resolves.toBeUndefined();
   });
 
-  it('refuses a signature over other bytes than the voucher', async () => {
-    const { signer } = await connected({ prefix: 'Sign in: ' });
+  it.each([{ prefix: 'Sign in: ' }, { alters: true }])('refuses a signature over other bytes: %j', async (habits) => {
+    const { signer } = await connected(habits);
     expect(await failure(voucher.sign(signer, message))).toBeInstanceOf(WalletError);
   });
 

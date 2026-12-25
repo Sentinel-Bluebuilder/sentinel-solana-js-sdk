@@ -15,6 +15,8 @@ const SEED_BYTES = 32;
 
 /** What this wallet does in another way than an honest one that knows everything. */
 export interface WalletHabits {
+  /** Changes the last byte of a message before it signs. */
+  readonly alters?: boolean;
   /** Signs with this blockhash in place of the one of the page, as some do after a long wait for the user. */
   readonly blockhash?: Blockhash;
   readonly chains?: readonly string[];
@@ -65,6 +67,8 @@ export async function newTestWallet(seed: number, habits: WalletHabits = {}): Pr
           return Promise.all(
             inputs.map(async ({ message }) => {
               const signedMessage = new Uint8Array([...new TextEncoder().encode(prefix), ...message]);
+              if (habits.alters === true)
+                signedMessage.set([(signedMessage.at(-1) ?? 0) ^ 1], signedMessage.length - 1);
               return { signature: await signBytes(keyPair.privateKey, signedMessage), signedMessage };
             }),
           );

@@ -1,5 +1,13 @@
-import { isSignerRole } from '@solana/kit';
-import type { AccountMeta, AccountSignerMeta, Address, Instruction, Transaction, TransactionSigner } from '@solana/kit';
+import { getAddressEncoder, isSignerRole } from '@solana/kit';
+import type {
+  AccountMeta,
+  AccountSignerMeta,
+  Address,
+  Instruction,
+  ReadonlyUint8Array,
+  Transaction,
+  TransactionSigner,
+} from '@solana/kit';
 
 import { untilAborted } from '../core/wait.js';
 import { findCause, messageOf, wrapError } from '../core/wrap-error.js';
@@ -179,7 +187,10 @@ export function shouldFallBack(paymaster: Paymaster | undefined, error: unknown,
   return paymaster?.fallsBack === true && signal?.aborted !== true && error instanceof PaymasterFailedError;
 }
 
-/** The same instructions with the user in the place of the paymaster. */
+/**
+ * The same instructions with the user in the place of the paymaster. An instruction that opens an account also names in
+ * its data who gets the rent back: that has to be the one who pays it.
+ */
 export function toSelfPaid(
   instructions: readonly Instruction[],
   signers: readonly [TransactionSigner, ...TransactionSigner[]],
@@ -188,21 +199,21 @@ export function toSelfPaid(
   const [signer] = signers;
   const held = new Set<Address>(signers.map(({ address }) => address));
 
+  const isRentPayer = ({ address, role }: AccountMeta): boolean =>
+    address === rentPayer && isSignerRole(role) && !held.has(address);
   const replace = (account: SignerMeta): SignerMeta => {
+    if (isRentPayer(account)) return { address: signer.address, role: account.role };
     if (!isSignerRole(account.role) || held.has(account.address) || 'signer' in account) return account;
-    if (account.address !== rentPayer) throw new UnknownSignerError(account.address);
-    return { ...account, address: signer.address };
+    throw new UnknownSignerError(account.address);
   };
-  return instructions.map((instruction) =>
-    instruction.accounts === undefined
-      ? instruction
-      : {
-          ...instruction,
-          accounts: instruction.accounts.map((account) =>
-            'lookupTableAddress' in account ? account : replace(account),
-          ),
-        },
-  );
+  return instructions.map((instruction) => {
+    const { accounts, data } = instruction;
+    if (accounts === undefined) return instruction;
+    const replaced = accounts.map((account) => ('lookupTableAddress' in account ? account : replace(account)));
+    const paysRent = accounts.some((account) => !('lookupTableAddress' in account) && isRentPayer(account));
+    if (data === undefined || rentPayer === undefined || !paysRent) return { ...instruction, accounts: replaced };
+    return { ...instruction, accounts: replaced, data: replaceAddress(data, rentPayer, signer.address) };
+  });
 }
 
 /** The paymaster signs the whole transaction, so a failure of any instruction that names it is its failure. */
@@ -213,4 +224,15 @@ function isSignedBy({ instructions, payer, rentPayer }: ProbedInstructions, inst
     accounts?.some(({ address, role }) => address === rentPayer && isSignerRole(role)),
   );
   return names && (signs || payer === rentPayer);
+}
+
+/** Puts one address in the place of another, wherever it is. No other 32 bytes are equal to an address by chance. */
+function replaceAddress(data: ReadonlyUint8Array, from: Address, to: Address): Uint8Array {
+  const encoder = getAddressEncoder();
+  const [wanted, other] = [encoder.encode(from), encoder.encode(to)];
+  const changed = new Uint8Array(data);
+  for (let at = 0; at + wanted.length <= changed.length; at += 1) {
+    if (wanted.every((byte, i) => changed[at + i] === byte)) changed.set(other, at);
+  }
+  return changed;
 }

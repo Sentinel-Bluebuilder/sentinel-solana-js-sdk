@@ -56,6 +56,7 @@ export function isRefused(error: unknown): boolean {
 export function isTransient(error: unknown): boolean {
   const { httpStatus, rpcCode } = readRpcFailure(error);
   if (rpcCode === HTTP_TOO_MANY_REQUESTS || rpcCode === RPC_NODE_UNHEALTHY) return true;
+  // Also the 200 of an answer that cannot be read: the door has asked twice by then, so the server is no RPC server.
   if (httpStatus !== undefined) return httpStatus === HTTP_TOO_MANY_REQUESTS || httpStatus >= HTTP_SERVER_ERROR;
   if (rpcCode !== undefined) return false;
   // fetch reports every network failure as a TypeError; a time limit is a DOMException.

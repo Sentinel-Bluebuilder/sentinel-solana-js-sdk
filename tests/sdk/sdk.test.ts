@@ -655,6 +655,16 @@ describe('T1/sdk-fills-in', () => {
     expect(await recipientOf(OTHER)).toBe(OTHER.address);
   });
 
+  it('takes the real signer when the rent payer turns out to be the same address', async () => {
+    // Sender.rentPayer gives the user back when no paymaster pays, and an app makes a stand-in of any address.
+    const plan = { dataCapGb: 1, durationSeconds: 2, maxConnections: 3, planId: zeros(32), price: 4n };
+    const input = { ...plan, provider: PROVIDER, rentPayer: createNoopSigner(OWNER.address), signer: OWNER };
+    const { accounts = [] } = await sdk.operator.openPlan(input);
+    const signers = accounts.flatMap((account) => ('signer' in account ? [account.signer] : []));
+    expect(signers.length).toBeGreaterThan(1);
+    expect(signers.every((one) => one === OWNER)).toBe(true);
+  });
+
   it('gives every opening a rent recipient', async () => {
     const id = zeros(32);
     const common = { owner: OWNER.address, provider: PROVIDER, signer: OWNER };
