@@ -22,6 +22,8 @@ const UNKNOWN = '00000000-0000-4000-8000-000000000000';
 
 let chain: LocalChain;
 let client: LocalDaemon | undefined;
+/** How the start of the client ended. */
+let clientStart: PromiseSettledResult<void>;
 let node: LocalDaemon | undefined;
 let nodeAddress: Address;
 
@@ -80,6 +82,16 @@ async function startClient(): Promise<void> {
   });
 }
 
+/**
+ * The client, once it has started. Its start already needs a call of the SDK, so a fault there has to fail the tests: an
+ * error before all tests would leave none that can.
+ */
+function startedClient(): LocalDaemon {
+  if (clientStart.status === 'rejected') throw new Error('the client did not start', { cause: clientStart.reason });
+  if (client === undefined) throw new Error('not started');
+  return client;
+}
+
 describe.skipIf(LAB_DAEMON === undefined || CLIENT_NAMESPACE === undefined)(
   'T7/local-session',
   { timeout: 150_000 },
@@ -87,7 +99,7 @@ describe.skipIf(LAB_DAEMON === undefined || CLIENT_NAMESPACE === undefined)(
     beforeAll(async () => {
       chain = await openLocalChain();
       await startNode();
-      await startClient();
+      [clientStart] = await Promise.allSettled([startClient()]);
     }, 240_000);
 
     afterAll(async () => {
@@ -98,8 +110,8 @@ describe.skipIf(LAB_DAEMON === undefined || CLIENT_NAMESPACE === undefined)(
     // From the start to the end it takes far less than 30 seconds. After that the client would take a tunnel through
     // which no public server answers for a dead one.
     it('starts a session, watches it, reads it and ends it', async () => {
-      if (client === undefined || node === undefined) throw new Error('not started');
-      const { client: api } = client.api;
+      const { client: api } = startedClient().api;
+      if (node === undefined) throw new Error('not started');
 
       const newChannel = { escrow: ESCROW, mode: dvpn.POSITION_MODE_VOUCHER };
       const { session: started } = await api.startSession(
@@ -145,8 +157,7 @@ describe.skipIf(LAB_DAEMON === undefined || CLIENT_NAMESPACE === undefined)(
     });
 
     it('knows no session with another id', async () => {
-      if (client === undefined) throw new Error('not started');
-      const { client: api } = client.api;
+      const { client: api } = startedClient().api;
       await expect(api.getSession({ id: UNKNOWN })).rejects.toMatchObject({ code: Code.NotFound });
       await expect(api.stopSession({ id: UNKNOWN })).rejects.toMatchObject({ code: Code.NotFound });
     });
