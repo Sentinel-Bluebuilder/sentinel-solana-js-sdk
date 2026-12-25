@@ -46,6 +46,8 @@ func run(idl, out, commit string) error {
 		{"provider-metadata", providerMetadata},
 		{"tickets", tickets},
 		{"ticket-requests", ticketRequests},
+		{"accounts-dvpn", func() ([]any, error) { return accounts(idl, "dvpn") }},
+		{"accounts-distributor", func() ([]any, error) { return accounts(idl, "distributor") }},
 		{"addresses", addresses},
 		{"instructions-dvpn", func() ([]any, error) { return instructions(idl, "dvpn") }},
 		{"instructions-distributor", func() ([]any, error) { return instructions(idl, "distributor") }},

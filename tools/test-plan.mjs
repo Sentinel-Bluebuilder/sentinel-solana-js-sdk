@@ -159,6 +159,7 @@ const FIXED = {
     ['tolerance-headroom-usage-edges', 'the same edges; equal to Go'],
     ['paid-seconds-edges', 'clock ahead, behind and equal; equal to Go. Open: the Go original is not public yet'],
     ['stream-accrued-edges', 'equal to Go'],
+    ['account-kinds', 'the vectors of the accounts have each kind of a vesting schedule'],
     ['priority-fee-edges', 'median, threshold, rounding up, cap; equal to Go'],
     ['transaction-v1-message', 'the v1 message bytes equal the Go message for the same input'],
     ['ed25519-strictness', 'odd signatures and signers get the same yes or no as in Go'],

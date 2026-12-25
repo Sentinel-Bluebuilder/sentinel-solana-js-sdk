@@ -6,28 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { findAssociatedTokenAddress, findProgramDataAddress } from '../../src/core/pda.js';
 import * as distributor from '../../src/generated/distributor/index.js';
 import * as dvpn from '../../src/generated/dvpn/index.js';
+import { camel, GoValues, type Field, type Idl } from '../support/go-values.js';
 import { fromHex, readVectors, toHex } from '../vectors.js';
-
-type IdlType =
-  | string
-  | { readonly array: readonly [IdlType, number] }
-  | { readonly defined: { readonly name: string } }
-  | { readonly option: IdlType }
-  | { readonly vec: IdlType };
-
-interface Field {
-  readonly name: string;
-  readonly type: IdlType;
-}
-
-interface Idl {
-  readonly constants?: readonly { readonly name: string; readonly type: IdlType; readonly value: string }[];
-  readonly instructions: readonly { readonly args: readonly Field[]; readonly name: string }[];
-  readonly types: readonly {
-    readonly name: string;
-    readonly type: { readonly fields?: readonly Field[]; readonly kind: string };
-  }[];
-}
 
 interface Account {
   readonly address: Address;
@@ -98,53 +78,9 @@ const CORE_FINDERS: Readonly<Record<string, (...args: readonly Address[]) => Pro
     findAssociatedTokenAddress({ mint, owner, tokenProgram }),
 };
 
-/** Turns the values of the Go vectors into those of the generated client, by the types in the IDL. */
-class Reader {
-  readonly idl: Idl;
-
-  constructor(idl: Idl) {
-    this.idl = idl;
-  }
-
-  fields(fields: readonly Field[], values: Readonly<Record<string, unknown>>): Record<string, unknown> {
-    const byName = new Map(Object.entries(values).map(([name, value]) => [name.toLowerCase(), value]));
-    return Object.fromEntries(
-      fields.map(({ name, type }) => {
-        const key = name.replaceAll('_', '');
-        if (!byName.has(key)) throw new Error(`the vector has no ${name}`);
-        return [camel(name), this.value(type, byName.get(key))];
-      }),
-    );
-  }
-
-  value(type: IdlType, value: unknown): unknown {
-    if (type === 'u64' || type === 'i64') return BigInt(value as string);
-    if (type === 'pubkey') return address(value as string);
-    if (type === 'bytes') return fromHex(value as string);
-    if (typeof type === 'string') return value;
-    if ('option' in type) return value === null ? null : this.value(type.option, value);
-    if ('defined' in type) return this.#defined(type.defined.name, value);
-    const inner = 'vec' in type ? type.vec : type.array[0];
-    if (inner === 'u8') return fromHex(value as string);
-    return (value as readonly unknown[]).map((item) => this.value(inner, item));
-  }
-
-  #defined(name: string, value: unknown): unknown {
-    if (name === 'PositionTerms') {
-      const { fields, variant } = value as { fields: Record<string, string>; variant: string };
-      return variant === 'PositionTermsVoucher'
-        ? { __kind: 'Voucher', voucherSigner: fields['VoucherSigner'] }
-        : { __kind: 'Stream', expectedRatePerHour: BigInt(fields['ExpectedRatePerHour'] ?? '') };
-    }
-    const found = this.idl.types.find((type) => type.name === name)?.type;
-    if (found === undefined) throw new Error(`the IDL has no ${name}`);
-    return found.kind === 'enum' ? value : this.fields(found.fields ?? [], value as Record<string, unknown>);
-  }
-}
-
 describe.each(PROGRAMS)('T2/%s/instruction', (name, client) => {
   const idl = JSON.parse(readFileSync(`idl/${name}.json`, 'utf8')) as Idl;
-  const reader = new Reader(idl);
+  const reader = new GoValues(idl);
   const exported = new Map<string, unknown>(Object.entries(client));
   const vectors = readVectors<InstructionVector>(`instructions-${name}`);
 
@@ -230,12 +166,8 @@ describe('the constants of the dvpn program', () => {
   });
 });
 
-function camel(name: string): string {
-  return name.replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase());
-}
-
 async function inputOf(
-  reader: Reader,
+  reader: GoValues,
   args: readonly Field[],
   vector: Pick<InstructionVector, 'accounts' | 'name' | 'program'> & { params: Readonly<Record<string, unknown>> },
 ): Promise<Record<string, unknown>> {

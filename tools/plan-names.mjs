@@ -18,7 +18,6 @@ export const ALLOWED = {
   'T1/go/program/integration/TestClient_OpenNodeAndDiscover': ON_CHAIN,
   'T1/go/tx/integration/TestSend_ConfirmsOverWebsocket': ON_CHAIN,
   'T1/go/tx/integration/TestSend_WithFixedPriorityFee': ON_CHAIN,
-  'T2/*/account/*': 'open: no vectors of Go for accounts; T3 only reads accounts that the real program wrote',
   'T2/paid-seconds-edges': 'open: the Go original is not public yet',
 };
 

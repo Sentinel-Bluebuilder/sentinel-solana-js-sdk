@@ -39,28 +39,12 @@ Nothing.
 
 ## Ids of the test plan
 
-1093 ids. 21 have no test, workflow or tool that names them, for a reason in `tools/plan-names.mjs`:
+1094 ids. 5 have no test, workflow or tool that names them, for a reason in `tools/plan-names.mjs`:
 
 - `T1/go/paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL`
 - `T1/go/program/integration/TestClient_OpenNodeAndDiscover`
 - `T1/go/tx/integration/TestSend_ConfirmsOverWebsocket`
 - `T1/go/tx/integration/TestSend_WithFixedPriorityFee`
-- `T2/dvpn/account/Channel`
-- `T2/dvpn/account/Config`
-- `T2/dvpn/account/Grant`
-- `T2/dvpn/account/Lease`
-- `T2/dvpn/account/Node`
-- `T2/dvpn/account/NodeUnbonding`
-- `T2/dvpn/account/Plan`
-- `T2/dvpn/account/Provider`
-- `T2/dvpn/account/ProviderUnbonding`
-- `T2/dvpn/account/Subscription`
-- `T2/dvpn/account/User`
-- `T2/distributor/account/ClaimBitmap`
-- `T2/distributor/account/Config`
-- `T2/distributor/account/Roots`
-- `T2/distributor/account/ScheduleBuffer`
-- `T2/distributor/account/VestingState`
 - `T2/paid-seconds-edges`
 
 ## auth
