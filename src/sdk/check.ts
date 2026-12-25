@@ -10,15 +10,9 @@ import { live } from '../program/program.js';
 import { checkAmounts } from '../session/amounts.js';
 import { checkNames, InvalidConfigError } from '../validate/validate.js';
 
-const PAYER_NAMES = { minContextSlot: true, owner: true, rentPayer: true, signal: true, signer: true } as const;
-const CHANNEL_NAMES: Readonly<Record<keyof ChannelQuery, true>> = {
-  ...{ allowAnother: true, escrow: true, node: true, terms: true },
-  ...PAYER_NAMES,
-} as const;
-const SUBSCRIPTION_NAMES: Readonly<Record<keyof SubscriptionQuery, true>> = {
-  ...{ maxPrice: true, plan: true },
-  ...PAYER_NAMES,
-} as const;
+const OF_PAYER = { minContextSlot: true, owner: true, rentPayer: true, signal: true, signer: true } as const;
+const OF_CHANNEL: Names<ChannelQuery> = { ...OF_PAYER, allowAnother: true, escrow: true, node: true, terms: true };
+const OF_SUBSCRIPTION: Names<SubscriptionQuery> = { ...OF_PAYER, maxPrice: true, plan: true };
 
 const CHANNEL_ID_BYTES = 32;
 // Nodes refuse a request that is 60 s off, so stop before that.
@@ -54,6 +48,9 @@ export class CheckError extends Error {
     this.subscription = subscription;
   }
 }
+
+/** Every field of a query: the compiler sees when one is missing here. */
+type Names<TQuery> = Readonly<Record<keyof TQuery, true>>;
 
 /** What a `CheckError` carries. */
 export interface CheckErrorOptions extends ErrorOptions {
@@ -177,7 +174,7 @@ interface TokenAccount {
 /** Makes every free check before a channel is opened and paid for. */
 export async function checkChannel(client: Client, { ...query }: ChannelQuery): Promise<Checked<ChannelPlan>> {
   const { escrow, node: nodeAddress, signer } = query;
-  checkNames(query, CHANNEL_NAMES);
+  checkNames(query, OF_CHANNEL);
   // A copy: what is checked here is what is paid by, also when the app changes its object meanwhile.
   const terms = { ...query.terms };
   const { owner = signer.address, rentPayer = signer } = query;
@@ -232,7 +229,7 @@ export async function checkSubscription(
   client: Client,
   { ...query }: SubscriptionQuery,
 ): Promise<Checked<SubscriptionPlan>> {
-  checkNames(query, SUBSCRIPTION_NAMES);
+  checkNames(query, OF_SUBSCRIPTION);
   const { maxPrice, signer } = query;
   checkAmounts({ maxPrice });
   const { owner = signer.address, rentPayer = signer } = query;

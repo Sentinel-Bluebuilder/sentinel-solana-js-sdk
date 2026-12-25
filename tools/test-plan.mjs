@@ -248,6 +248,7 @@ const FIXED = {
     ['sol-at-the-user-address', 'SOL at the address of the user account stops no payment'],
     ['query-changed-meanwhile', 'a check goes by what it was given, whatever the app changes while it reads'],
     ['batch-changed-meanwhile', 'each batch takes its accounts and the lists beside them as they were at the call'],
+    ['paymaster-changes-its-copy', 'a paymaster that changes the transaction it gets cannot make a signed payment look unsent'],
     ['no-field-is-guessed', 'a missing, misspelt or unusable field is refused by every builder, and never written as 0'],
     ['field-table', 'the table of the fields is that of the program'],
     ['unknown-field-of-a-change', 'a misspelt field is refused, not left as it is'],

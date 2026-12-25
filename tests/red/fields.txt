@@ -1,13 +1,17 @@
 a field is missing in the table|src/sdk/build.ts|s/ treasury unbondingSeconds/ unbondingSeconds/|tests/sdk/fields.test.ts
 a small number has no mark|src/sdk/build.ts|s/dataCapGb\*/dataCapGb/|tests/sdk/fields.test.ts
-a missing number is 0|src/sdk/build.ts|s/star === undefined \? undefined : \{[^\n]*\}\]/undefined]/|tests/sdk/fields.test.ts
-a wrong name is dropped|src/sdk/build.ts|s/  checkNames\(given, FIELDS\);\n//|tests/sdk/fields.test.ts
-an empty text is a number|src/sdk/build.ts|s/value === '' \x7c\x7c //|tests/sdk/fields.test.ts
-false is a number|src/sdk/build.ts|s/typeof value === 'boolean' \x7c\x7c //|tests/sdk/fields.test.ts
-a fraction is cut off|src/sdk/build.ts|s/!Number\.isSafeInteger\(value\)/false/|tests/sdk/fields.test.ts
+an id has no length|src/sdk/build.ts|s/nodeId=32/nodeId=/|tests/sdk/fields.test.ts
+a missing number is 0|src/sdk/build.ts|s/valueOf: \(\) => refuse\(name, 'missing'\)/valueOf: () => 0/|tests/sdk/fields.test.ts
+a wrong name is dropped|src/sdk/build.ts|s/  checkNames\(input, MARKS\);\n//|tests/sdk/fields.test.ts
+the kind of a value is not looked at|src/sdk/build.ts|s/  if \(!isOfKind[^\n]*\n//|tests/sdk/fields.test.ts
+a fraction is cut off|src/sdk/build.ts|s/Number\.isSafeInteger\(value\)/typeof value === 'number'/|tests/sdk/fields.test.ts
+bytes of any kind are taken|src/sdk/build.ts|s/  if \(Object\.prototype[^\n]*\n//|tests/sdk/fields.test.ts
+bytes of any length are taken|src/sdk/build.ts|s/return mark === '=' \x7c\x7c [^\n]*/return true;/|tests/sdk/fields.test.ts
 undefined changes a field to 0|src/sdk/build.ts|s/value !== undefined && value !== null/value !== null/|tests/sdk/fields.test.ts
 null is a value that was given|src/sdk/build.ts|s/value !== undefined && value !== null/value !== undefined/|tests/sdk/fields.test.ts
-a wrong name in the query of a channel passes|src/sdk/check.ts|s/  checkNames\(query, CHANNEL_NAMES\);\n//|tests/sdk/fields.test.ts
-a wrong name in the query of a plan passes|src/sdk/check.ts|s/  checkNames\(query, SUBSCRIPTION_NAMES\);\n//|tests/sdk/fields.test.ts
+a wrong name in the query of a channel passes|src/sdk/check.ts|s/  checkNames\(query, OF_CHANNEL\);\n//|tests/sdk/fields.test.ts
+a wrong name in the query of a plan passes|src/sdk/check.ts|s/  checkNames\(query, OF_SUBSCRIPTION\);\n//|tests/sdk/fields.test.ts
 any kind of terms is a stream|src/sdk/check.ts|s/  if \(!\['stream', 'voucher'\][^\n]*\n//|tests/sdk/fields.test.ts
 a key for the vouchers can be anything|src/program/client.ts|s/    if \(voucherSigner !== undefined\) checkAddress[^\n]*\n//|tests/program/client.test.ts
+the paymaster gets our own list of signatures|src/tx/prepare.ts|s/signatures: \{ \.\.\.signatures \} \};/signatures };/|tests/tx/paymaster.test.ts
+the paymaster gets our own bytes|src/tx/prepare.ts|s/messageBytes: new Uint8Array\(messageBytes\)/messageBytes/|tests/tx/paymaster.test.ts

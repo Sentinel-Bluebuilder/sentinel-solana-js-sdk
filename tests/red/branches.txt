@@ -9,7 +9,7 @@ a stop does not reach the simulation|src/tx/prepare.ts|s/options\)\.send\(aborta
 a stop does not reach the read of the blockhash|src/tx/prepare.ts|s/commitment \}\)\.send\(abortable\(signal\)\)/commitment }).send()/|tests/tx/branches.test.ts
 a stop does not reach the read of the fees|src/tx/tx.ts|s/getRecentPrioritizationFees\(accounts\)\.send\(abortable\(signal\)\)/getRecentPrioritizationFees(accounts).send()/|tests/tx/branches.test.ts
 the wallet does not hear of a stop|src/tx/prepare.ts|s/WithSigners\(message, abortable\(signal\)\)/WithSigners(message)/|tests/tx/branches.test.ts
-the paymaster that signs does not hear of a stop|src/tx/prepare.ts|s/paymaster\.sign\(transaction, signal\)/paymaster.sign(transaction)/|tests/tx/branches.test.ts
+the paymaster that signs does not hear of a stop|src/tx/prepare.ts|s/paymaster\.sign\(handed as unknown as Transaction, signal\)/paymaster.sign(handed as unknown as Transaction)/|tests/tx/branches.test.ts
 the paymaster that quotes does not hear of a stop|src/tx/prepare.ts|s/compileTransaction\(message\), signal\)/compileTransaction(message))/|tests/tx/branches.test.ts
 the paymaster that is asked for its address does not hear of a stop|src/tx/prepare.ts|s/resolvePayer\(paymaster, signer\.address, signal\)/resolvePayer(paymaster, signer.address, undefined)/|tests/tx/branches.test.ts
 the paymaster that is asked for its fee does not hear of a stop|src/tx/prepare.ts|s/resolveFeeTransfer\(paymaster, signer\.address, signal\)/resolveFeeTransfer(paymaster, signer.address, undefined)/|tests/tx/branches.test.ts
@@ -75,7 +75,7 @@ the text of an open channel is gone|src/sdk/check.ts|s/'a channel is open alread
 terms can be changed during the check|src/sdk/check.ts|s/const terms = \{ \.\.\.query\.terms \}/const { terms } = query/|tests/sdk/sdk.test.ts
 a highest fee of null is no limit|src/paymaster/kora.ts|s/!isAmount\(config\.maxFeeBaseUnits\)/!(config.maxFeeBaseUnits >= 0n)/|tests/paymaster/kora.test.ts
 a batch is used as the app holds it|src/sdk/build.ts|s/const input = copyFields\(given\)/const input = given/g|tests/sdk/sdk.test.ts
-a batch copies its lists but not what is in them|src/sdk/build.ts|s/value\.map\(\(one\) => copied\(name, one\)\)/[...value]/|tests/sdk/sdk.test.ts
+a batch copies its lists but not what is in them|src/sdk/build.ts|s/\.map\(\(one\) => copiedOne\(name, one\)\);/;/|tests/sdk/sdk.test.ts
 a check of a channel reads the query of the app again|src/sdk/check.ts|s/checkChannel\(client: Client, \{ \.\.\.query \}: /checkChannel(client: Client, query: /|tests/sdk/sdk.test.ts
 a check of a plan reads the query of the app again|src/sdk/check.ts|s/  \{ \.\.\.query \}: SubscriptionQuery/  query: SubscriptionQuery/|tests/sdk/sdk.test.ts
 instruction data is copied by its entries|src/tx/tx.ts|s/new Uint8Array\(data\.buffer, data\.byteOffset, data\.byteLength\)\.slice\(\)/new Uint8Array(data)/|tests/tx/branches.test.ts
@@ -90,10 +90,10 @@ the sender uses the network of the app|src/tx/tx.ts|s/const network = \{ \.\.\.o
 the configuration can be changed|src/tx/tx.ts|s/Object\.freeze\((\{ \.\.\.DEFAULT_TX_CONFIG, \.\.\.options\.config \})\)/$1/|tests/tx/branches.test.ts
 a misspelt field is left as it is|src/sdk/build.ts|s/    checkNames\(input, [^\n]*\n//|tests/sdk/sdk.test.ts
 the builder uses the input of the app|src/sdk/build.ts|s/const input = copyFields\(given\);\n  const \{ authority/const input = given;\n  const { authority/|tests/sdk/sdk.test.ts
-nested fields of an input are not copied|src/sdk/build.ts|s/return 'address' in value \? value : copyFields\(value\);/return value;/|tests/sdk/sdk.test.ts
+nested fields of an input are not copied|src/sdk/build.ts|s/\? value : copyFields\(value\);/? value : value;/|tests/sdk/sdk.test.ts
 bytes and lists of numbers are not copied|src/sdk/build.ts|s/  if \(ArrayBuffer\.isView\(value\)\)[^\n]*\n/  if (ArrayBuffer.isView(value)) return value;\n/|tests/sdk/sdk.test.ts
 bytes are copied by their own function|src/sdk/build.ts|s/Uint8Array\.prototype\.slice\.call\(value\)/(value as Uint8Array).slice()/|tests/sdk/sdk.test.ts
-a signer is copied|src/sdk/build.ts|s/return 'address' in value \? value : copyFields\(value\);/return copyFields(value);/|tests/sdk/sdk.test.ts
+a signer is copied|src/sdk/build.ts|s/ \x7c\x7c 'address' in value \?/ ?/|tests/sdk/sdk.test.ts
 paid first with a result is unsent|src/door/door.ts|s/ && error instanceof RpcError && error\.code === undefined//|tests/tx/branches.test.ts
 paid first with a code is unsent|src/door/door.ts|s/ && error\.code === undefined//|tests/tx/branches.test.ts
 a bare paid first is no refusal|src/door/door.ts|s/if \(isUnpaid\(last\)\)/if (false)/|tests/tx/branches.test.ts

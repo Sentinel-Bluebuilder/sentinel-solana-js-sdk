@@ -6,18 +6,32 @@ import { remainingAccounts, type Client } from '../program/client.js';
 import { checkNames, InvalidConfigError } from '../validate/validate.js';
 
 /**
- * Every field of every instruction, as a misspelt one would be dropped without a word. A test compares them with the
- * IDL. A star marks a number of at most 32 bits: Kit would write it as 0 when it is missing. For a larger one it fails.
+ * Every field of every instruction and of what is in them: a misspelt one would be dropped without a word, and of a
+ * value of another kind Kit can make zeros. A test compares them with the IDL. The marks: * a number of at most 32 bits,
+ * which Kit would write as 0 when it is missing; + a larger one; = bytes, with their length when it is fixed.
  */
-const FIELDS = fieldsOf(`
-  allowance amount amounts authority bond channel channelCloseGraceSeconds* channelId channelRentRecipient config country
-  dataCapGb* durationSeconds* escrow expectedDataCapGb* expectedDurationSeconds* expectedMaxConnections* expectedPrice
-  expiresAt feeBps* grant grantRentRecipient grantee granter lease leaseCloseGraceSeconds* leaseId leaseRentRecipient
-  maxConnections* minNodeBond minProviderBond mint newAuthority node nodeId nodeListingTtlSeconds* nodeRentRecipient
-  nodeUnbonding nodeUnbondingRentRecipient owner ownerToken pausedMask* permissions plan planId planRentRecipient price
-  prices program programData protocols* provider providerId providerRentRecipient providerUnbonding
-  providerUnbondingRentRecipient rentPayer rentRecipient signer subjects subscription subscriptionRentRecipient
-  systemProgram target terms tokenProgram treasury unbondingSeconds* uri user userRentRecipient vault vouchers`);
+const MARKS: Readonly<Record<string, string>> = Object.fromEntries(
+  `__kind allowance+ amount+ amounts+ authority bond+ channel channelCloseGraceSeconds* channelId=32 channelPricePerGb+
+  channelPricePerHour+ channelRentRecipient config country=2 cumulativeAmount+ dataCapGb* durationSeconds* escrow+
+  expectedDataCapGb* expectedDurationSeconds* expectedMaxConnections* expectedPrice+ expectedRatePerHour+ expiresAt+
+  feeBps* grant grantRentRecipient grantee granter lease leaseCloseGraceSeconds* leaseId=32 leasePricePerHour+
+  leaseRentRecipient maxConnections* minNodeBond+ minProviderBond+ mint newAuthority node nodeId=32
+  nodeListingTtlSeconds* nodeRentRecipient nodeUnbonding nodeUnbondingRentRecipient owner ownerToken pausedMask*
+  permissions+ plan planId=32 planRentRecipient price+ prices program programData protocols* provider providerId=32
+  providerRentRecipient providerUnbonding providerUnbondingRentRecipient rentPayer rentRecipient signature=64 signer
+  subjects subscription subscriptionRentRecipient systemProgram target terms tokenProgram treasury unbondingSeconds*
+  uri= user userRentRecipient vault voucherSigner vouchers`
+    .split(/\s+/)
+    .map((field) => [field.replace(/\W.*/, ''), field.replace(/^\w+/, '')]),
+);
+
+/** Stands for each number that Kit would write as 0. Kit looks at the value first, and that fails here. */
+const MISSING = Object.fromEntries(
+  Object.keys(MARKS).map((name) => [
+    name,
+    MARKS[name] === '*' ? { valueOf: () => refuse(name, 'missing') } : undefined,
+  ]),
+);
 
 /** What the SDK knows itself. */
 type Known = 'mint' | 'ownerToken' | 'vault';
@@ -95,9 +109,8 @@ export function batchBuilder<TBuilder extends Builder>(
   const buildOne = builder(client, build);
   return async (given) => {
     const input = copyFields(given);
-    const { subjects } = input;
-    validateBatch(kind, subjects);
-    return withProgramId(await buildOne(input), client.network.programId, remainingAccounts(subjects));
+    validateBatch(kind, input.subjects);
+    return withProgramId(await buildOne(input), client.network.programId, remainingAccounts(input.subjects));
   };
 }
 
@@ -107,7 +120,7 @@ export function builder<TBuilder extends Builder>(
   build: TBuilder,
   ...rentRecipients: readonly RentRecipientKey<InputOf<TBuilder>>[]
 ): Build<TBuilder> {
-  return (input) => fillAndBuild(client, build, { input, missing: FIELDS, rentRecipients });
+  return (input) => fillAndBuild(client, build, { input, missing: MISSING, rentRecipients });
 }
 
 /**
@@ -127,38 +140,25 @@ export function changer<TBuilder extends Builder>(
 
 /** A copy by hand: `structuredClone` refuses the proxies that some frameworks put around the lists of an app. */
 function copied(name: string, value: unknown): unknown {
+  if (['amounts', 'subjects', 'vouchers'].includes(name)) {
+    return [...(value as Iterable<unknown>)].map((one) => copiedOne(name, one));
+  }
+  return copiedOne(name, value);
+}
+
+function copiedOne(name: string, value: unknown): unknown {
+  if (!isOfKind(MARKS[name] ?? '', value)) refuse(name, 'no usable value');
   // The `slice` of a Buffer gives the same bytes again, not a copy.
   if (ArrayBuffer.isView(value)) return Uint8Array.prototype.slice.call(value);
-  if (Array.isArray(value)) return value.map((one) => copied(name, one));
   // A signer has an address and stays the object that it is, as Kit compares them.
-  if (typeof value === 'object' && value !== null) return 'address' in value ? value : copyFields(value);
-  // Kit would make 0 of an empty text or `false`, and cut a fraction off.
-  if (value === '' || typeof value === 'boolean' || (typeof value === 'number' && !Number.isSafeInteger(value))) {
-    throw new InvalidConfigError(`${name} is no usable value`);
-  }
-  return value;
+  return typeof value !== 'object' || value === null || 'address' in value ? value : copyFields(value);
 }
 
 /** A field that is undefined or null is one that is not given. */
 function copyFields<TInput extends object>(input: TInput): TInput {
+  checkNames(input, MARKS);
   const given = Object.entries(input).filter(([, value]) => value !== undefined && value !== null);
   return Object.fromEntries(given.map(([name, value]) => [name, copied(name, value)])) as TInput;
-}
-
-/** The names, those with a star with a value that fails when it is read, as Kit does before it writes a number. */
-function fieldsOf(list: string): object {
-  const missing = (name: string): never => {
-    throw new InvalidConfigError(`${name} is missing`);
-  };
-  return Object.fromEntries(
-    list
-      .trim()
-      .split(/\s+/)
-      .map((field) => {
-        const [name = '', star] = field.split('*');
-        return [name, star === undefined ? undefined : { valueOf: () => missing(name) }];
-      }),
-  );
 }
 
 async function fillAndBuild(
@@ -166,7 +166,6 @@ async function fillAndBuild(
   build: Builder,
   { input: given, missing, rentRecipients }: Filling,
 ): Promise<Instruction> {
-  checkNames(given, FIELDS);
   // Before the first wait: an amount that the app changes meanwhile would stand beside another account.
   const input = copyFields(given);
   const { authority, granter, owner, rentPayer, signer } = input as Payers;
@@ -174,16 +173,27 @@ async function fillAndBuild(
   // address, so a stand-in made from it must not come beside the real one.
   const same = [signer, granter, authority].find((one) => one?.address === rentPayer?.address);
   const payer = same ?? rentPayer ?? signer ?? granter ?? authority;
-  const { mint, programId } = client.network;
   const filled = {
     ...missing,
     ...Object.fromEntries(rentRecipients.map((name) => [name, payer?.address])),
     ...input,
-    mint,
+    mint: client.network.mint,
     ownerToken: owner && (await client.associatedTokenAddress(owner)),
     rentPayer: payer,
     vault: await client.vaultAddress(),
   };
   // `builder` is typed by its input; the compiler cannot follow that through the fields that are filled in here.
-  return build(filled as never, { programAddress: programId });
+  return build(filled as never, { programAddress: client.network.programId });
+}
+
+function isOfKind(mark: string, value: unknown): boolean {
+  if (mark === '') return typeof value === 'object' || (typeof value === 'string' && value !== '');
+  if (!mark.startsWith('=')) return typeof value === 'bigint' || Number.isSafeInteger(value);
+  // Not `instanceof`: the bytes can come from another window.
+  if (Object.prototype.toString.call(value) !== '[object Uint8Array]') return false;
+  return mark === '=' || (value as Uint8Array).length === Number(mark.slice(1));
+}
+
+function refuse(name: string, what: string): never {
+  throw new InvalidConfigError(`${name} is ${what}`);
 }

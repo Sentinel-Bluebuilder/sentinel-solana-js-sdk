@@ -450,9 +450,12 @@ async function signWithPaymaster(
   paymaster: Paymaster,
   signal: AbortSignal | undefined,
 ): Promise<Transaction> {
+  // A copy: whom we check below must not depend on what the paymaster does to the object that it gets.
+  const { messageBytes, signatures } = transaction;
+  const handed = { ...transaction, messageBytes: new Uint8Array(messageBytes), signatures: { ...signatures } };
   let signed: Transaction;
   try {
-    signed = await untilAborted(signal, () => paymaster.sign(transaction, signal));
+    signed = await untilAborted(signal, () => paymaster.sign(handed as unknown as Transaction, signal));
   } catch (error) {
     const named = wrapError('signing', error);
     // The paymaster could have sent what the user signed. We do not judge its error, as a failed connection can be that

@@ -222,6 +222,37 @@ const HANDED_OVER: Record<string, Failing> = {
   },
 };
 
+describe('T4/paymaster-changes-its-copy', () => {
+  it.each(['its own place', 'the place of the user', 'the message'])(
+    'a paymaster that signs and then removes %s holds a payment, so it is never told as unsent',
+    async (what) => {
+      const { fake, newSender, signer } = await setUp();
+      const key = await generateKeyPairSigner();
+      let held = 0;
+      const sign: Paymaster['sign'] = async (transaction) => {
+        const signed = await partiallySignTransaction([key.keyPair], transaction);
+        held = Object.values(signed.signatures).filter((signature) => signature !== null).length;
+        const gone = what === 'its own place' ? key.address : signer.address;
+        if (what === 'the message') (transaction.messageBytes as unknown as Uint8Array).fill(0);
+        else Reflect.deleteProperty(transaction.signatures, gone);
+        return {
+          ...signed,
+          messageBytes: transaction.messageBytes,
+          signatures: { ...signed.signatures, [gone]: null },
+        };
+      };
+      const sender = newSender(
+        { confirmTimeoutMs: 500 },
+        { paymaster: { ...paymasterWith(key, { sign }), fallsBack: true } },
+      );
+      const error = await failure(sender.send(signer, [transfer(signer.address, signer.address)]));
+      expect(held).toBe(2);
+      expect(error).toBeInstanceOf(IndeterminateError);
+      expect(fake.sent).toHaveLength(0);
+    },
+  );
+});
+
 describe.each(Object.entries(FAILURES))(
   'paymaster failure: %s (T1/go/tx/paymaster/TestSender_Send_PaymasterFailure)',
   (_, { change, simulated, type }) => {

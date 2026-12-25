@@ -70,9 +70,9 @@ export function newUser(client: Client): User {
 
 async function openSubscription(
   client: Client,
-  { grant, owner, plan, rentPayer, signer }: SubscriptionPlan,
+  { grant, owner, plan: { address, value }, rentPayer, signer }: SubscriptionPlan,
 ): Promise<Instruction> {
-  const { dataCapGb, durationSeconds, maxConnections, price, provider } = plan.value;
+  const { dataCapGb, durationSeconds, maxConnections, price, provider } = value;
   const { mint, programId } = client.network;
   // Without a price no token moves. An owner who never had tokens has no account to name, and the program would refuse.
   const payment = price > 0n && {
@@ -87,7 +87,7 @@ async function openSubscription(
       expectedMaxConnections: maxConnections,
       expectedPrice: price,
       owner,
-      plan: plan.address,
+      plan: address,
       provider,
       rentPayer,
       signer,
