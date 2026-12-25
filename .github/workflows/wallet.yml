@@ -1,0 +1,149 @@
+# The tests that pay on devnet, one of them for each run. Runs only in the public test repository, and only by hand: there is
+# no other trigger, so no pull request and no fork reaches the wallet.
+#
+# The wallet holds test money only. Its key is the secret DEVNET_TEST_WALLET, the text of a solana-keygen file. Only the step
+# that runs the test gets it, in a file that this step takes away again; nothing here uploads anything.
+#
+# Every test starts and ends by closing all that the wallet has open. What the program makes wait, bonds and deposits that
+# are being closed, is taken back by `sweep`, two hours or more later.
+name: wallet
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: The test, by the name of its file in tests/live
+        required: true
+        type: choice
+        options: [sweep, grant, market, session, provider, daemon]
+      source:
+        description: 'Only for `daemon`: public repository of the daemon, owner/name'
+        default: ''
+      commit:
+        description: 'Only for `daemon`: full hash of the commit'
+        default: ''
+
+permissions:
+  contents: read
+
+# The wallet pays for one thing at a time, also with wallet-soak.
+concurrency:
+  group: wallet
+  cancel-in-progress: false
+
+env:
+  SOURCE: ${{ inputs.source }}
+  SOURCE_COMMIT: ${{ inputs.commit }}
+  TEST: ${{ inputs.test }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pay:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      # A branch can move; only a full hash names one source.
+      - if: ${{ inputs.test == 'daemon' }}
+        run: '[[ "$SOURCE" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: sdk
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install the SDK
+        working-directory: sdk
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ inputs.test == 'daemon' }}
+        with:
+          path: upstream
+          repository: ${{ env.SOURCE }}
+          ref: ${{ env.SOURCE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: ${{ inputs.test == 'daemon' }}
+        with:
+          go-version-file: upstream/sentinel-dvpnd/go.mod
+          cache: false
+      - name: Build the daemon for devnet
+        if: ${{ inputs.test == 'daemon' }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --quiet nftables wireguard-tools
+          sudo modprobe wireguard
+          sudo sysctl -w net.ipv6.conf.all.disable_ipv6=0 net.ipv6.conf.default.disable_ipv6=0
+          source=sdk/tests/fixtures/SOURCE.md
+          program=$(grep -oP '^\| Program +\| `\K[1-9A-HJ-NP-Za-km-z]+(?=` on devnet)' "$source")
+          mint=$(grep -oP "^  mint: '\K[1-9A-HJ-NP-Za-km-z]+(?=')" sdk/examples/open-session.ts)
+          make -C upstream/sentinel-dvpnd build \
+            SENTINEL_NETWORK=devnet SENTINEL_PROGRAM_ID="$program" SENTINEL_MINT="$mint"
+          echo "daemon of $SOURCE $SOURCE_COMMIT" >> "$GITHUB_STEP_SUMMARY"
+      # The node, the provider and the test are in the first one. The client is in the second, behind the first: its tunnel
+      # takes over every route, and its kill switch blocks everything else.
+      - name: Make the two networks
+        if: ${{ inputs.test == 'daemon' }}
+        run: |
+          set -euo pipefail
+          out=$(ip route show default | awk '{print $5; exit}')
+          sudo ip netns add sdk-node
+          sudo ip link add lab-out type veth peer name lab-in netns sdk-node
+          sudo ip addr add 10.219.7.1/24 dev lab-out
+          sudo ip link set lab-out up
+          sudo ip -n sdk-node addr add 10.219.7.2/24 dev lab-in
+          sudo ip -n sdk-node link set lab-in up
+          sudo ip -n sdk-node link set lo up
+          sudo ip -n sdk-node route add default via 10.219.7.1
+          sudo sysctl -w net.ipv4.ip_forward=1
+          sudo iptables -t nat -A POSTROUTING -s 10.219.7.0/24 -o "$out" -j MASQUERADE
+          sudo iptables -I FORWARD -s 10.219.7.0/24 -j ACCEPT
+          sudo iptables -I FORWARD -d 10.219.7.0/24 -j ACCEPT
+          for name in sdk-node sdk-client; do
+            sudo mkdir -p "/etc/netns/$name"
+            echo 'nameserver 1.1.1.1' | sudo tee "/etc/netns/$name/resolv.conf"
+          done
+          sudo ip netns add sdk-client
+          sudo ip -n sdk-node link add client-out type veth peer name client-in netns sdk-client
+          sudo ip -n sdk-node addr add 10.219.8.1/24 dev client-out
+          sudo ip -n sdk-node link set client-out up
+          sudo ip -n sdk-client addr add 10.219.8.2/24 dev client-in
+          sudo ip -n sdk-client link set client-in up
+          sudo ip -n sdk-client link set lo up
+          sudo ip -n sdk-client route add default via 10.219.8.1
+          sudo ip netns exec sdk-node sysctl -w net.ipv4.ip_forward=1
+          sudo ip netns exec sdk-node iptables -t nat -A POSTROUTING -s 10.219.8.0/24 -o lab-in -j MASQUERADE
+          sudo ip netns exec sdk-client curl --silent --show-error --max-time 30 --output /dev/null http://1.1.1.1/
+      - name: Run the test
+        working-directory: sdk
+        env:
+          DEVNET_TEST_WALLET: ${{ secrets.DEVNET_TEST_WALLET }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DEVNET_TEST_WALLET" ]]; then echo 'the secret is not set'; exit 1; fi
+          umask 077
+          folder=$(mktemp -d)
+          trap 'rm -rf "$folder"' EXIT
+          printf '%s' "$DEVNET_TEST_WALLET" > "$folder/wallet.json"
+          unset DEVNET_TEST_WALLET
+          export SENTINEL_LIVE_KEY="$folder/wallet.json"
+          files=("tests/live/$TEST.test.ts")
+          inside=()
+          if [[ "$TEST" == daemon ]]; then
+            files+=(tests/live/daemon-folders.test.ts)
+            inside=(sudo ip netns exec sdk-node env "PATH=$PATH" "SENTINEL_LIVE_KEY=$SENTINEL_LIVE_KEY"
+              "SENTINEL_DVPND=$GITHUB_WORKSPACE/upstream/sentinel-dvpnd/bin/sentinel-dvpnd"
+              SENTINEL_LAB_HOST=10.219.8.1 SENTINEL_LAB_CLIENT=sdk-client)
+          fi
+          "${inside[@]}" npx --no-install vitest run "${files[@]}" --no-file-parallelism
+      - name: Take the two networks away
+        if: ${{ always() && inputs.test == 'daemon' }}
+        run: |
+          for name in sdk-client sdk-node; do
+            sudo ip netns pids "$name" 2> /dev/null | xargs --no-run-if-empty sudo kill || true
+            sudo ip netns del "$name" 2> /dev/null || true
+          done

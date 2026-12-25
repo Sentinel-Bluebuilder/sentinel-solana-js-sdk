@@ -3,6 +3,7 @@
 //   SENTINEL_SOAK_PAYMENTS      how many bills; without it nothing runs
 //   SENTINEL_SOAK_PAUSE_S       from one payment to the next, at least 7
 //   SENTINEL_SOAK_JOURNAL       file outside of the copy; the same file again continues a run that was stopped
+//   SENTINEL_SOAK_MINUTES       after this time it stops between two bills, to be continued; without it, only at the end
 //   SENTINEL_SOAK_MAX_LAMPORTS  the most that the wallet may lose, with the rent that comes back later
 //   SENTINEL_SOAK_MAX_TOKENS    the most that the channel may hold, in base units; it comes back after the close
 import { setTimeout as wait } from 'node:timers/promises';
@@ -43,6 +44,7 @@ const STATUS_BATCH = 256;
 const count = Number(process.env['SENTINEL_SOAK_PAYMENTS'] ?? 0);
 const maxLamports = BigInt(process.env['SENTINEL_SOAK_MAX_LAMPORTS'] ?? MAX_LAMPORTS);
 const maxTokens = BigInt(process.env['SENTINEL_SOAK_MAX_TOKENS'] ?? MAX_TOKENS);
+const minutes = Number(process.env['SENTINEL_SOAK_MINUTES'] ?? Infinity);
 const path = process.env['SENTINEL_SOAK_JOURNAL'] ?? '';
 const pauseMs = Math.max(Number(process.env['SENTINEL_SOAK_PAUSE_S'] ?? 0), LEAST_PAUSE_S) * 1_000;
 
@@ -164,6 +166,7 @@ async function landedOf(live: Live, signatures: readonly string[]): Promise<Read
 describe.skipIf(KEY_FILE === undefined || count === 0)('T11/soak-24h', () => {
   it('pays every bill once', { timeout: count * (pauseMs + 60_000) + 600_000 }, async () => {
     expect(path).not.toBe('');
+    const stopAt = performance.now() + minutes * 60_000;
     const live = await Live.start();
     const { client, owner, sdk, signer } = live;
     const journal = new SoakJournal(path);
@@ -222,6 +225,11 @@ describe.skipIf(KEY_FILE === undefined || count === 0)('T11/soak-24h', () => {
     };
 
     for (let bill = journal.nextBill(); bill <= count; bill = journal.nextBill()) {
+      if (performance.now() >= stopAt) {
+        say(`stops before bill ${bill.toString()}, to be continued`);
+        expect(wrong).toEqual([]);
+        return;
+      }
       const next = performance.now() + pauseMs;
       await look('reading the balance', async () => {
         spent = await lost();

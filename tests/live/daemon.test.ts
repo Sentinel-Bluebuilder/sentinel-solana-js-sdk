@@ -281,7 +281,7 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     const hash = Buffer.from(await hashTicket(decodeTicket(ticket).ticket)).toString('hex');
     const release = (): Promise<nodeapi.ReleasedTickets> => node.releaseTickets(lease, { tickets: [hash] });
     const first = await release().catch((error: unknown) => {
-      // An older node does not have the call. The record of such a run may not name it.
+      // Only newer versions of the daemon have the call. The record of a run without it may not name it.
       if (!(error instanceof nodeapi.ApiError) || error.httpStatus !== 404) throw error;
       return undefined;
     });

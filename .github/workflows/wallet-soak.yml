@@ -1,0 +1,84 @@
+# T11/soak-24h: 720 payments on devnet, one every two minutes, disturbed on purpose, and each has to be paid once. A job may
+# take six hours at most, so the day is in five parts, one after the other. Each part goes on in the journal of the one before,
+# on another computer. So this proves a day of payments with four moves, not a day in one piece.
+#
+# Runs only in the public test repository, and only by hand. The wallet and its secret: see wallet.yml. The journal has signed
+# transactions of the test wallet in it, and never a key. After a run that failed, the test `sweep` of wallet.yml takes the
+# deposit back; not before, because it closes the channel that the next part needs.
+name: wallet-soak
+on:
+  workflow_dispatch:
+    inputs:
+      payments:
+        description: How many payments in all
+        default: '720'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wallet
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  part:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    strategy:
+      # The first part that fails ends the run.
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - id: before
+        run: echo "part=$((${{ matrix.part }} - 1))" >> "$GITHUB_OUTPUT"
+      # Without the journal of the part before, this one ends here and pays nothing.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ matrix.part > 1 }}
+        with:
+          name: journal-${{ steps.before.outputs.part }}
+          path: soak
+      - name: Pay
+        env:
+          DEVNET_TEST_WALLET: ${{ secrets.DEVNET_TEST_WALLET }}
+          PART: ${{ matrix.part }}
+          SENTINEL_SOAK_PAUSE_S: 120
+          SENTINEL_SOAK_PAYMENTS: ${{ inputs.payments }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DEVNET_TEST_WALLET" ]]; then echo 'the secret is not set'; exit 1; fi
+          [[ "$SENTINEL_SOAK_PAYMENTS" =~ ^[1-9][0-9]{0,2}$ ]]
+          mkdir -p soak
+          if [[ "$PART" != 1 && ! -s soak/journal.jsonl ]]; then echo 'there is no journal'; exit 1; fi
+          if [[ -e soak/done ]]; then echo 'an earlier part has paid the last one'; exit 0; fi
+          umask 077
+          folder=$(mktemp -d)
+          trap 'rm -rf "$folder"' EXIT
+          printf '%s' "$DEVNET_TEST_WALLET" > "$folder/wallet.json"
+          unset DEVNET_TEST_WALLET
+          export SENTINEL_LIVE_KEY="$folder/wallet.json" SENTINEL_SOAK_JOURNAL="$PWD/soak/journal.jsonl"
+          # The last part has no limit of its own: it has to come to the end.
+          if [[ "$PART" != 5 ]]; then export SENTINEL_SOAK_MINUTES=300; fi
+          npx --no-install vitest run tests/live/soak.test.ts 2>&1 | tee "$folder/log"
+          # Only the report of the end has this word.
+          if grep -q '"paidTwice":' "$folder/log"; then touch soak/done; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: journal-${{ matrix.part }}
+          path: soak/
+          if-no-files-found: error
+          retention-days: 7
