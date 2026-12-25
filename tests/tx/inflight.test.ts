@@ -252,10 +252,17 @@ describe('Sender.settle (T1/go/tx/inflight/TestSender_Settle, T4/crash-after-sen
     const sent = await recordOne();
     const { fake, newSender } = await setUp();
     fake.blockHeight = LAST_VALID + 1;
-    fake.fault = (method) => (method === 'getGenesisHash' ? { result: SYSTEM } : undefined);
+    let genesis: string = SYSTEM;
+    fake.fault = (method) => (method === 'getGenesisHash' ? { result: genesis } : undefined);
     const network = { mint: SYSTEM, name: 'devnet', programId: SYSTEM } as const;
     await expect(newSender({}, { network }).settle(sent)).rejects.toThrow(WrongNetworkError);
     expect(fake.methods).toEqual(['getGenesisHash']);
+
+    // The same answers from the right network are the proof.
+    // eslint-disable-next-line sentinel/no-address -- names the network
+    genesis = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
+    expect(await newSender({}, { network }).settle(sent)).toMatchObject({ state: 'expired' });
+    expect(fake.sent).toHaveLength(0);
   });
 
   it('asks at the commitment of the sender, and searches the history', async () => {

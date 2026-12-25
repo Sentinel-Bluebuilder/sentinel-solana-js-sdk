@@ -14,7 +14,8 @@ import { checkNetwork, WrongNetworkError } from '../../src/tx/network.js';
 import { isRefused, isTransient, namesBlockhash, readRpcFailure } from '../../src/tx/rpc-failure.js';
 import { UnknownNetworkError } from '../../src/version/version.js';
 
-type Answer = { readonly body: object } | { readonly reset: true } | { readonly status: number };
+type Answer =
+  { readonly body: object } | { readonly cut: true } | { readonly reset: true } | { readonly status: number };
 
 // eslint-disable-next-line sentinel/no-address -- names the network
 const DEVNET = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
@@ -37,6 +38,11 @@ async function serve(answer: Answer): Promise<string> {
     asked += 1;
     if ('reset' in answer) {
       request.socket.destroy();
+      return;
+    }
+    if ('cut' in answer) {
+      response.setHeader('content-length', 100);
+      response.write('{"id":1,', () => request.socket.destroy());
       return;
     }
     response.statusCode = 'status' in answer ? answer.status : 200;
@@ -83,6 +89,7 @@ describe('failures of real calls (T1/go/tx/tx/TestClassify)', () => {
     ['-32005', code(-32005), false, true],
     ['-32603', code(-32603), false, false],
     ['a connection cut after the request', { reset: true }, false, true],
+    ['a connection cut in the middle of the answer', { cut: true }, false, true],
   ] satisfies [string, Answer, boolean, boolean][])(
     '%s: refused and transient',
     async (_, answer, refused, transient) => {

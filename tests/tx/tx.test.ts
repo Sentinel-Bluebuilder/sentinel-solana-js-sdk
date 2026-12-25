@@ -1,4 +1,4 @@
-import { AccountRole, address, generateKeyPairSigner } from '@solana/kit';
+import { AccountRole, address, createSolanaRpcSubscriptions, generateKeyPairSigner } from '@solana/kit';
 import type { RpcSubscriptions, SignatureNotificationsApi, TransactionPartialSigner } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
@@ -13,6 +13,7 @@ import {
   DVPN_PROGRAM_ADDRESS,
 } from '../../src/generated/dvpn/index.js';
 import {
+  BlockhashExpiredError,
   FailedOnChainError,
   IndeterminateError,
   MissingInstructionsError,
@@ -27,7 +28,8 @@ import { DEFAULT_TX_CONFIG, validateTxConfig } from '../../src/tx/tx.js';
 import type { SenderOptions, SendOptions, TxConfig } from '../../src/tx/tx.js';
 import { InvalidConfigError } from '../../src/validate/validate.js';
 import { blockhashOf, programsOf } from '../support/fake-rpc.js';
-import type { FakeRpc } from '../support/fake-rpc.js';
+import type { Fault, FakeRpc } from '../support/fake-rpc.js';
+import { FakeWs } from '../support/fake-ws.js';
 import { failure, instruction, newBlockhashEachTry, setUp, SYSTEM, transfer } from '../support/sender.js';
 
 // eslint-disable-next-line sentinel/no-address -- names the network
@@ -229,6 +231,14 @@ describe('Sender.send', () => {
     expect(fake.sent).toHaveLength(2);
   });
 
+  it('refuses many instructions above a limit of the app (T1/go/tx/tx/TestSend_RejectsOversizedTransaction)', async () => {
+    const { fake, newSender, signer } = await setUp();
+    const many = Array.from({ length: 40 }, () => transfer(signer.address, signer.address));
+    const error = await failure(newSender({ maxTransactionBytes: 300 }).send(signer, many));
+    expect(findCause(error, TransactionTooLargeError)).toBeDefined();
+    expect(fake.sent).toHaveLength(0);
+  });
+
   it('refuses what the chain would refuse, whatever the configuration says (T1/go/tx/tx/TestSend_RejectsOversizedTransaction, T1/v1-65-accounts)', async () => {
     const { fake, newSender, signer } = await setUp();
     const large = newSender({ maxTransactionBytes: 5_000 });
@@ -274,6 +284,15 @@ describe('program errors', () => {
     expect(fake.sent).toHaveLength(0);
   });
 
+  it('sends nothing after any other error of the simulation (T1/go/tx/tx/TestSend_PreparationFailureIsUnsent)', async () => {
+    const { fake, newSender, signer } = await setUp();
+    fake.simulate = () => ({ err: 'simulation rejected' });
+    const error = await failure(newSender().send(signer, [transfer(signer.address, signer.address)]));
+    expect(error).toBeInstanceOf(UnsentError);
+    expect(error.message).toContain('simulation rejected');
+    expect(fake.sent).toHaveLength(0);
+  });
+
   it('decodes an error of the system program (T1/go/tx/tx/TestSend_DecodesSimulatedSystemError)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.simulate = () => ({
@@ -282,6 +301,7 @@ describe('program errors', () => {
     });
     const error = await failure(newSender().send(signer, [transfer(signer.address, signer.address)]));
     expect(error.message).toBe('simulation failed: system error: AccountAlreadyInUse (0): account already in use');
+    expect(fake.sent).toHaveLength(0);
   });
 
   it('does not take a simulated error of the distributor for ours (T1/go/tx/tx/TestSend_DoesNotAttributeSimulatedOtherProgramErrorToDVPN)', async () => {
@@ -309,7 +329,29 @@ describe('program errors', () => {
     const error = await failure(newSender().send(signer, [transfer(signer.address, signer.address)]));
     expect(error).toBeInstanceOf(FailedOnChainError);
     expect(findCause(error, TxError)).toMatchObject({ code: 2006, errorName: 'ConstraintSeeds' });
+    expect(error.message).not.toContain('failed on chain');
   });
+
+  it.each<[string, Partial<FakeRpc>, number]>([
+    [
+      'the transaction cannot be read',
+      { fault: (method: string): Fault | undefined => (method === 'getTransaction' ? { status: 500 } : undefined) },
+      1,
+    ],
+    ['its error is left out', { transactionMetaErrMissing: true }, 0],
+    ['its details are left out', { transactionMetaMissing: true }, 0],
+  ])(
+    'keeps the error of the status when no program of ours is named and %s (T1/go/tx/tx/TestSend_ReturnsLandedErrorWhenTransactionFetchFails, T1/go/tx/tx/TestSend_ReturnsStatusErrorWhenTransactionMetadataIsIncomplete)',
+    async (_, change, lines) => {
+      const { fake, logs, newSender, signer } = await setUp();
+      Object.assign(fake, { landedErr: custom(2006) }, change);
+      const error = await failure(newSender().send(signer, [transfer(signer.address, signer.address)]));
+      expect(error).toBeInstanceOf(FailedOnChainError);
+      expect(findCause(error, TxError)?.raw).toContain('InstructionError');
+      expect(findCause(error, TxError)?.raw).toContain('2006');
+      expect(logs.filter((line) => line.includes('reading the failed transaction'))).toHaveLength(lines);
+    },
+  );
 
   it('keeps an error of the server with its code and its words (T1/go/tx/tx/TestClassify_FormatsRPCErrorAndPreservesCause)', async () => {
     const { fake, newSender, signer } = await setUp();
@@ -415,10 +457,18 @@ describe.concurrent(
     ] as const)('%s while waiting for %s: final %s', async ([status, commitment, isFinal], { expect: check }) => {
       const { fake, newSender, signer } = await setUp();
       fake.landedErr = custom(6000);
-      fake.landedStatus = status;
-      const sender = newSender({ commitment, confirmTimeoutMs: 1_500 });
+      fake.landedStatus = 'processed';
+      fake.fault = (method, call) => {
+        // From the second answer on it has come as far as the case says.
+        if (method === 'getSignatureStatuses' && call === 2) {
+          for (const signature of fake.signatures) fake.statuses.set(signature, status);
+        }
+        return undefined;
+      };
+      const sender = newSender({ commitment, confirmTimeoutMs: 3_000 });
       const error = await failure(sender.send(signer, [instruction(DVPN_PROGRAM_ADDRESS)]));
       check(error).toBeInstanceOf(isFinal ? FailedOnChainError : IndeterminateError);
+      check(fake.calls('getSignatureStatuses')).toBeGreaterThanOrEqual(2);
     });
   },
 );
@@ -440,7 +490,8 @@ describe('two equal payments', () => {
     const { fake, newSender, signer } = await setUp();
     fake.blockHeight = 300;
     fake.unconfirmed = true;
-    await failure(newSender({ retries: 1 }).send(signer, [transfer(signer.address, signer.address)]));
+    const error = await failure(newSender({ retries: 1 }).send(signer, [transfer(signer.address, signer.address)]));
+    expect(error).toBeInstanceOf(BlockhashExpiredError);
     expect(fake.sent).toHaveLength(2);
     expect(fake.signatures).toHaveLength(1);
   });
@@ -537,6 +588,48 @@ describe('the network check', () => {
     expect(fake.methods[0]).toBe('getGenesisHash');
   });
 
+  it.each<[string, SenderOptions['network']['name'], Fault, number, 'refuses' | 'sends' | 'wrong']>([
+    ['the right one', 'devnet', { result: DEVNET }, 1, 'sends'],
+    ['another one', 'devnet', { result: mainnet }, 2, 'wrong'],
+    ['another one than mainnet', 'mainnet', { result: DEVNET }, 2, 'wrong'],
+    ['no answer', 'devnet', { code: -32603, message: 'internal error' }, 2, 'refuses'],
+    ['a server without the question', 'devnet', { code: -32601, message: 'no such method' }, 1, 'sends'],
+    ['a local network', 'localnet', { result: mainnet }, 0, 'sends'],
+  ])(
+    'two payments, %s (T1/go/tx/network/TestSender_ChecksTheNetworkOnceBeforeSigning)',
+    async (_, name, answer, asked, end) => {
+      const { fake, newSender, signer } = await setUp();
+      newBlockhashEachTry(fake);
+      fake.fault = (method) => (method === 'getGenesisHash' ? answer : undefined);
+      const sender = newSender({}, { network: { ...network, name } });
+      for (let payment = 0; payment < 2; payment += 1) {
+        const sent = sender.send(signer, [transfer(signer.address, signer.address)]);
+        if (end === 'sends') {
+          await sent;
+          continue;
+        }
+        const error = await failure(sent);
+        expect(error).toBeInstanceOf(UnsentError);
+        expect(findCause(error, WrongNetworkError) !== undefined).toBe(end === 'wrong');
+      }
+      expect(fake.calls('getGenesisHash')).toBe(asked);
+      expect(fake.sent).toHaveLength(end === 'sends' ? 2 : 0);
+    },
+  );
+
+  it.each(['', 'main'])(
+    'no payment for the network "%s", which nobody knows (T1/go/tx/network/TestSender_ChecksTheNetworkOnceBeforeSigning)',
+    async (name) => {
+      const { fake, newSender, signer } = await setUp();
+      const pay = async (): Promise<unknown> =>
+        newSender({}, { network: { ...network, name: name as 'devnet' } }).send(signer, [
+          transfer(signer.address, signer.address),
+        ]);
+      expect(findCause(await failure(pay()), WrongNetworkError)).toBeUndefined();
+      expect(fake.methods).toEqual([]);
+    },
+  );
+
   it('signs nothing for another network, and asks again next time (T4/wrong-network)', async () => {
     const { fake, newSender, signer } = await setUp();
     fake.fault = (method) => (method === 'getGenesisHash' ? { result: mainnet } : undefined);
@@ -588,4 +681,39 @@ describe('subscriptions (T4/silent-websocket)', () => {
     await newSender({}, { rpcSubscriptions }).send(signer, [transfer(signer.address, signer.address)]);
     expect(logs.join('\n')).toContain('connecting websocket');
   });
+
+  it('nobody listens at the address of the websocket: the payment lands (T1/go/tx/tx/TestSender_Send_ConfirmsByPollingWhenWSUnreachable)', async () => {
+    const { fake, logs, newSender, signer } = await setUp();
+    // The status comes a second later, so the websocket has the time to fail.
+    fake.fault = (method, call) => (method === 'getSignatureStatuses' && call === 1 ? { status: 500 } : undefined);
+    const rpcSubscriptions = createSolanaRpcSubscriptions('ws://127.0.0.1:1');
+    await newSender({}, { rpcSubscriptions }).send(signer, [transfer(signer.address, signer.address)]);
+    expect(fake.sent).toHaveLength(1);
+    expect(logs.join('\n')).toContain('the subscription ended, asking for the status goes on: ');
+  });
+
+  it.each([
+    ['null', null],
+    ['nothing', undefined],
+  ])(
+    'a real websocket whose notice holds %s ends neither the wait nor the program (T1/go/tx/tx/TestWatchWS_ANotificationWithoutResult)',
+    async (_, notice) => {
+      const { fake, newSender, signer } = await setUp();
+      fake.fault = (method, call) => (method === 'getSignatureStatuses' && call === 1 ? { status: 500 } : undefined);
+      const server = new FakeWs([notice as never]);
+      try {
+        const rpcSubscriptions = await server.connect();
+        const receipt = await newSender({}, { rpcSubscriptions }).send(signer, [
+          transfer(signer.address, signer.address),
+        ]);
+        expect(server.requests[0]).toMatchObject({
+          method: 'signatureSubscribe',
+          params: [receipt.signature, { commitment: 'confirmed' }],
+        });
+        expect(fake.calls('getSignatureStatuses')).toBe(2);
+      } finally {
+        server.close();
+      }
+    },
+  );
 });

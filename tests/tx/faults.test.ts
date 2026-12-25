@@ -136,13 +136,30 @@ describe.concurrent('after the send', () => {
   it('takes a landed status that comes in during a slow height read (T1/go/tx/confirm_late/TestSend_ALandedStatusSeenDuringASlowHeightReadIsTaken, T4/late-confirm)', async ({
     expect: check,
   }) => {
+    // Ten at once: the answers come in another order each time.
+    const pay = async (): Promise<void> => {
+      const { fake, newSender, signer } = await setUpPayment();
+      fake.delays.set('getEpochInfo', 5_000);
+      fake.delays.set('getSignatureStatuses', 1_200);
+      const receipt = await newSender({ confirmTimeoutMs: 1_600 }).send(signer, [
+        transfer(signer.address, signer.address),
+      ]);
+      check(fake.signatures).toEqual([receipt.signature]);
+    };
+    await Promise.all(Array.from({ length: 10 }, pay));
+  });
+
+  it('a server that never answers says neither "failed" nor "landed" (T1/go/tx/confirm_late/TestSend_NoStatusWhenTheTimeIsUpStaysUnclear)', async ({
+    expect: check,
+  }) => {
     const { fake, newSender, signer } = await setUpPayment();
-    fake.delays.set('getEpochInfo', 5_000);
-    fake.delays.set('getSignatureStatuses', 1_200);
-    const receipt = await newSender({ confirmTimeoutMs: 1_600 }).send(signer, [
-      transfer(signer.address, signer.address),
-    ]);
-    check(fake.signatures).toEqual([receipt.signature]);
+    fake.delays.set('getEpochInfo', 60_000);
+    fake.delays.set('getSignatureStatuses', 60_000);
+    const sender = newSender({ confirmTimeoutMs: 1_600 });
+    const error = await failure(sender.send(signer, [transfer(signer.address, signer.address)]));
+    check(error).toBeInstanceOf(IndeterminateError);
+    check(findCause(error, FailedOnChainError)).toBeUndefined();
+    check(fake.signatures).toEqual([findCause(error, IndeterminateError)?.signature]);
   });
 });
 
@@ -172,6 +189,7 @@ describe.concurrent('a send that is refused', () => {
       const error = await failure(newSender().send(signer, [transfer(signer.address, signer.address)]));
       check(error).toBeInstanceOf(UnsentError);
       check(findCause(error, BlockhashExpiredError)).toBeUndefined();
+      check(findCause(error, IndeterminateError)).toBeUndefined();
       check(fake.calls('sendTransaction')).toBe(1);
       check(fake.sent).toHaveLength(0);
     },
@@ -350,6 +368,7 @@ describe.concurrent('expiry', () => {
     };
     const error = await failure(newSender({ retries: 1 }).send(signer, [transfer(signer.address, signer.address)]));
     check(error).toBeInstanceOf(RetryFailedError);
+    check(findCause(error, UnsentError)).toBeUndefined();
     check(fake.sent).toHaveLength(1);
   });
 });

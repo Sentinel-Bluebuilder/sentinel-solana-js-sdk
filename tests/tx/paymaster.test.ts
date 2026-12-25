@@ -1,4 +1,11 @@
-import { address, generateKeyPairSigner, partiallySignTransaction, signBytes } from '@solana/kit';
+import {
+  address,
+  generateKeyPairSigner,
+  getPublicKeyFromAddress,
+  partiallySignTransaction,
+  signBytes,
+  verifySignature,
+} from '@solana/kit';
 import type { Address, KeyPairSigner, Transaction } from '@solana/kit';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -71,7 +78,18 @@ describe('a paymaster that pays', () => {
     const receipt = await sender.send(signer, [transfer(signer.address, signer.address)]);
     expect(receipt).toMatchObject({ feePayer: key.address, tokenFee: undefined });
     expect(payerOf(fake)).toEqual([key.address]);
-    expect(Object.values(fake.sent[0]?.transaction.signatures ?? {})).not.toContain(null);
+    const message = fake.sent[0]?.message;
+    if (message?.version !== 1) throw new Error('version 1 expected');
+    // Nothing is added for a paymaster that asks for nothing.
+    expect(message.instructionPayloads.map(({ instructionData }) => instructionData)).toEqual([
+      transfer(signer.address, signer.address).data,
+    ]);
+    const { messageBytes = new Uint8Array(), signatures = {} } = fake.sent[0]?.transaction ?? {};
+    expect(Object.keys(signatures)).toEqual([key.address, signer.address]);
+    for (const [owner, signature] of Object.entries(signatures)) {
+      if (signature === null) throw new Error(`${owner} has not signed`);
+      expect(await verifySignature(await getPublicKeyFromAddress(address(owner)), signature, messageBytes)).toBe(true);
+    }
   });
 
   it('is paid back with the quoted transfer (T1/go/tx/paymaster/TestSender_Send_PaymasterFeeTransfer)', async () => {
@@ -148,6 +166,16 @@ const FAILURES: Record<string, Failing> = {
   'quoted instruction count': {
     change: () => quoting(() => Promise.resolve({ fee, instructions: [placeholder, placeholder] })),
     type: FeeTransferMismatchError,
+  },
+  'signer of the paymaster is another one by now': {
+    change: () => {
+      const other = generateKeyPairSigner();
+      return {
+        address: async () => (await other).address,
+        sign: async (transaction) => partiallySignTransaction([(await other).keyPair], transaction),
+      };
+    },
+    type: PaymasterFailedError,
   },
   'rent payer instruction fails': {
     simulated: { InstructionError: [0, { Custom: 1 }] },
@@ -367,6 +395,8 @@ describe('the fallback', () => {
     const sender = newSender({}, { paymaster });
     const error = await failure(sender.send(signer, [transfer(signer.address, signer.address)], options));
     expect(error).toBeInstanceOf(UnsentError);
+    // The wait for the paymaster ends with the signal, so the stop is the reason.
+    expect(findCause(error, DOMException)?.name).toBe('AbortError');
     expect(logs).toEqual([]);
     expect(fake.sent).toHaveLength(0);
   });
@@ -377,7 +407,9 @@ describe('the fallback', () => {
     const ask = vi.fn(unreachable);
     const paymaster = paymasterWith(key, { address: ask, fallsBack: true });
     const forgotten = [transfer(address(blockhashOf(1)), signer.address)];
-    const error = await failure(newSender({ retries: 2 }, { paymaster }).send(signer, forgotten));
+    const error = await failure(
+      newSender({ retries: 2 }, { paymaster }).send(signer, forgotten, { label: 'transfer' }),
+    );
     // Another try would miss the same key.
     expect(ask).toHaveBeenCalledTimes(1);
     expect(error).toBeInstanceOf(UnsentError);
@@ -385,7 +417,7 @@ describe('the fallback', () => {
     expect(findCause(error, UnknownSignerError)).toBeDefined();
     expect(findCause(error, UnreachableError)).toBeDefined();
     expect(fake.sent).toHaveLength(0);
-    expect(logs.join('\n')).toContain('not falling back to the signer');
+    expect(logs.join('\n')).toMatch(/transfer: not falling back to the signer.*unknown signer/);
   });
 
   it('names a missing key, which is not the fault of the paymaster (T1/go/tx/paymaster/TestSender_Send_PaymasterRejectsMissingSignerKey)', async () => {
@@ -394,6 +426,7 @@ describe('the fallback', () => {
     const missing = address(blockhashOf(1));
     const paymaster = paymasterWith(key, { fallsBack: true });
     const error = await failure(newSender({}, { paymaster }).send(signer, [transfer(missing, signer.address)]));
+    expect(error).toBeInstanceOf(UnsentError);
     expect(error.message).toContain(`signing: signer key ${missing} not found`);
     expect(findCause(error, PaymasterFailedError)).toBeUndefined();
     expect(fake.sent).toHaveLength(0);
@@ -418,6 +451,8 @@ describe('the fallback', () => {
       const sender = newSender({ retries: 1 }, { paymaster: paymasterWith(key, { fallsBack: true }) });
       const error = await failure(sender.send(signer, [transfer(signer.address, signer.address)]));
       expect(error).toBeInstanceOf(type);
+      expect(findCause(error, UnsentError)).toBeUndefined();
+      if (failing === 2) expect(findCause(error, PaymasterFailedError)).toBeDefined();
       expect(payerOf(fake)).toEqual(failing === 1 ? [signer.address, key.address] : [key.address]);
     },
   );

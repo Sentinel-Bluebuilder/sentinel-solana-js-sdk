@@ -412,14 +412,17 @@ describe('T2/confirm/subscription', () => {
     };
   }
 
-  it('ends the wait with the slot of a success (T1/go/tx/tx/TestWatchWS_SubscribesAtRequestedCommitment)', async () => {
-    const { asked, rpcSubscriptions, signals } = subscribe([{ context: { slot: 77n }, value: { err: null } }]);
-    const { context } = serve({ rpcSubscriptions });
-    expect(await follow(context)).toEqual({ at: 0, end: 77n });
-    expect(asked).toEqual([[SIGNED.signature, { commitment: 'confirmed' }]]);
-    // The subscription ends with the wait.
-    expect(signals.map(({ aborted }) => aborted)).toEqual([true]);
-  });
+  it.each(['confirmed', 'finalized'] as const)(
+    'ends the wait with the slot of a success at %s (T1/go/tx/tx/TestWatchWS_SubscribesAtRequestedCommitment)',
+    async (commitment) => {
+      const { asked, rpcSubscriptions, signals } = subscribe([{ context: { slot: 77n }, value: { err: null } }]);
+      const { context } = serve({ config: { commitment }, rpcSubscriptions });
+      expect(await follow(context)).toEqual({ at: 0, end: 77n });
+      expect(asked).toEqual([[SIGNED.signature, { commitment }]]);
+      // The subscription ends with the wait.
+      expect(signals.map(({ aborted }) => aborted)).toEqual([true]);
+    },
+  );
 
   it.each([
     ['a failure', { context: { slot: 77n }, value: { err: PAUSED } }],

@@ -6,6 +6,7 @@ import { defaultRpcConfig, newClient } from '../../src/door/rpc.js';
 import { BlockhashExpiredError, IndeterminateError, UnsentError } from '../../src/tx/errors.js';
 import type { Sender, TxConfig } from '../../src/tx/tx.js';
 import type { DoorTransport } from '../../src/door/door.js';
+import { withLane } from '../../src/lane/lane.js';
 import type { Lane } from '../../src/lane/lane.js';
 import type { FakeRpc } from '../support/fake-rpc.js';
 import { failure, newBlockhashEachTry, setUp, transfer } from '../support/sender.js';
@@ -111,14 +112,19 @@ describe.concurrent('a payment through the door', () => {
   });
 });
 
-it('every call of a payment uses the money lane', async () => {
+it('every call of a payment uses the money lane, also in a background job (T1/go/tx/lane/TestPaymentsUseTheMoneyLane)', async () => {
   const { fake, newSender, signer } = await setUp();
   const lanes = new Set<Lane | undefined>();
   const transport: DoorTransport = (request) => {
     lanes.add(request.lane);
     return fake.client.transport(request);
   };
-  await newSender({}, { client: { transport } }).send(signer, [transfer(signer.address, signer.address)]);
+  const sender = newSender({}, { client: { transport: withLane(transport, 'background') } });
+  const { signature } = await sender.send(signer, [transfer(signer.address, signer.address)]);
   expect(fake.sent).toHaveLength(1);
+  expect([...lanes]).toEqual(['money']);
+
+  lanes.clear();
+  expect(await sender.settle({ lastValidBlockHeight: 250n, signature })).toMatchObject({ state: 'landed' });
   expect([...lanes]).toEqual(['money']);
 });

@@ -371,7 +371,9 @@ describe('a payment through Kora', () => {
     async (fallback) => {
       const { fake, fakeKora, kora, newSender, signer } = await startKora({ fallback });
       fakeKora.close();
-      const sent = newSender({}, { paymaster: kora }).send(signer, [transfer(signer.address, signer.address)]);
+      const sender = newSender({}, { paymaster: kora });
+      if (fallback) expect(await sender.rentPayer(signer.address)).toBe(signer.address);
+      const sent = sender.send(signer, [transfer(signer.address, signer.address)]);
       if (fallback) {
         expect(await sent).toMatchObject({ feePayer: signer.address, tokenFee: undefined });
         return;
