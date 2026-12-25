@@ -30,6 +30,9 @@ const TICKET_BYTES = 266;
 /** What a side says when it takes the input for wrong. */
 export const REFUSED = 'refused';
 
+/** What the Go program says when an answer names a service that it does not have. */
+export const UNKNOWN_SERVICE = 'unknown-service';
+
 export type Input = readonly string[];
 
 /** One function of both sides: which input it gets, and what this SDK makes of it. */
@@ -233,6 +236,14 @@ export function longAsText(answer: string): string {
   return answer.replace(wholeNumber, (all: string, units: string | undefined, zeros = '0') =>
     (units ?? '').length + Number(zeros) > MOST_DIGITS ? JSON.stringify(all) : all,
   );
+}
+
+/** This SDK takes each service name that is well formed. */
+export const ANY_SERVICE = 'any-well-formed-service-name';
+
+/** The same answer, or what a side made of it, with a service that both know. */
+export function withKnownService(answer: string): string {
+  return answer.replace(/"type":"(?:[^"\\]|\\.)*"/g, '"type":"xray"');
 }
 
 /** What this SDK makes of each input. */

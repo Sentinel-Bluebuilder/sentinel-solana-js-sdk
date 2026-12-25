@@ -7,7 +7,17 @@ import * as fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { playAnswers, readJsonCalls } from './api-side.js';
-import { answersLike, AREAS, inDigits, longAsText, playArea, REFUSED, unequal } from './random-side.js';
+import {
+  answersLike,
+  AREAS,
+  inDigits,
+  longAsText,
+  playArea,
+  REFUSED,
+  unequal,
+  UNKNOWN_SERVICE,
+  withKnownService,
+} from './random-side.js';
 import { askGo } from './side.js';
 
 const COUNT = 10_000;
@@ -40,7 +50,32 @@ describe.skipIf(PROGRAM === undefined)('T5/side-by-side-random', { timeout: 300_
       if (longAsText(answers[i] ?? '') !== answers[i]) return REFUSED;
       return value === REFUSED ? (inBoth[i] ?? value) : value;
     });
-    expect(unequal(answers, js, explained)).toEqual([]);
+    // The difference ANY_SERVICE: the same answer with a known service has to give the rest of what this SDK made of it.
+    const known = explained.includes(UNKNOWN_SERVICE)
+      ? await playAnswers(
+          operation,
+          answers.map((answer) => withKnownService(inDigits(answer))),
+          PROGRAM,
+        )
+      : explained;
+    const isUnknown = explained.map((value) => value === UNKNOWN_SERVICE);
+    const ours = js.map((value, i) => (isUnknown[i] === true ? withKnownService(value) : value));
+    const theirs = explained.map((value, i) => {
+      if (isUnknown[i] !== true) return value;
+      return js[i] === REFUSED ? REFUSED : (known[i] ?? value); // both refuse, or both take the rest
+    });
+    expect(unequal(answers, ours, theirs)).toEqual([]);
+  });
+
+  it('the difference ANY_SERVICE in fixed answers', async () => {
+    const { goods, operation } = calls.find((one) => one.operation.call === 'openSession') ?? {};
+    if (goods === undefined || operation === undefined) throw new Error('no such call');
+    const known = goods.map(withKnownService);
+    const answers = known.map((good) => good.replace('"type":"xray"', '"type":"x"'));
+    expect(await playAnswers(operation, answers, PROGRAM)).toEqual(answers.map(() => UNKNOWN_SERVICE));
+    const js = await playAnswers(operation, answers);
+    for (const value of js) expect(value).toContain('"type":"x"');
+    expect(js.map(withKnownService)).toEqual(await playAnswers(operation, known, PROGRAM));
   });
 
   // The difference LONG_NUMBER in fixed answers: Go takes such a number where it does not read the value.

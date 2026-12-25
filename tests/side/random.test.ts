@@ -4,7 +4,16 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { playAnswers, readJsonCalls } from './api-side.js';
-import { answersLike, AREAS, inDigits, longAsText, playArea, REFUSED, unequal } from './random-side.js';
+import {
+  answersLike,
+  AREAS,
+  inDigits,
+  longAsText,
+  playArea,
+  REFUSED,
+  unequal,
+  withKnownService,
+} from './random-side.js';
 
 const COUNT = 300;
 const SEED = 1;
@@ -41,6 +50,11 @@ describe('T1/side-by-side-random-input', () => {
     );
     const long = '9'.repeat(1001);
     expect(longAsText(`[${long}]`)).toBe(`["${long}"]`);
+  });
+
+  it('puts a known service in the place of any other, and changes nothing else', () => {
+    expect(withKnownService('{"id":"type","type":"x","payload":{}}')).toBe('{"id":"type","type":"xray","payload":{}}');
+    expect(withKnownService(REFUSED)).toBe(REFUSED);
   });
 
   it('tells which inputs end in two ways', () => {

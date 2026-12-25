@@ -14,6 +14,7 @@ import (
 	"github.com/sentinel-official/sentinel-go-sdk/v3/api"
 	"github.com/sentinel-official/sentinel-go-sdk/v3/nodeapi"
 	"github.com/sentinel-official/sentinel-go-sdk/v3/providerapi"
+	"github.com/sentinel-official/sentinel-go-sdk/v3/service"
 )
 
 // The names of the services in the case files: Go knows a service only when its package is part of the program.
@@ -73,6 +74,8 @@ func callAPI(ctx context.Context, given apiJob) (any, error) {
 			values = append(values, *answer.Value)
 		case "invalid", "unreadable":
 			values = append(values, refused)
+		case unknownService:
+			values = append(values, unknownService)
 		default:
 			return nil, fmt.Errorf("call %d ended with %s, which says nothing about the answer", len(values), answer.End)
 		}
@@ -181,6 +184,10 @@ func readBody(given apiJob, body any) error {
 	return nil
 }
 
+// unknownService stands for an answer that names a service which this program does not have, as in
+// tests/side/random-side.ts.
+const unknownService = "unknown-service"
+
 // readAnswer takes what any call of the two clients gives. Each response is a struct of its own, with a Body, and with
 // a JSON200 when the good answer is JSON.
 func readAnswer(response any, err error) (*apiTold, error) {
@@ -237,6 +244,8 @@ func readAPIError(err error) *apiTold {
 	switch {
 	case errors.Is(err, api.ErrUnexpectedStatus):
 		return &apiTold{End: "status"}
+	case errors.Is(err, service.ErrUnknownName):
+		return &apiTold{End: unknownService}
 	case errors.Is(err, api.ErrInvalidResponse):
 		return &apiTold{End: "invalid"}
 	case errors.Is(err, api.ErrResponseTooLarge):

@@ -129,6 +129,9 @@ A difference without a row is a fault. Each row is also a finding to offer to th
 | D117 | the clock of Go cannot be set back | a time more than 5 seconds before the last one begins the pace anew | an app that uses `Date.now()` would stop paying an honest node for as long as it was set back; at 50 MB/s and more the node can still end the session | T1/payer-clock-set-back |
 | D118 | the percent is a uint8 | `Payer` refuses what is no whole number from 0 to 255 | a fraction ended in an error only at the first `audit` | T1/payer-refuses-no-amount |
 | D119 | a whole number of any length is taken where its value is not read: under a name that is not known, in all 14 calls that answer with JSON, and in the payload of the two `getMetadata` | an answer with a whole number of more than 1,000 digits is refused, wherever it is | the JSON reader of Kit stops there, as such a number costs time and memory; no field of the API can hold one | T5/side-by-side-random |
+| D120 | an answer that names a service which the program does not have is refused | `openSession` takes each well-formed name; the app looks at `peer.type` itself | this SDK has no tunnel code, so it has no list of services; the app keeps the session id and can close the session | T5/side-by-side-random |
+| D121 | a limit is a uint64, so it is never missing | `checkChannel` and `checkSubscription` refuse what is no bigint from 0 to 2^64 - 1 before they ask anything, and 0 is a limit like any other | plain JS can leave a limit out, and a comparison with undefined lets every price through | T4/missing-limit-is-no-permission |
+| D122 | no check before a channel is opened, see D43 | an address of the user account that belongs to another program counts as no credit | anybody can send SOL to the address, and the program opens a channel there all the same | T4/sol-at-the-user-address, T3/check-agrees/channel |
 
 ## Stays Tested on purpose
 

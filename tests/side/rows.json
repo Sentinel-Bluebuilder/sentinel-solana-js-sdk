@@ -13,6 +13,7 @@
   "unreadable-answer-ends-the-send": "D110",
   "null-is-not-asked-again": "D111",
   "a-whole-number-of-more-than-1000-digits": "D119",
+  "any-well-formed-service-name": "D120",
   "any-spelling-of-a-whole-number": "D112",
   "type-in-any-case": "D113",
   "class-for-a-broken-answer": "D114"
