@@ -15,7 +15,7 @@ const NS_PER_SECOND = 1e9;
 /** Half of the largest u64: a wanted lead above it is cut, far above every ceiling. */
 const MOST_LEAD = 9_223_372_036_854_775_808;
 
-/** The parts of a lead at which a voucher is due: at a half, at once at a quarter, and in steps of an eighth. */
+/** A voucher is due at a half of the lead, at once at a quarter, and in steps of an eighth. */
 const HALF = 2n;
 const QUARTER = 4n;
 const STEP = 8n;
@@ -42,6 +42,8 @@ const VOUCHER_RTT_MS = 150;
 const VOUCHERS_AT_ONCE = 2;
 
 const EMERGENCY_INTERVAL_MS = 500;
+/** Calls may come a little out of order. A time that is so much older says that the clock was set back. */
+const CLOCK_BACK_MS = 5_000;
 
 /** The node may count this much more than the client, whatever the block: bytes that are still on their way. */
 export const IN_FLIGHT_FLOOR_BYTES = 8_388_608n;
@@ -186,7 +188,8 @@ interface Sample {
 
 /**
  * Decides during a session when the next voucher is due and for how much. It signs and sends nothing: the caller does,
- * and reports back with `recordIssued`. All times are in milliseconds and come from one clock that is never set back.
+ * and reports back with `recordIssued`. All times are in milliseconds and come from one clock, best `performance.now()`:
+ * after a clock is set back, the pace begins anew.
  */
 export class Payer {
   readonly #block: bigint;
@@ -208,9 +211,12 @@ export class Payer {
   readonly #tolerancePercent: number;
 
   constructor({ block, escrow, terms, tolerancePercent }: PayerOptions) {
+    checkAmounts({ block, escrow, price: terms.price });
+    if (!Number.isFinite(tolerancePercent)) throw new RangeError(`no tolerancePercent: ${String(tolerancePercent)}`);
     this.#block = block;
     this.#escrow = escrow;
-    this.#terms = terms;
+    // A copy: the price of a running session is agreed, whatever the app does with its own object.
+    this.#terms = { ...terms };
     this.#tolerancePercent = tolerancePercent;
   }
 
@@ -251,6 +257,7 @@ export class Payer {
    * `minBlock` is the smallest block of the node, `ceiling` the most that the user allows ahead.
    */
   capLead(minBlock: bigint, ceiling: bigint): void {
+    checkAmounts({ ceiling, minBlock });
     this.#capped = this.#terms.basis === 'per_gb';
     this.#minBlock = minBlock;
     this.#ceiling = ceiling;
@@ -272,15 +279,19 @@ export class Payer {
     return this.#within(this.#amount(local));
   }
 
-  /** Is a voucher due? Without a time there is no pace: it is due when half of the lead is used. */
+  /**
+   * Is a voucher due? Without a time it is, when half of the lead is used. The larger of the two counts decides, so call
+   * `audit` first: only that refuses a count that is too high.
+   */
   next(local: Usage, node: Usage): VoucherDecision {
     return this.#decide(local, node, undefined);
   }
 
-  /** Is a voucher due now? Learns the own speed from each call, never from what the node says. */
+  /** Like `next`, at a pace. Learns the own speed from each call, never from what the node says. */
   nextAt(local: Usage, node: Usage, nowMs: number): VoucherDecision {
     // Such a time would stay in the measured speed for ever.
     if (!Number.isFinite(nowMs)) throw new RangeError(`no time: ${String(nowMs)}`);
+    if (this.#rateAtMs !== undefined && nowMs < this.#rateAtMs - CLOCK_BACK_MS) this.#forgetTimes();
     this.#observe(this.#amount(local), nowMs);
     return this.#decide(local, node, nowMs);
   }
@@ -292,6 +303,7 @@ export class Payer {
 
   /** The first voucher of a session. `owedNow` is what the channel owes already, `minBlock` the smallest block of the node. */
   opening(owedNow: bigint, minBlock: bigint): bigint {
+    checkAmounts({ minBlock, owedNow });
     if (this.#block === 0n) throw new PrepayZeroError();
     if (this.#terms.price > 0n && this.#owed(this.#block) < MIN_PREPAY_PRICE) throw new PrepayTooSmallError();
     if (this.#capped) this.#minBlock = minBlock;
@@ -304,6 +316,7 @@ export class Payer {
 
   /** After the channel was funded. Only with a deposit that was read from the chain, never with the word of the node. */
   raiseEscrow(escrow: bigint): boolean {
+    checkAmounts({ escrow });
     if (escrow <= this.#escrow) return false;
     this.#escrow = escrow;
     return true;
@@ -311,11 +324,13 @@ export class Payer {
 
   /** The node has a voucher for this amount. */
   recordIssued(cumulative: bigint): void {
+    checkAmounts({ cumulative });
     this.#paid = most(this.#paid, cumulative);
   }
 
   /** Goes on in a channel that was used before: what is signed, and what earlier sessions used of it. */
   resume(paid: bigint, settled: bigint): void {
+    checkAmounts({ paid, settled });
     this.#paid = most(this.#paid, paid);
     this.#settled = settled;
   }
@@ -357,6 +372,14 @@ export class Payer {
     const issue = cumulative > this.#paid;
     if (issue && nowMs !== undefined) this.#lastIssueMs = nowMs;
     return { cumulative, issue };
+  }
+
+  /** The clock was set back. Times of before would hold back every voucher until it has caught up. */
+  #forgetTimes(): void {
+    this.#lastIssueMs = undefined;
+    this.#notBeforeMs = -Infinity;
+    this.#rateAtMs = undefined;
+    this.#samples = [];
   }
 
   #isDue(lead: bigint, left: bigint, nowMs: number): boolean {
@@ -443,6 +466,14 @@ export class Payer {
 
 function add(a: bigint, b: bigint): bigint {
   return least(a + b, MAX_U64);
+}
+
+/** Refuses what is no amount of the chain: with undefined as the escrow the payer would sign without a limit. */
+function checkAmounts(amounts: Readonly<Record<string, unknown>>): void {
+  for (const [name, amount] of Object.entries(amounts)) {
+    if (typeof amount === 'bigint' && amount >= 0n && amount <= MAX_U64) continue;
+    throw new RangeError(`${name} is not a bigint from 0 to 2^64 - 1`);
+  }
 }
 
 function least(a: bigint, b: bigint): bigint {

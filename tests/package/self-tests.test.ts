@@ -13,6 +13,7 @@ const PASSED = /^selftest passed$/m;
 /** What a tool says at the end when all is well, whether it can run here, and what it needs besides `--selftest`. */
 const TOOLS: Readonly<Record<string, readonly [good: RegExp, canRun: boolean, ...args: string[]]>> = {
   'chat-scan.mjs': [/^all controls hold$/m, true],
+  'done.mjs': [/^selftest passed: \d+$/m, true],
   'improvements.mjs': [PASSED, hasGoTree],
   'mirror.mjs': [PASSED, true],
   'parity.mjs': [PASSED, hasGoTree],

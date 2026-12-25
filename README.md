@@ -13,6 +13,7 @@ on npm yet.
 | `sentinel-solana-js-sdk`                    | reading the program, making instructions, sending them, vouchers, prices | browser, Node |
 | `…/dvpn`, `…/dvpn/filters`, `…/distributor` | the generated clients of both programs                                   | browser, Node |
 | `…/nodeapi`, `…/providerapi`                | talking to nodes and providers; from a browser only through a server     | browser, Node |
+| `…/auth`                                    | what nodes, providers and users sign: metadata, requests and tickets     | browser, Node |
 | `…/node-transport`                          | the connection to them from Node, which checks their certificates        | Node          |
 | `…/payer`                                   | when to sign the next voucher of a running session, and for how much     | browser, Node |
 | `…/paymaster`                               | letting a Kora server pay the fees                                       | browser, Node |

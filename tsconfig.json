@@ -22,6 +22,7 @@
     "noEmit": true,
     "paths": {
       "sentinel-solana-js-sdk": ["./src/index.ts"],
+      "sentinel-solana-js-sdk/auth": ["./src/auth/index.ts"],
       "sentinel-solana-js-sdk/daemon": ["./src/daemon/daemon.ts"],
       "sentinel-solana-js-sdk/distributor": ["./src/generated/distributor/index.ts"],
       "sentinel-solana-js-sdk/dvpn": ["./src/generated/dvpn/index.ts"],

@@ -1,6 +1,6 @@
-// A real node on a new local chain, paid by the payer of the SDK while the session runs: by the hour, and by the GB with a
-// WireGuard tunnel that this test builds with the tools of Linux. The tunnel is no part of the SDK. Only the workflow
-// local-session has all that this needs. All money is play money.
+// A real node on a new local chain, paid by the payer of the SDK while real traffic runs through a WireGuard tunnel, which
+// this test builds with the tools of Linux. The tunnel is no part of the SDK. Only the workflow local-session has all that
+// this needs. All money is play money.
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -51,7 +51,6 @@ interface Paid {
     readonly public_key: string;
   };
   readonly sessionId: string;
-  readonly startedMs: number;
   /** Every amount that was signed and sent. */
   readonly vouchers: bigint[];
 }
@@ -128,8 +127,6 @@ async function openPaid(basis: Basis): Promise<Paid> {
   payer.setVoucherRate(settlement.voucherRatePerSecond ?? 0n);
   const cumulative = payer.opening(0n, block);
   const { signature } = await sign(signer, channelMessage(channel, openedAt, cumulative));
-  // Before the request: the node can have begun to count when its answer arrives.
-  const startedMs = performance.now();
   const opened = await api.openSession({
     credential: { channel, type: 'channel' },
     peer: { payload: { public_key: wireGuard.publicKey }, type: 'wireguard' },
@@ -139,7 +136,7 @@ async function openPaid(basis: Basis): Promise<Paid> {
   payer.recordIssued(cumulative);
   vouchers.push(cumulative);
   const { sessionId } = opened;
-  return { api, channel, openedAt, payer, peer: opened.peer.payload as Paid['peer'], sessionId, startedMs, vouchers };
+  return { api, channel, openedAt, payer, peer: opened.peer.payload as Paid['peer'], sessionId, vouchers };
 }
 
 /** What the node has cashed of a channel, once it was told to. */
@@ -150,10 +147,13 @@ async function redeemed(channel: Address): Promise<bigint> {
 
 /** The own end of the tunnel. Its address goes to nobody but the node. */
 function openTunnel({ peer }: Paid): void {
+  if (inClient('ip', '-o', 'link').includes(DEVICE)) inClient('ip', 'link', 'del', DEVICE);
   inClient('ip', 'link', 'add', DEVICE, 'type', 'wireguard');
   const key = ['private-key', '/dev/stdin'];
   const end = ['endpoint', `${HOST}:${String(peer.port)}`, 'allowed-ips', '0.0.0.0/0', 'persistent-keepalive', '5'];
-  const args = ['netns', 'exec', CLIENT_NAMESPACE ?? '', 'wg', 'set', DEVICE, ...key, 'peer', peer.public_key, ...end];
+  // Through a pipe: wg cannot open the input that Node gives to a program.
+  const set = ['sh', '-c', 'cat | wg "$@"', 'wg', 'set', DEVICE, ...key, 'peer', peer.public_key, ...end];
+  const args = ['netns', 'exec', CLIENT_NAMESPACE ?? '', ...set];
   execFileSync('ip', args, { input: wireGuard.privateKey });
   const own = peer.addresses.find((one) => !one.includes(':')) ?? '';
   inClient('ip', 'addr', 'add', own, 'dev', DEVICE);
@@ -167,16 +167,15 @@ function tunnelUsage(): Usage {
   return { rxBytes: BigInt(rx), seconds: 0n, txBytes: BigInt(tx) };
 }
 
+function startTraffic(): void {
+  const args = ['netns', 'exec', CLIENT_NAMESPACE ?? '', process.execPath, '-e', FLOOD];
+  flood = spawn('ip', args, { stdio: 'inherit' });
+}
+
 function stopTraffic(): void {
   flood?.kill('SIGKILL');
   flood = undefined;
 }
-
-const clockUsage = (startedMs: number) => (): Usage => ({
-  rxBytes: 0n,
-  seconds: BigInt(Math.floor((performance.now() - startedMs) / 1_000)),
-  txBytes: 0n,
-});
 
 describe.skipIf(LAB_DAEMON === undefined || CLIENT_NAMESPACE === undefined)(
   'T6/local-payer',
@@ -198,17 +197,25 @@ describe.skipIf(LAB_DAEMON === undefined || CLIENT_NAMESPACE === undefined)(
       await node?.stop();
     }, 60_000);
 
-    it('by the hour: the node never ends it, also after a burst of vouchers, and cashes what was used', async () => {
+    it('by the hour: a node that takes vouchers by the GB only says so', async () => {
+      const failed = openPaid('per_hour');
+      await expect(failed).rejects.toBeInstanceOf(nodeapi.ApiError);
+      await expect(failed).rejects.toMatchObject({ code: 'terms_rejected' });
+      await expect(failed).rejects.toThrow('per GB');
+    });
+
+    it('by the GB: real traffic through a tunnel is paid as it flows, also after a burst of vouchers', async () => {
       const { owner: signer } = chain;
-      const paid = await openPaid('per_hour');
+      const paid = await openPaid('per_gb');
       const { api, channel, openedAt, payer, sessionId, vouchers } = paid;
-      const usage = clockUsage(paid.startedMs);
+      openTunnel(paid);
       const stop = new AbortController();
-      const paying = payAsYouGo({ api, channel, openedAt, payer, sessionId, signer, usage }, stop.signal);
-      const failed = paying.then(
+      const session = { api, channel, openedAt, payer, sessionId, signer, usage: tunnelUsage };
+      const failed = payAsYouGo(session, stop.signal).then(
         () => undefined,
         (error: unknown) => error,
       );
+      startTraffic();
 
       await wait(15_000);
       // More at once than a node takes. It may refuse some for now, and nothing else may come of it.
@@ -223,37 +230,6 @@ describe.skipIf(LAB_DAEMON === undefined || CLIENT_NAMESPACE === undefined)(
         expect(one.reason).toMatchObject({ code: 'rate_limited' });
       }
       await wait(25_000);
-      expect((await api.getSession(sessionId)).status).toBe('active');
-      stop.abort();
-      expect(await failed).toBeUndefined();
-
-      const used = usage().seconds;
-      const last = vouchers.at(-1) ?? 0n;
-      expect(new Set(vouchers).size).toBeGreaterThan(4);
-      expect(last).toBeLessThanOrEqual(owed('per_hour', PRICES.channelPricePerHour, used));
-      // The last voucher takes back what was signed ahead, so the node gets that one: what was used, to a few seconds.
-      const got = await redeemed(channel);
-      expect(vouchers).toContain(got);
-      expect(got).toBeLessThanOrEqual(last);
-      expect(got).toBeGreaterThanOrEqual(owed('per_hour', PRICES.channelPricePerHour, used - 5n));
-    });
-
-    it('by the GB: real traffic through a tunnel is paid as it flows', async () => {
-      const { owner: signer } = chain;
-      const paid = await openPaid('per_gb');
-      const { api, channel, openedAt, payer, sessionId, vouchers } = paid;
-      openTunnel(paid);
-      const stop = new AbortController();
-      const session = { api, channel, openedAt, payer, sessionId, signer, usage: tunnelUsage };
-      const failed = payAsYouGo(session, stop.signal).then(
-        () => undefined,
-        (error: unknown) => error,
-      );
-      flood = spawn('ip', ['netns', 'exec', CLIENT_NAMESPACE ?? '', process.execPath, '-e', FLOOD], {
-        stdio: 'inherit',
-      });
-
-      await wait(40_000);
       expect((await api.getSession(sessionId)).status).toBe('active');
       stopTraffic();
       await wait(1_000);
@@ -270,7 +246,10 @@ describe.skipIf(LAB_DAEMON === undefined || CLIENT_NAMESPACE === undefined)(
     });
 
     it('without new vouchers the node ends it, and gets no more than was signed', async () => {
-      const { api, channel, sessionId, vouchers } = await openPaid('per_hour');
+      const paid = await openPaid('per_gb');
+      const { api, channel, sessionId, vouchers } = paid;
+      openTunnel(paid);
+      startTraffic();
       await until('the end of the credit', async () => {
         try {
           const { closeReason, status } = await api.getSession(sessionId);

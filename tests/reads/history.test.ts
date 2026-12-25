@@ -140,7 +140,7 @@ describe.skipIf(process.env['SENTINEL_READS'] === undefined)('T5/real-history', 
     const wrong: string[] = [];
     let read = 0;
     for (const signature of chosen) {
-      const options = { commitment: 'confirmed', encoding: 'json', maxSupportedTransactionVersion: 0 } as const;
+      const options = { commitment: 'confirmed', encoding: 'json', maxSupportedTransactionVersion: 1 } as const;
       const answer = await rpc.getTransaction(signature, options).send();
       await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
       if (answer === null) continue;

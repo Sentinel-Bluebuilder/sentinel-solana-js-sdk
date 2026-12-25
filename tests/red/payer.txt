@@ -108,3 +108,14 @@ payer errors: the words of one|src/session/payer.ts|s/node price differs from th
 payer grace of the node: larger|src/session/payer.ts|s/CREDIT_GRACE_BYTES = 88_000_000n/CREDIT_GRACE_BYTES = 88_000_001n/|tests/session/payer-pace.test.ts
 payer grace of the node: longer|src/session/payer.ts|s/CREDIT_GRACE_MS = 2_000/CREDIT_GRACE_MS = 2_001/|tests/session/payer-pace.test.ts
 payer time: the difference of two times is not rounded|src/session/payer.ts|s/return Math\.round\(\(toMs - fromMs\) \* NS_PER_MS\) \/ NS_PER_MS/return toMs - fromMs/|tests/session/payer-fine-clock.test.ts
+the deposit is not checked at the start|src/session/payer.ts|s/checkAmounts\(\{ block, escrow, price/checkAmounts({ block, price/|tests/session/payer-guards.test.ts
+the new deposit is not checked|src/session/payer.ts|s/    checkAmounts\(\{ escrow \}\);\n//|tests/session/payer-guards.test.ts
+an amount can be larger than the chain can hold|src/session/payer.ts|s/ && amount <= MAX_U64\)/)/|tests/session/payer-guards.test.ts
+an amount can be less than nothing|src/session/payer.ts|s/ && amount >= 0n && / && /|tests/session/payer-guards.test.ts
+what is resumed is not checked|src/session/payer.ts|s/    checkAmounts\(\{ paid, settled \}\);\n//|tests/session/payer-guards.test.ts
+what was issued is not checked|src/session/payer.ts|s/    checkAmounts\(\{ cumulative \}\);\n//|tests/session/payer-guards.test.ts
+the tolerance is not checked|src/session/payer.ts|s/    if \(!Number\.isFinite\(tolerancePercent\)\)[^\n]*\n//|tests/session/payer-guards.test.ts
+the terms of the app are used, not a copy|src/session/payer.ts|s/\{ \.\.\.terms \}/terms/|tests/session/payer-guards.test.ts
+a clock that is set back is not seen|src/session/payer.ts|s/    if \(this\.#rateAtMs !== undefined && nowMs < this\.#rateAtMs - CLOCK_BACK_MS\)[^\n]*\n//|tests/session/payer-guards.test.ts
+a refusal of before the clock was set back still counts|src/session/payer.ts|s/(#forgetTimes\(\): void \{\n    this\.#lastIssueMs = undefined;\n)    this\.#notBeforeMs = -Infinity;\n/$1/|tests/session/payer-guards.test.ts
+a call that is a little late begins the pace anew|src/session/payer.ts|s/ - CLOCK_BACK_MS\)/)/|tests/session/payer-guards.test.ts

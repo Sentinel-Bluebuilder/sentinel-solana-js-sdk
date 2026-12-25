@@ -124,6 +124,9 @@ A difference without a row is a fault. Each row is also a finding to offer to th
 | D112 | a whole number with an exponent is refused, and so is -0 where the number has no sign | both are read, exactly and without rounding | the same number in another spelling | T5/side-by-side-random |
 | D113 | the generated clients look for "json" in the content type as it is written | capitals do not matter | media types have no case | T5/side-by-side-api |
 | D114 | text after the answer, or a 204 in place of JSON, ends in an error of the JSON reader | `InvalidResponseError` and `UnexpectedStatusError` | an app can tell them by their class | T5/side-by-side-api |
+| D115 | the type of an amount makes a wrong one impossible | `Payer` refuses what is no bigint from 0 to 2^64 - 1 | plain JS can pass undefined as the deposit, and then every limit was off | T1/payer-refuses-no-amount |
+| D116 | the terms are a value, so the payer has its own | `Payer` copies them | in JS the app could change the price of a running session | T1/payer-keeps-its-price |
+| D117 | the clock of Go cannot be set back | a time more than 5 seconds before the last one begins the pace anew | an app that uses `Date.now()` would stop paying an honest node | T1/payer-clock-set-back |
 
 ## Stays Tested on purpose
 

@@ -9,6 +9,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./dist/index.js",
+    "./auth": "./dist/auth/index.js",
     "./daemon": "./dist/daemon/daemon.js",
     "./distributor": "./dist/generated/distributor/index.js",
     "./dvpn": "./dist/generated/dvpn/index.js",

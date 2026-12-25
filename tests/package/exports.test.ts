@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import type { TransactionSigner } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
+import { unixSeconds } from '../../src/auth/index.js';
 import * as sdk from '../../src/index.js';
 import { NodeApi, newInsecureClient as newNodeClient } from '../../src/nodeapi/index.js';
 import { FEE_TRANSFER_COMPUTE_UNITS, FEE_TRANSFER_OVERHEAD_BYTES } from '../../src/paymaster/kora.js';
@@ -89,8 +90,8 @@ describe('the numbers that others count on', () => {
   });
 
   it('a time is cut to whole seconds, also before 1970', () => {
-    expect(sdk.auth.unixSeconds(new Date(1_999))).toBe(1n);
-    expect(sdk.auth.unixSeconds(new Date(-1))).toBe(-1n);
+    expect(unixSeconds(new Date(1_999))).toBe(1n);
+    expect(unixSeconds(new Date(-1))).toBe(-1n);
   });
 
   it('the transfer of a fee has room in a transaction', () => {

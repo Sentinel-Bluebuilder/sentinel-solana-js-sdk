@@ -1207,509 +1207,6 @@ class WrongNetworkError extends Error {
 }
 ```
 
-### auth.DOMAIN_API_REQUEST
-
-sentinel-dvpn/api-request/v1
-
-```typescript
-const DOMAIN_API_REQUEST: Domain;
-```
-
-### auth.DOMAIN_NODE_METADATA
-
-sentinel-dvpn/node-metadata/v1
-
-```typescript
-const DOMAIN_NODE_METADATA: Domain;
-```
-
-### auth.DOMAIN_PROVIDER_METADATA
-
-sentinel-dvpn/provider-metadata/v1
-
-```typescript
-const DOMAIN_PROVIDER_METADATA: Domain;
-```
-
-### auth.DOMAIN_TICKET
-
-sentinel-dvpn/ticket/v1
-
-```typescript
-const DOMAIN_TICKET: Domain;
-```
-
-### auth.DOMAIN_TICKET_REQUEST
-
-sentinel-dvpn/ticket-request/v1
-
-```typescript
-const DOMAIN_TICKET_REQUEST: Domain;
-```
-
-### auth.Domain
-
-The 32 bytes that keep a signature for one purpose from counting for another.
-
-```typescript
-type Domain = ReadonlyUint8Array;
-```
-
-### auth.GrantQuery
-
-One question to the chain: may `signer` do this for `owner`?
-
-```typescript
-interface GrantQuery {
-  readonly owner: Address;
-  readonly permission: bigint;
-  readonly signal?: AbortSignal | undefined;
-  readonly signer: Address;
-  readonly subjects: readonly Address[];
-}
-```
-
-### auth.GrantSource
-
-Whoever can read grants, normally the program client.
-
-```typescript
-interface GrantSource {
-  /** Throws when the grant cannot be read; `false` means that there is none. */
-  hasGrant(query: GrantQuery): Promise<boolean>;
-}
-```
-
-### auth.GrantUnreadError
-
-The grant could not be read, so nothing is known about the signer. It is neither a refusal nor a fault of whoever signed.
-
-```typescript
-class GrantUnreadError extends Error {
-  override readonly name: "GrantUnreadError";
-  constructor(options?: ErrorOptions);
-}
-```
-
-### auth.InvalidEncodingError
-
-The text is not what a ticket looks like.
-
-```typescript
-class InvalidEncodingError extends Error {
-  override readonly name: "InvalidEncodingError";
-  constructor(detail: string, options?: ErrorOptions);
-}
-```
-
-### auth.InvalidSignatureError
-
-The signature does not belong to the signer and the message.
-
-```typescript
-class InvalidSignatureError extends Error {
-  override readonly name: "InvalidSignatureError";
-  constructor(options?: ErrorOptions);
-}
-```
-
-### auth.METADATA_TTL_SECONDS
-
-How long metadata may be valid at most.
-
-```typescript
-const METADATA_TTL_SECONDS: 3600n;
-```
-
-### auth.METADATA_VERSION
-
-The version of the metadata that this SDK reads.
-
-```typescript
-const METADATA_VERSION: 1;
-```
-
-### auth.MetadataCheck
-
-What metadata must say, and by when.
-
-```typescript
-interface MetadataCheck {
-  readonly domain: Domain;
-  readonly expected: Omit<MetadataClaims, 'expiresUnix' | 'issuedUnix'>;
-  /** The caller may pass the time of the chain. */
-  readonly now: Date;
-  readonly permission: bigint;
-  readonly ttlSeconds: bigint;
-}
-```
-
-### auth.MetadataClaims
-
-The fields that node and provider metadata have in common.
-
-```typescript
-interface MetadataClaims {
-  readonly expiresUnix: bigint;
-  readonly issuedUnix: bigint;
-  readonly operator: Address;
-  readonly owner: Address;
-  readonly programId: Address;
-  readonly subject: Address;
-  readonly version: number;
-}
-```
-
-### auth.MetadataExpiredError
-
-The metadata is too old.
-
-```typescript
-class MetadataExpiredError extends Error {
-  override readonly name: "MetadataExpiredError";
-  constructor(options?: ErrorOptions);
-}
-```
-
-### auth.MetadataMismatchError
-
-The metadata speaks of another subject, owner, operator, program or version.
-
-```typescript
-class MetadataMismatchError extends Error {
-  override readonly name: "MetadataMismatchError";
-  constructor(detail?: string, options?: ErrorOptions);
-}
-```
-
-### auth.MetadataNotYetValidError
-
-The metadata was issued in the future.
-
-```typescript
-class MetadataNotYetValidError extends Error {
-  override readonly name: "MetadataNotYetValidError";
-  constructor(options?: ErrorOptions);
-}
-```
-
-### auth.MetadataWindowTooLongError
-
-The metadata claims to be valid for longer than allowed.
-
-```typescript
-class MetadataWindowTooLongError extends Error {
-  override readonly name: "MetadataWindowTooLongError";
-  constructor(options?: ErrorOptions);
-}
-```
-
-### auth.PayloadDecodeError
-
-The payload of a signed message cannot be read.
-
-```typescript
-class PayloadDecodeError extends Error {
-  override readonly name: "PayloadDecodeError";
-  constructor(options?: ErrorOptions);
-}
-```
-
-### auth.SignedMessage
-
-A payload with a signature over its bytes exactly as received.
-
-```typescript
-interface SignedMessage {
-  /** JSON as it came. Written again it may have other bytes, and then the signature no longer fits. */
-  readonly payload: ReadonlyUint8Array;
-  readonly signature: ReadonlyUint8Array;
-  readonly signer: Address;
-}
-```
-
-### auth.SignedTicket
-
-A ticket with the signature of its provider or of a key that the provider allowed.
-
-```typescript
-interface SignedTicket {
-  readonly signature: ReadonlyUint8Array;
-  readonly signer: Address;
-  readonly ticket: Ticket;
-}
-```
-
-### auth.SignedTicketRequest
-
-A ticket request with the signature of the subscriber or of a key that the subscriber allowed.
-
-```typescript
-interface SignedTicketRequest {
-  readonly request: TicketRequest;
-  readonly signature: ReadonlyUint8Array;
-  readonly signer: Address;
-}
-```
-
-### auth.TICKET_VERSION
-
-The version of the tickets that this SDK reads and writes.
-
-```typescript
-const TICKET_VERSION: 1;
-```
-
-### auth.Ticket
-
-What a provider allows a user on one node.
-
-```typescript
-interface Ticket {
-  /** In bytes. */
-  readonly dataCapBytes: bigint;
-  readonly expiresUnix: bigint;
-  readonly issuedUnix: bigint;
-  readonly maxConnections: number;
-  readonly node: Address;
-  readonly nonce: Nonce;
-  readonly provider: Address;
-  readonly subscription: Address;
-  readonly user: Address;
-  readonly version: number;
-}
-```
-
-### auth.TicketExpiredError
-
-The ticket is no longer valid.
-
-```typescript
-class TicketExpiredError extends Error {
-  override readonly name: "TicketExpiredError";
-  constructor(options?: ErrorOptions);
-}
-```
-
-### auth.TicketNodeMismatchError
-
-The ticket is for another node.
-
-```typescript
-class TicketNodeMismatchError extends Error {
-  override readonly name: "TicketNodeMismatchError";
-  constructor(options?: ErrorOptions);
-}
-```
-
-### auth.TicketRequest
-
-Asks a provider for a ticket.
-
-```typescript
-interface TicketRequest {
-  readonly node: Address;
-  readonly nonce: Nonce;
-  readonly provider: Address;
-  readonly requestedUnix: bigint;
-  readonly subscription: Address;
-  readonly version: number;
-}
-```
-
-### auth.UnauthorizedError
-
-The signer is not the owner and holds no grant.
-
-```typescript
-class UnauthorizedError extends Error {
-  override readonly name: "UnauthorizedError";
-  constructor(detail?: string, options?: ErrorOptions);
-}
-```
-
-### auth.UnsupportedTicketVersionError
-
-The ticket has a version that this SDK does not know.
-
-```typescript
-class UnsupportedTicketVersionError extends Error {
-  override readonly name: "UnsupportedTicketVersionError";
-  constructor(version: number, options?: ErrorOptions);
-}
-```
-
-### auth.VerifyMetadataOptions
-
-How signed metadata is read and what it is checked against.
-
-```typescript
-interface VerifyMetadataOptions<M> {
-  readonly check: MetadataCheck;
-  readonly claims: (metadata: M) => MetadataClaims;
-  /** Checks the parsed payload and gives it its type. Integers arrive as bigint. */
-  readonly decode: (value: unknown) => M;
-  /** Without it only the owner's own signature counts. */
-  readonly grants?: GrantSource | undefined;
-  readonly signal?: AbortSignal | undefined;
-}
-```
-
-### auth.VerifyTicketOptions
-
-What a ticket is checked against.
-
-```typescript
-interface VerifyTicketOptions {
-  /** Without it only the provider owner's own signature counts. */
-  readonly grants?: GrantSource | undefined;
-  readonly node: Address;
-  /** The caller may pass the time of the chain. */
-  readonly now: Date;
-  readonly providerOwner: Address;
-  readonly signal?: AbortSignal | undefined;
-}
-```
-
-### auth.authorize
-
-Passes when the signer is the owner or holds a grant with the permission.
-
-```typescript
-function authorize(grants: GrantSource | undefined, query: GrantQuery): Promise<void>;
-```
-
-### auth.decodeSignedMessage
-
-Parses the payload; `decode` checks it and gives it its type.
-
-```typescript
-function decodeSignedMessage<T>(message: SignedMessage, decode: (value: unknown) => T): T;
-```
-
-### auth.decodeTicket
-
-Reads a ticket. It says nothing about the signature: that is `verifyTicket`.
-
-```typescript
-function decodeTicket(encoded: string): SignedTicket;
-```
-
-### auth.encodeSignedTicket
-
-The ticket as text, as a node expects it.
-
-```typescript
-function encodeSignedTicket(signed: SignedTicket): string;
-```
-
-### auth.encodeSignedTicketRequest
-
-The ticket request as text, as a provider expects it.
-
-```typescript
-function encodeSignedTicketRequest(signed: SignedTicketRequest): string;
-```
-
-### auth.encodeTicket
-
-The bytes that the signature of a ticket covers.
-
-```typescript
-function encodeTicket(ticket: Ticket): ReadonlyUint8Array;
-```
-
-### auth.encodeTicketRequest
-
-The bytes that the signature of a ticket request covers.
-
-```typescript
-function encodeTicketRequest(request: TicketRequest): ReadonlyUint8Array;
-```
-
-### auth.hashTicket
-
-The SHA-256 of the ticket without its signature.
-
-```typescript
-function hashTicket(ticket: Ticket): Promise<Uint8Array>;
-```
-
-### auth.newDomain
-
-The domain with this name. It is `NewDomain` of the Go SDK; nothing here needs it, as the domains are written out.
-
-```typescript
-function newDomain(text: string): Promise<Domain>;
-```
-
-### auth.sha256
-
-The SHA-256 of the bytes.
-
-```typescript
-function sha256(bytes: ReadonlyUint8Array): Promise<Uint8Array>;
-```
-
-### auth.sign
-
-Signs a message for one purpose.
-
-```typescript
-function sign(signer: MessagePartialSigner, purpose: Domain, message: ReadonlyUint8Array): Promise<Uint8Array>;
-```
-
-### auth.signTicketRequest
-
-Signs a ticket request.
-
-```typescript
-function signTicketRequest(signer: MessagePartialSigner, request: TicketRequest): Promise<SignedTicketRequest>;
-```
-
-### auth.unixSeconds
-
-Seconds since 1970, rounded down.
-
-```typescript
-function unixSeconds(time: Date): bigint;
-```
-
-### auth.verify
-
-Throws unless the signature is good for this signer, purpose and message.
-
-```typescript
-function verify(signer: Address, purpose: Domain, signed: {
-    readonly message: ReadonlyUint8Array;
-    readonly signature: ReadonlyUint8Array;
-}): Promise<void>;
-```
-
-### auth.verifyMetadata
-
-Checks signature, content, time and signer of node or provider metadata, and gives the metadata back.
-
-```typescript
-function verifyMetadata<M>(signed: SignedMessage, options: VerifyMetadataOptions<M>): Promise<M>;
-```
-
-### auth.verifySignedMessage
-
-Throws unless the signature is good for the payload as received.
-
-```typescript
-function verifySignedMessage(message: SignedMessage, purpose: Domain): Promise<void>;
-```
-
-### auth.verifyTicket
-
-Checks signature, signer, node and time of a ticket, in this order.
-
-```typescript
-function verifyTicket(signed: SignedTicket, options: VerifyTicketOptions): Promise<void>;
-```
-
 ### computeUnits
 
 How many compute units a batch needs.
@@ -2146,6 +1643,511 @@ The same transport with every call in the given lane. The outermost lane wins.
 
 ```typescript
 function withLane(transport: DoorTransport, lane: Lane): DoorTransport;
+```
+
+## sentinel-solana-js-sdk/auth
+
+### DOMAIN_API_REQUEST
+
+sentinel-dvpn/api-request/v1
+
+```typescript
+const DOMAIN_API_REQUEST: Domain;
+```
+
+### DOMAIN_NODE_METADATA
+
+sentinel-dvpn/node-metadata/v1
+
+```typescript
+const DOMAIN_NODE_METADATA: Domain;
+```
+
+### DOMAIN_PROVIDER_METADATA
+
+sentinel-dvpn/provider-metadata/v1
+
+```typescript
+const DOMAIN_PROVIDER_METADATA: Domain;
+```
+
+### DOMAIN_TICKET
+
+sentinel-dvpn/ticket/v1
+
+```typescript
+const DOMAIN_TICKET: Domain;
+```
+
+### DOMAIN_TICKET_REQUEST
+
+sentinel-dvpn/ticket-request/v1
+
+```typescript
+const DOMAIN_TICKET_REQUEST: Domain;
+```
+
+### Domain
+
+The 32 bytes that keep a signature for one purpose from counting for another.
+
+```typescript
+type Domain = ReadonlyUint8Array;
+```
+
+### GrantQuery
+
+One question to the chain: may `signer` do this for `owner`?
+
+```typescript
+interface GrantQuery {
+  readonly owner: Address;
+  readonly permission: bigint;
+  readonly signal?: AbortSignal | undefined;
+  readonly signer: Address;
+  readonly subjects: readonly Address[];
+}
+```
+
+### GrantSource
+
+Whoever can read grants, normally the program client.
+
+```typescript
+interface GrantSource {
+  /** Throws when the grant cannot be read; `false` means that there is none. */
+  hasGrant(query: GrantQuery): Promise<boolean>;
+}
+```
+
+### GrantUnreadError
+
+The grant could not be read, so nothing is known about the signer. It is neither a refusal nor a fault of whoever signed.
+
+```typescript
+class GrantUnreadError extends Error {
+  override readonly name: "GrantUnreadError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### InvalidEncodingError
+
+The text is not what a ticket looks like.
+
+```typescript
+class InvalidEncodingError extends Error {
+  override readonly name: "InvalidEncodingError";
+  constructor(detail: string, options?: ErrorOptions);
+}
+```
+
+### InvalidSignatureError
+
+The signature does not belong to the signer and the message.
+
+```typescript
+class InvalidSignatureError extends Error {
+  override readonly name: "InvalidSignatureError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### METADATA_TTL_SECONDS
+
+How long metadata may be valid at most.
+
+```typescript
+const METADATA_TTL_SECONDS: 3600n;
+```
+
+### METADATA_VERSION
+
+The version of the metadata that this SDK reads.
+
+```typescript
+const METADATA_VERSION: 1;
+```
+
+### MetadataCheck
+
+What metadata must say, and by when.
+
+```typescript
+interface MetadataCheck {
+  readonly domain: Domain;
+  readonly expected: Omit<MetadataClaims, 'expiresUnix' | 'issuedUnix'>;
+  /** The caller may pass the time of the chain. */
+  readonly now: Date;
+  readonly permission: bigint;
+  readonly ttlSeconds: bigint;
+}
+```
+
+### MetadataClaims
+
+The fields that node and provider metadata have in common.
+
+```typescript
+interface MetadataClaims {
+  readonly expiresUnix: bigint;
+  readonly issuedUnix: bigint;
+  readonly operator: Address;
+  readonly owner: Address;
+  readonly programId: Address;
+  readonly subject: Address;
+  readonly version: number;
+}
+```
+
+### MetadataExpiredError
+
+The metadata is too old.
+
+```typescript
+class MetadataExpiredError extends Error {
+  override readonly name: "MetadataExpiredError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### MetadataMismatchError
+
+The metadata speaks of another subject, owner, operator, program or version.
+
+```typescript
+class MetadataMismatchError extends Error {
+  override readonly name: "MetadataMismatchError";
+  constructor(detail?: string, options?: ErrorOptions);
+}
+```
+
+### MetadataNotYetValidError
+
+The metadata was issued in the future.
+
+```typescript
+class MetadataNotYetValidError extends Error {
+  override readonly name: "MetadataNotYetValidError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### MetadataWindowTooLongError
+
+The metadata claims to be valid for longer than allowed.
+
+```typescript
+class MetadataWindowTooLongError extends Error {
+  override readonly name: "MetadataWindowTooLongError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### PayloadDecodeError
+
+The payload of a signed message cannot be read.
+
+```typescript
+class PayloadDecodeError extends Error {
+  override readonly name: "PayloadDecodeError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### SignedMessage
+
+A payload with a signature over its bytes exactly as received.
+
+```typescript
+interface SignedMessage {
+  /** JSON as it came. Written again it may have other bytes, and then the signature no longer fits. */
+  readonly payload: ReadonlyUint8Array;
+  readonly signature: ReadonlyUint8Array;
+  readonly signer: Address;
+}
+```
+
+### SignedTicket
+
+A ticket with the signature of its provider or of a key that the provider allowed.
+
+```typescript
+interface SignedTicket {
+  readonly signature: ReadonlyUint8Array;
+  readonly signer: Address;
+  readonly ticket: Ticket;
+}
+```
+
+### SignedTicketRequest
+
+A ticket request with the signature of the subscriber or of a key that the subscriber allowed.
+
+```typescript
+interface SignedTicketRequest {
+  readonly request: TicketRequest;
+  readonly signature: ReadonlyUint8Array;
+  readonly signer: Address;
+}
+```
+
+### TICKET_VERSION
+
+The version of the tickets that this SDK reads and writes.
+
+```typescript
+const TICKET_VERSION: 1;
+```
+
+### Ticket
+
+What a provider allows a user on one node.
+
+```typescript
+interface Ticket {
+  /** In bytes. */
+  readonly dataCapBytes: bigint;
+  readonly expiresUnix: bigint;
+  readonly issuedUnix: bigint;
+  readonly maxConnections: number;
+  readonly node: Address;
+  readonly nonce: Nonce;
+  readonly provider: Address;
+  readonly subscription: Address;
+  readonly user: Address;
+  readonly version: number;
+}
+```
+
+### TicketExpiredError
+
+The ticket is no longer valid.
+
+```typescript
+class TicketExpiredError extends Error {
+  override readonly name: "TicketExpiredError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### TicketNodeMismatchError
+
+The ticket is for another node.
+
+```typescript
+class TicketNodeMismatchError extends Error {
+  override readonly name: "TicketNodeMismatchError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### TicketRequest
+
+Asks a provider for a ticket.
+
+```typescript
+interface TicketRequest {
+  readonly node: Address;
+  readonly nonce: Nonce;
+  readonly provider: Address;
+  readonly requestedUnix: bigint;
+  readonly subscription: Address;
+  readonly version: number;
+}
+```
+
+### UnauthorizedError
+
+The signer is not the owner and holds no grant.
+
+```typescript
+class UnauthorizedError extends Error {
+  override readonly name: "UnauthorizedError";
+  constructor(detail?: string, options?: ErrorOptions);
+}
+```
+
+### UnsupportedTicketVersionError
+
+The ticket has a version that this SDK does not know.
+
+```typescript
+class UnsupportedTicketVersionError extends Error {
+  override readonly name: "UnsupportedTicketVersionError";
+  constructor(version: number, options?: ErrorOptions);
+}
+```
+
+### VerifyMetadataOptions
+
+How signed metadata is read and what it is checked against.
+
+```typescript
+interface VerifyMetadataOptions<M> {
+  readonly check: MetadataCheck;
+  readonly claims: (metadata: M) => MetadataClaims;
+  /** Checks the parsed payload and gives it its type. Integers arrive as bigint. */
+  readonly decode: (value: unknown) => M;
+  /** Without it only the owner's own signature counts. */
+  readonly grants?: GrantSource | undefined;
+  readonly signal?: AbortSignal | undefined;
+}
+```
+
+### VerifyTicketOptions
+
+What a ticket is checked against.
+
+```typescript
+interface VerifyTicketOptions {
+  /** Without it only the provider owner's own signature counts. */
+  readonly grants?: GrantSource | undefined;
+  readonly node: Address;
+  /** The caller may pass the time of the chain. */
+  readonly now: Date;
+  readonly providerOwner: Address;
+  readonly signal?: AbortSignal | undefined;
+}
+```
+
+### authorize
+
+Passes when the signer is the owner or holds a grant with the permission.
+
+```typescript
+function authorize(grants: GrantSource | undefined, query: GrantQuery): Promise<void>;
+```
+
+### decodeSignedMessage
+
+Parses the payload; `decode` checks it and gives it its type.
+
+```typescript
+function decodeSignedMessage<T>(message: SignedMessage, decode: (value: unknown) => T): T;
+```
+
+### decodeTicket
+
+Reads a ticket. It says nothing about the signature: that is `verifyTicket`.
+
+```typescript
+function decodeTicket(encoded: string): SignedTicket;
+```
+
+### encodeSignedTicket
+
+The ticket as text, as a node expects it.
+
+```typescript
+function encodeSignedTicket(signed: SignedTicket): string;
+```
+
+### encodeSignedTicketRequest
+
+The ticket request as text, as a provider expects it.
+
+```typescript
+function encodeSignedTicketRequest(signed: SignedTicketRequest): string;
+```
+
+### encodeTicket
+
+The bytes that the signature of a ticket covers.
+
+```typescript
+function encodeTicket(ticket: Ticket): ReadonlyUint8Array;
+```
+
+### encodeTicketRequest
+
+The bytes that the signature of a ticket request covers.
+
+```typescript
+function encodeTicketRequest(request: TicketRequest): ReadonlyUint8Array;
+```
+
+### hashTicket
+
+The SHA-256 of the ticket without its signature.
+
+```typescript
+function hashTicket(ticket: Ticket): Promise<Uint8Array>;
+```
+
+### newDomain
+
+The domain with this name. It is `NewDomain` of the Go SDK; nothing here needs it, as the domains are written out.
+
+```typescript
+function newDomain(text: string): Promise<Domain>;
+```
+
+### sha256
+
+The SHA-256 of the bytes.
+
+```typescript
+function sha256(bytes: ReadonlyUint8Array): Promise<Uint8Array>;
+```
+
+### sign
+
+Signs a message for one purpose.
+
+```typescript
+function sign(signer: MessagePartialSigner, purpose: Domain, message: ReadonlyUint8Array): Promise<Uint8Array>;
+```
+
+### signTicketRequest
+
+Signs a ticket request.
+
+```typescript
+function signTicketRequest(signer: MessagePartialSigner, request: TicketRequest): Promise<SignedTicketRequest>;
+```
+
+### unixSeconds
+
+Seconds since 1970, rounded down.
+
+```typescript
+function unixSeconds(time: Date): bigint;
+```
+
+### verify
+
+Throws unless the signature is good for this signer, purpose and message.
+
+```typescript
+function verify(signer: Address, purpose: Domain, signed: {
+    readonly message: ReadonlyUint8Array;
+    readonly signature: ReadonlyUint8Array;
+}): Promise<void>;
+```
+
+### verifyMetadata
+
+Checks signature, content, time and signer of node or provider metadata, and gives the metadata back.
+
+```typescript
+function verifyMetadata<M>(signed: SignedMessage, options: VerifyMetadataOptions<M>): Promise<M>;
+```
+
+### verifySignedMessage
+
+Throws unless the signature is good for the payload as received.
+
+```typescript
+function verifySignedMessage(message: SignedMessage, purpose: Domain): Promise<void>;
+```
+
+### verifyTicket
+
+Checks signature, signer, node and time of a ticket, in this order.
+
+```typescript
+function verifyTicket(signed: SignedTicket, options: VerifyTicketOptions): Promise<void>;
 ```
 
 ## sentinel-solana-js-sdk/daemon
@@ -5861,7 +5863,7 @@ class OwedMismatchError extends Error {
 
 ### Payer
 
-Decides during a session when the next voucher is due and for how much. It signs and sends nothing: the caller does, and reports back with `recordIssued`. All times are in milliseconds and come from one clock that is never set back.
+Decides during a session when the next voucher is due and for how much. It signs and sends nothing: the caller does, and reports back with `recordIssued`. All times are in milliseconds and come from one clock, best `performance.now()`: after a clock is set back, the pace begins anew.
 
 ```typescript
 class Payer {
