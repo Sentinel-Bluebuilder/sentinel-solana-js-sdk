@@ -1,0 +1,110 @@
+payer floor of the audit: one byte less|src/session/payer.ts|s/8_388_608n/8_388_607n/|tests/session/payer.test.ts
+payer floor of the audit: also for payment by the hour|src/session/payer.ts|s/this\.#terms\.basis === 'per_hour' \? allowed : most/most/|tests/session/payer.test.ts
+payer floor of the audit: none|src/session/payer.ts|s/most\(allowed, IN_FLIGHT_FLOOR_BYTES\)/allowed/|tests/session/payer.test.ts
+payer audit: the tolerance itself is refused|src/session/payer.ts|s/nodeAmount > add\(localAmount, allowed\)/nodeAmount >= add(localAmount, allowed)/|tests/session/payer.test.ts
+payer audit: any usage passes|src/session/payer.ts|s/if \(nodeAmount > add\(localAmount, allowed\)\) throw/if (nodeAmount < 0n) throw/|tests/session/payer.test.ts
+payer audit: another settled part passes|src/session/payer.ts|s/if \(node\.settled !== this\.#settled\)/if (node.settled < 0n)/|tests/session/payer.test.ts
+payer audit: another owed amount passes|src/session/payer.ts|s/if \(node\.owed !== expected\)/if (node.owed < 0n)/|tests/session/payer.test.ts
+payer audit: only a larger owed amount is refused|src/session/payer.ts|s/node\.owed !== expected/node.owed > expected/|tests/session/payer.test.ts
+payer audit: the settled part is not owed|src/session/payer.ts|s/expected = add\(this\.#settled, this\.#owed\(nodeAmount\)\)/expected = this.#owed(nodeAmount)/|tests/session/payer.test.ts
+payer sum: above the largest u64|src/session/payer.ts|s/return least\(a \+ b, MAX_U64\)/return a + b/|tests/session/payer.test.ts
+payer due: at less than half|src/session/payer.ts|s/left <= leadOwed \/ HALF/left < leadOwed \/ HALF/|tests/session/payer.test.ts
+payer due: at a quarter|src/session/payer.ts|s/: left <= leadOwed \/ HALF/: left <= leadOwed \/ QUARTER/|tests/session/payer.test.ts
+payer due: the count of the node is not seen|src/session/payer.ts|s/most\(this\.#owed\(this\.#amount\(local\)\), this\.#owed\(this\.#amount\(node\)\)\)/this.#owed(this.#amount(local))/|tests/session/payer.test.ts
+payer due: the own count is not seen|src/session/payer.ts|s/most\(this\.#owed\(this\.#amount\(local\)\), this\.#owed\(this\.#amount\(node\)\)\)/this.#owed(this.#amount(node))/|tests/session/payer.test.ts
+payer due: the settled part is not owed|src/session/payer.ts|s/owedNow = add\(this\.#settled, /owedNow = add(0n, /|tests/session/payer.test.ts
+payer due: the whole deposit is signed and it goes on|src/session/payer.ts|s/if \(this\.#paid >= this\.#escrow\) return nothing;//|tests/session/payer-pace.test.ts
+payer amount: above the deposit|src/session/payer.ts|s/cumulative = least\(this\.#escrow, add\(owedNow, leadOwed\)\)/cumulative = add(owedNow, leadOwed)/|tests/session/payer-last-vouchers.test.ts
+payer amount: without the lead|src/session/payer.ts|s/least\(this\.#escrow, add\(owedNow, leadOwed\)\)/least(this.#escrow, owedNow)/|tests/session/payer.test.ts
+payer amount: the same one again|src/session/payer.ts|s/issue = cumulative > this\.#paid/issue = cumulative >= this.#paid/|tests/session/payer.test.ts tests/session/payer-lead.test.ts tests/session/payer-pace.test.ts
+payer opening: a block of nothing|src/session/payer.ts|s/if \(this\.#block === 0n\) throw new PrepayZeroError\(\);//|tests/session/payer.test.ts
+payer opening: a block of one unit|src/session/payer.ts|s/MIN_PREPAY_PRICE = 2n/MIN_PREPAY_PRICE = 1n/|tests/session/payer.test.ts
+payer opening: a block of two units is refused|src/session/payer.ts|s/MIN_PREPAY_PRICE = 2n/MIN_PREPAY_PRICE = 3n/|tests/session/payer.test.ts
+payer opening: a free block is refused|src/session/payer.ts|s/this\.#terms\.price > 0n && this\.#owed\(this\.#block\)/this.#owed(this.#block)/|tests/session/payer.test.ts
+payer opening: what is signed already is forgotten|src/session/payer.ts|s/most\(this\.#paid, wanted\)/wanted/|tests/session/payer.test.ts
+payer opening: above the deposit|src/session/payer.ts|s/least\(this\.#escrow, most\(this\.#paid, wanted\)\)/most(this.#paid, wanted)/|tests/session/payer.test.ts
+payer opening: half of the smallest block is refused|src/session/payer.ts|s/< this\.#owed\(minBlock\) \/ HALF/<= this.#owed(minBlock) \/ HALF/|tests/session/payer.test.ts
+payer opening: a deposit that does not reach is taken|src/session/payer.ts|s/if \(headroom\(cumulative, owedNow\) < /if (0n > /|tests/session/payer.test.ts
+payer opening: the error does not say the amount|src/session/payer.ts|s/new EscrowExhaustedError\(cumulative\)/new EscrowExhaustedError()/|tests/session/payer.test.ts
+payer opening: the smallest block of the node is not taken over|src/session/payer.ts|s/if \(this\.#capped\) this\.#minBlock = minBlock;//|tests/session/payer-pace.test.ts
+payer paid: goes down with an older voucher|src/session/payer.ts|s/this\.#paid = most\(this\.#paid, cumulative\)/this.#paid = cumulative/|tests/session/payer.test.ts
+payer paid: goes down when resumed|src/session/payer.ts|s/this\.#paid = most\(this\.#paid, paid\)/this.#paid = paid/|tests/session/payer.test.ts
+payer resume: the settled part never goes down|src/session/payer.ts|s/this\.#settled = settled/this.#settled = most(this.#settled, settled)/|tests/session/payer.test.ts
+payer deposit: goes down|src/session/payer.ts|s/if \(escrow <= this\.#escrow\) return false;//|tests/session/payer-last-vouchers.test.ts
+payer deposit: the same one counts as raised|src/session/payer.ts|s/escrow <= this\.#escrow/escrow < this.#escrow/|tests/session/payer-last-vouchers.test.ts
+payer deposit: raised in word only|src/session/payer.ts|s/this\.#escrow = escrow;\n    return true/return true/|tests/session/payer-last-vouchers.test.ts
+payer closing: any count of the node|src/session/payer.ts|s/ && nodeAmount <= add\(localAmount, this\.#tolerance\(localAmount\)\)//|tests/session/payer-last-vouchers.test.ts
+payer closing: never the count of the node|src/session/payer.ts|s/this\.#within\(isHonest \? nodeAmount : localAmount\)/this.#within(localAmount)/|tests/session/payer-last-vouchers.test.ts
+payer closing: the end of the tolerance is outside|src/session/payer.ts|s/nodeAmount <= add\(localAmount, this/nodeAmount < add(localAmount, this/|tests/session/payer-last-vouchers.test.ts
+payer closing: a lower count of the node is taken|src/session/payer.ts|s/nodeAmount > localAmount && nodeAmount <=/nodeAmount <=/|tests/session/payer-last-vouchers.test.ts
+payer last voucher: above the deposit|src/session/payer.ts|s/least\(this\.#escrow, add\(this\.#settled, this\.#owed\(amount\)\)\)/add(this.#settled, this.#owed(amount))/|tests/session/payer-last-vouchers.test.ts
+payer last voucher: the settled part is forgotten|src/session/payer.ts|s/add\(this\.#settled, this\.#owed\(amount\)\)/this.#owed(amount)/|tests/session/payer-last-vouchers.test.ts
+payer last voucher: for no use|src/session/payer.ts|s/cumulative > this\.#settled &&/cumulative >= this.#settled &&/|tests/session/payer-last-vouchers.test.ts
+payer last voucher: for as much as is signed|src/session/payer.ts|s/&& cumulative < this\.#paid/&& cumulative <= this.#paid/|tests/session/payer-last-vouchers.test.ts
+payer last voucher: for more than is signed|src/session/payer.ts|s/ && cumulative < this\.#paid//|tests/session/payer-last-vouchers.test.ts
+payer spent: one unit too late|src/session/payer.ts|s/this\.#owed\(this\.#amount\(local\)\)\) >= this\.#paid/this.#owed(this.#amount(local))) > this.#paid/|tests/session/payer-last-vouchers.test.ts
+payer spent: also when nothing is signed|src/session/payer.ts|s/this\.#paid > 0n && add/add/|tests/session/payer-last-vouchers.test.ts
+payer time: one that is no number is taken|src/session/payer.ts|s/if \(!Number\.isFinite\(nowMs\)\) throw[^\n]+//|tests/session/payer.test.ts
+payer time: one without an end is taken|src/session/payer.ts|s/!Number\.isFinite\(nowMs\)/Number.isNaN(nowMs)/|tests/session/payer.test.ts
+payer lead: capped by the hour too|src/session/payer.ts|s/this\.#capped = this\.#terms\.basis === 'per_gb'/this.#capped = true/|tests/session/payer-lead.test.ts
+payer lead: capped without being asked|src/session/payer.ts|s/#capped = false/#capped = true/|tests/session/payer-lead.test.ts
+payer lead: the idle lead is one byte less|src/session/payer.ts|s/58_388_608n/58_388_607n/|tests/session/payer-pace.test.ts
+payer lead: the smallest block of the node is not seen|src/session/payer.ts|s/most\(LEAD_FLOOR_BYTES, add\(this\.#minBlock \/ HALF, IN_FLIGHT_FLOOR_BYTES\)\)/LEAD_FLOOR_BYTES/|tests/session/payer-pace.test.ts
+payer lead: the whole smallest block|src/session/payer.ts|s/this\.#minBlock \/ HALF/this.#minBlock/|tests/session/payer-pace.test.ts
+payer lead: once the speed and not one and a half|src/session/payer.ts|s/LEAD_FACTOR = 1\.5/LEAD_FACTOR = 1/|tests/session/payer-pace.test.ts
+payer lead: the limit of the user is not seen|src/session/payer.ts|s/if \(this\.#ceiling > 0n\) lead = [^\n]+//|tests/session/payer-pace.test.ts
+payer lead: a limit of 0 allows nothing|src/session/payer.ts|s/this\.#ceiling > 0n/this.#ceiling >= 0n/|tests/session/payer-pace.test.ts
+payer lead: the limit of the user goes below the floor|src/session/payer.ts|s/least\(lead, most\(this\.#ceiling, floor\)\)/least(lead, this.#ceiling)/|tests/session/payer-pace.test.ts
+payer lead: the hard limit is higher|src/session/payer.ts|s/LEAD_CEILING_BYTES = 134_217_728n/LEAD_CEILING_BYTES = 134_217_729n/|tests/session/payer-pace.test.ts
+payer lead: no hard limit|src/session/payer.ts|s/if \(lead <= hardest\) return lead;/if (lead >= 0n) return lead;/|tests/session/payer-lead.test.ts
+payer lead: a slow answer buys more|src/session/payer.ts|s/seconds\(this\.#intervalMs \+ VOUCHER_RTT_MS\)/seconds(this.#reactionMs())/|tests/session/payer-lead.test.ts
+payer slow node: never named|src/session/payer.ts|s/this\.#slowLimited = true;/this.#slowLimited = false;/|tests/session/payer-lead.test.ts
+payer slow node: named without a measurement|src/session/payer.ts|s/if \(this\.#p95\(\) > SLOW_ACCEPT_MS\) //|tests/session/payer-pace.test.ts
+payer slow node: named at the limit itself|src/session/payer.ts|s/this\.#p95\(\) > SLOW_ACCEPT_MS/this.#p95() >= SLOW_ACCEPT_MS/|tests/session/payer-pace.test.ts
+payer slow node: another limit|src/session/payer.ts|s/SLOW_ACCEPT_MS = 350/SLOW_ACCEPT_MS = 351/|tests/session/payer-pace.test.ts
+payer round trips: the middle one in place of the slow one|src/session/payer.ts|s/P95 = 95/P95 = 50/|tests/session/payer-pace.test.ts
+payer round trips: sorted as texts|src/session/payer.ts|s/\.sort\(\(a, b\) => a - b\)/.sort()/|tests/session/payer-pace.test.ts
+payer round trips: one more is kept|src/session/payer.ts|s/ACCEPT_SAMPLES = 16/ACCEPT_SAMPLES = 17/|tests/session/payer-pace.test.ts
+payer round trips: the first ones are kept|src/session/payer.ts|s/slice\(-ACCEPT_SAMPLES\)/slice(0, ACCEPT_SAMPLES)/|tests/session/payer-pace.test.ts
+payer round trips: one of no time is taken|src/session/payer.ts|s/if \(ms > 0\) this/if (ms >= 0) this/|tests/session/payer-pace.test.ts
+payer round trips: only one voucher on its way|src/session/payer.ts|s/VOUCHERS_AT_ONCE = 2/VOUCHERS_AT_ONCE = 1/|tests/session/payer-pace.test.ts
+payer round trips: no margin|src/session/payer.ts|s/ACCEPT_MARGIN_MS = 200/ACCEPT_MARGIN_MS = 0/|tests/session/payer-pace.test.ts
+payer round trips: a fast answer makes the lead smaller|src/session/payer.ts|s/this\.#intervalMs \+ Math\.max\(VOUCHER_RTT_MS, measured\)/this.#intervalMs + (measured > 0 ? measured : VOUCHER_RTT_MS) - (measured > 0 ? VOUCHERS_AT_ONCE * ACCEPT_MARGIN_MS : 0)/|tests/session/payer-pace.test.ts
+payer pace: at the whole rate of the node|src/session/payer.ts|s/ONE_IN = 2/ONE_IN = 1/|tests/session/payer-pace.test.ts
+payer pace: faster than a sample|src/session/payer.ts|s/Math\.max\(RATE_MIN_SPAN_MS, intervalMs\)/intervalMs/|tests/session/payer-lead.test.ts tests/session/payer-pace.test.ts
+payer pace: a rate that is taken back stays|src/session/payer.ts|s/this\.#intervalMs = VOUCHER_INTERVAL_MS;\n    if/if/|tests/session/payer-pace.test.ts
+payer pace: a longer interval|src/session/payer.ts|s/VOUCHER_INTERVAL_MS = 2_000/VOUCHER_INTERVAL_MS = 2_001/|tests/session/payer-pace.test.ts
+payer pace: the interval itself is too early|src/session/payer.ts|s/sinceMs >= this\.#intervalMs/sinceMs > this.#intervalMs/|tests/session/payer-pace.test.ts
+payer pace: no pace|src/session/payer.ts|s/isLow && sinceMs >= this\.#intervalMs/isLow/|tests/session/payer-pace.test.ts
+payer pace: due at half itself|src/session/payer.ts|s/isLow = left < leadOwed \/ HALF/isLow = left <= leadOwed \/ HALF/|tests/session/payer-pace.test.ts
+payer pace: larger steps at a fast node|src/session/payer.ts|s/lead \/ STEP/lead \/ HALF/|tests/session/payer-pace.test.ts
+payer pace: a step is due one byte later|src/session/payer.ts|s/isLow = left <= leadOwed - /isLow = left < leadOwed - /|tests/session/payer-pace.test.ts
+payer pace: a fast node is paid as a slow one|src/session/payer.ts|s/if \(this\.#intervalMs < VOUCHER_INTERVAL_MS\)/if (this.#intervalMs < 0)/|tests/session/payer-pace.test.ts
+payer emergency: none|src/session/payer.ts|s/return isPaced \x7c\x7c isEmergency/return isPaced/|tests/session/payer-pace.test.ts
+payer emergency: at a quarter itself|src/session/payer.ts|s/left < leadOwed \/ QUARTER/left <= leadOwed \/ QUARTER/|tests/session/payer-pace.test.ts
+payer emergency: at another time|src/session/payer.ts|s/EMERGENCY_INTERVAL_MS = 500/EMERGENCY_INTERVAL_MS = 501/|tests/session/payer-pace.test.ts
+payer emergency: again at once|src/session/payer.ts|s/ && sinceMs >= EMERGENCY_INTERVAL_MS//|tests/session/payer-pace.test.ts
+payer refusal: not waited for|src/session/payer.ts|s/if \(nowMs < this\.#notBeforeMs\) return false;//|tests/session/payer-lead.test.ts
+payer refusal: its end is too early|src/session/payer.ts|s/nowMs < this\.#notBeforeMs/nowMs <= this.#notBeforeMs/|tests/session/payer-lead.test.ts tests/session/payer-pace.test.ts
+payer refusal: a shorter one ends a longer one|src/session/payer.ts|s/if \(untilMs > this\.#notBeforeMs\) this/this/|tests/session/payer-pace.test.ts
+payer issue: a call without a time starts the pace|src/session/payer.ts|s/if \(issue && nowMs !== undefined\) this\.#lastIssueMs = nowMs/if (issue) this.#lastIssueMs = nowMs ?? 0/|tests/session/payer-pace.test.ts
+payer issue: its time is forgotten|src/session/payer.ts|s/if \(issue && nowMs !== undefined\) this\.#lastIssueMs = nowMs;//|tests/session/payer-pace.test.ts
+payer speed: the node tells it|src/session/payer.ts|s/this\.#observe\(this\.#amount\(local\), nowMs\)/this.#observe(this.#amount(node), nowMs)/|tests/session/payer-lead.test.ts
+payer speed: does not go down|src/session/payer.ts|s/LEFT_AFTER_HALF_LIFE = 0\.5/LEFT_AFTER_HALF_LIFE = 1/|tests/session/payer-lead.test.ts
+payer speed: goes down at another pace|src/session/payer.ts|s/LEAD_HALF_LIFE_MS = 2_000/LEAD_HALF_LIFE_MS = 4_000/|tests/session/payer-pace.test.ts
+payer speed: the highest one is lost|src/session/payer.ts|s/this\.#rate = Math\.max\(this\.#rate, (.+)\);/this.#rate = $1;/|tests/session/payer-pace.test.ts
+payer speed: a short burst counts in full|src/session/payer.ts|s/seconds\(Math\.max\(spanMs, SUSTAINED_MS\)\)/seconds(spanMs)/|tests/session/payer-lead.test.ts tests/session/payer-pace.test.ts
+payer speed: two samples close together count|src/session/payer.ts|s/spanMs >= RATE_MIN_SPAN_MS && //|tests/session/payer-pace.test.ts
+payer speed: a span of 200 ms itself does not count|src/session/payer.ts|s/spanMs >= RATE_MIN_SPAN_MS/spanMs > RATE_MIN_SPAN_MS/|tests/session/payer-pace.test.ts
+payer speed: a MiB itself does not count|src/session/payer.ts|s/delta >= RATE_MIN_DELTA/delta > RATE_MIN_DELTA/|tests/session/payer-pace.test.ts
+payer speed: a second itself does not count|src/session/payer.ts|s/\) \x7c\x7c spanMs >= SUSTAINED_MS/) \x7c\x7c spanMs > SUSTAINED_MS/|tests/session/payer-pace.test.ts
+payer speed: from the oldest sample|src/session/payer.ts|s/\.at\(-1\) \?\?/.at(0) ??/|tests/session/payer-pace.test.ts
+payer speed: a sample of a second is too young|src/session/payer.ts|s/since\(atMs, nowMs\) >= SUSTAINED_MS/since(atMs, nowMs) > SUSTAINED_MS/|tests/session/payer-pace.test.ts
+payer speed: a young session has none|src/session/payer.ts|s/ \?\? this\.#samples\[0\]//|tests/session/payer-pace.test.ts
+payer speed: samples are kept for a shorter time|src/session/payer.ts|s/RATE_WINDOW_MS = 5_000/RATE_WINDOW_MS = 500/|tests/session/payer-pace.test.ts
+payer speed: a clock that goes back counts twice|src/session/payer.ts|s/if \(isLater\) this\.#rateAtMs = nowMs/this.#rateAtMs = nowMs/|tests/session/payer-pace.test.ts
+payer errors: the name of one|src/session/payer.ts|s/name = 'OwedExceedsPaidError'/name = 'LedgerMismatchError'/|tests/session/payer.test.ts
+payer errors: the words of one|src/session/payer.ts|s/node price differs from the listing/node price differs/|tests/session/payer.test.ts
+payer grace of the node: larger|src/session/payer.ts|s/CREDIT_GRACE_BYTES = 88_000_000n/CREDIT_GRACE_BYTES = 88_000_001n/|tests/session/payer-pace.test.ts
+payer grace of the node: longer|src/session/payer.ts|s/CREDIT_GRACE_MS = 2_000/CREDIT_GRACE_MS = 2_001/|tests/session/payer-pace.test.ts
+payer time: the difference of two times is not rounded|src/session/payer.ts|s/return Math\.round\(\(toMs - fromMs\) \* NS_PER_MS\) \/ NS_PER_MS/return toMs - fromMs/|tests/session/payer-fine-clock.test.ts

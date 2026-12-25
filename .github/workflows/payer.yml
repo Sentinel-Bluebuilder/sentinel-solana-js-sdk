@@ -1,0 +1,104 @@
+# The payer next to Go: the Go SDK of the source that the run names plays random sessions, and this SDK has to decide the
+# same at each step. Runs only in the public test repository, by hand. The few sessions for vectors/ come out as an
+# artifact; nothing is pushed.
+name: payer
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Public repository of the Go SDK, owner/name
+        required: true
+      commit:
+        description: Full hash of its commit
+        required: true
+        default: 044ee2c8dbbd9a57018d4e76070f5cef2ffd8d23
+      seed:
+        description: Seed of the sessions; the same one gives the same sessions. 0 takes the number of this run
+        required: true
+        default: '0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: payer-${{ github.run_id }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  payer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SEED: ${{ inputs.seed }}
+      SOURCE: ${{ inputs.source }}
+      SOURCE_COMMIT: ${{ inputs.commit }}
+    steps:
+      # A branch can move; only a full hash names one source.
+      - run: '[[ "$SOURCE" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ && "$SEED" =~ ^[0-9]{1,18}$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: sdk
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: upstream
+          repository: ${{ env.SOURCE }}
+          ref: ${{ env.SOURCE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: upstream/sentinel-go-sdk/go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build the Go side
+        working-directory: upstream/sentinel-go-sdk
+        run: |
+          # Inside the module of the Go SDK, so that its own versions count.
+          mkdir js-payer
+          cp ../../sdk/vectors/payer/main.go js-payer/
+          go vet -mod=readonly ./js-payer
+          go build -mod=readonly -o "$RUNNER_TEMP/go-payer" ./js-payer
+      - name: Play the sessions twice and compare
+        run: |
+          if [ "$SEED" = 0 ]; then SEED=$GITHUB_RUN_ID; fi
+          echo "sessions of seed $SEED with the Go SDK of $SOURCE_COMMIT" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p played/first played/second
+          "$RUNNER_TEMP/go-payer" played/first "$SOURCE_COMMIT" "$SEED" 2000
+          "$RUNNER_TEMP/go-payer" played/second "$SOURCE_COMMIT" "$SEED" 2000
+          diff -r played/first played/second
+          echo "SENTINEL_GO_PAYER=$GITHUB_WORKSPACE/played/first" >> "$GITHUB_ENV"
+          ls -l played/first
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: payer-vectors
+          path: |
+            played/first/payer-sessions.json
+            played/first/paid-seconds.json
+          if-no-files-found: error
+          retention-days: 7
+      - working-directory: sdk
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: The last bit of the speed
+        working-directory: sdk
+        run: node vectors/payer/powers.mjs "$SENTINEL_GO_PAYER" | tee -a "$GITHUB_STEP_SUMMARY"
+      - working-directory: sdk
+        run: npx --no-install vitest run tests/session/go-payer.test.ts
+      - name: Break the code and run it again
+        working-directory: sdk
+        run: |
+          # The breaks are made in place, and the tool wants no repository there.
+          rm -rf .git
+          node tools/breaks.mjs 1 1 "$GITHUB_WORKSPACE/breaks" tests/session/go-payer-breaks.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: breaks-payer
+          path: breaks/
+          if-no-files-found: ignore
+          retention-days: 7

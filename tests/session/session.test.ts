@@ -62,6 +62,15 @@ describe('T1/go/session/fuzz/FuzzOwed', () => {
           expect((result - 1n) * unit).toBeLessThan(price * amount);
         }
       }),
+      {
+        examples: [
+          ['per_gb', 1_000n, 1_000_000_000n],
+          ['per_gb', 0n, MAX_U64],
+          ['per_hour', MAX_U64, MAX_U64],
+          ['per_hour', 3_600n, MAX_U64],
+          ['per_gb', 1n, 1n],
+        ],
+      },
     );
   });
 });

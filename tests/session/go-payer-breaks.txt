@@ -1,0 +1,10 @@
+# Breaks that the test with the Go SDK has to notice; .github/workflows/payer.yml runs them.
+1|src/session/payer.ts|s/LEAD_HALF_LIFE_MS = 2_000/LEAD_HALF_LIFE_MS = 2_001/|tests/session/go-payer.test.ts
+2|src/session/payer.ts|s/ACCEPT_MARGIN_MS = 200/ACCEPT_MARGIN_MS = 0/|tests/session/go-payer.test.ts
+3|src/session/payer.ts|s/LEAST_STEP_BYTES = MIB/LEAST_STEP_BYTES = 8n * MIB/|tests/session/go-payer.test.ts
+4|src/session/payer.ts|s/EMERGENCY_INTERVAL_MS = 500/EMERGENCY_INTERVAL_MS = 600/|tests/session/go-payer.test.ts
+5|src/session/payer.ts|s/nodeAmount <= add\(localAmount, this/nodeAmount < add(localAmount, this/|tests/session/go-payer.test.ts
+6|src/session/payer.ts|s/RATE_WINDOW_MS = 5_000/RATE_WINDOW_MS = 1_000/|tests/session/go-payer.test.ts
+7|src/session/paidseconds.ts|s/elapsed > node/elapsed >= wall/|tests/session/go-payer.test.ts
+8|src/session/payer.ts|s/slice\(-ACCEPT_SAMPLES\)/slice(-ACCEPT_SAMPLES - 1)/|tests/session/go-payer.test.ts
+9|src/session/payer.ts|s/return Math\.round\(\(toMs - fromMs\) \* NS_PER_MS\) \/ NS_PER_MS/return toMs - fromMs/|tests/session/go-payer.test.ts
