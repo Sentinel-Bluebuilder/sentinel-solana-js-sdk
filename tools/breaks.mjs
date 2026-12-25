@@ -1,7 +1,8 @@
 // Breaks the code in one place at a time and tells whether a test sees it. The breaks are in tests/breaks.txt, one a line:
 // id|file|perl expression|test files. A bar inside is written \x7c.
 //
-//   node tools/breaks.mjs <part> <parts> <folder>   runs one part and writes the results to the folder
+//   node tools/breaks.mjs <part> <parts> <folder> [list]   runs one part and writes the results to the folder; the
+//                                                          list is another file than tests/breaks.txt
 //
 // It breaks the files in place, so it must not run where somebody works.
 import { spawnSync } from 'node:child_process';
@@ -156,11 +157,11 @@ export function partOf(rows, part, parts) {
   return filled[part - 1].groups;
 }
 
-function run(part, parts, folder) {
+function run({ folder, list, part, parts }) {
   if (existsSync('.git')) throw new Error('not in a working folder: the files are broken in place');
   mkdirSync(folder, { recursive: true });
   const results = [];
-  for (const group of partOf(parseList(readFileSync(BREAKS, 'utf8')), part, parts)) {
+  for (const group of partOf(parseList(readFileSync(list, 'utf8')), part, parts)) {
     // Where a test fails already, a red one says nothing.
     const control = judge(runTests(group[0].tests));
     for (const row of group) {
@@ -178,8 +179,8 @@ function run(part, parts, folder) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [part, parts, folder] = process.argv.slice(2);
+  const [part, parts, folder, list = BREAKS] = process.argv.slice(2);
   if (!(Number(part) >= 1 && Number(part) <= Number(parts)) || !folder)
-    throw new Error('usage: node tools/breaks.mjs <part> <parts> <folder>');
-  if (!run(Number(part), Number(parts), folder)) process.exitCode = 1;
+    throw new Error('usage: node tools/breaks.mjs <part> <parts> <folder> [list]');
+  if (!run({ folder, list, part: Number(part), parts: Number(parts) })) process.exitCode = 1;
 }

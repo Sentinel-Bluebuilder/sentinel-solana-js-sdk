@@ -1,0 +1,6 @@
+# Breaks that a real node has to notice; the workflow local-node runs them.
+1|src/nodeapi/api.ts|s/tickets\/release\x60/tickets\/released\x60/|tests/nodeapi/local-node.test.ts
+2|src/nodeapi/api.ts|s/(name: 'releaseTickets',\n\s+method: )'POST'/$1'PUT'/|tests/nodeapi/local-node.test.ts
+3|src/nodeapi/events.ts|s/case EVENT_CLOSED:/case EVENT_CLOSED.toUpperCase():/|tests/nodeapi/local-node.test.ts
+4|src/nodeapi/events.ts|s/if \(event\.isComment\)/if (!event.isComment)/|tests/nodeapi/local-node.test.ts
+5|src/nodeapi/events.ts|s/decodeJson\(closedEventSchema, /decodeJson(voucherRequestEventSchema, /|tests/nodeapi/local-node.test.ts

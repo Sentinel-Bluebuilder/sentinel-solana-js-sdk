@@ -1,0 +1,124 @@
+# T6/local-node: our client with a real node, on a new local chain with the program as it runs on devnet. Runs only in the
+# public test repository, by hand. Every key is made in the run and the money comes from the local faucet, so there is no
+# secret.
+name: local-node
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Public repository of the daemon, owner/name
+        required: true
+      commit:
+        description: Full hash of a commit whose node takes tickets back
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-node
+  cancel-in-progress: true
+
+env:
+  SOURCE: ${{ inputs.source }}
+  SOURCE_COMMIT: ${{ inputs.commit }}
+  SOLANA_VERSION: 4.3.2
+  SOLANA_SHA256: 5c9599d7fa397375df69d58e8d4f550ee45463dd6d1ecad9e5a1f053ce8e0933
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      # A branch can move; only a full hash names one source.
+      - run: '[[ "$SOURCE" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: sdk
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: upstream
+          repository: ${{ env.SOURCE }}
+          ref: ${{ env.SOURCE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: upstream/sentinel-dvpnd/go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install what the node needs
+        run: |
+          set -euo pipefail
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --quiet nftables wireguard-tools
+          sudo modprobe wireguard
+          # The tunnel has an address of each kind.
+          sudo sysctl -w net.ipv6.conf.all.disable_ipv6=0 net.ipv6.conf.default.disable_ipv6=0
+          uname -r
+      - name: Install the Solana tools
+        run: |
+          set -euo pipefail
+          file=solana-release-x86_64-unknown-linux-gnu.tar.bz2
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/anza-xyz/agave/releases/download/v$SOLANA_VERSION/$file"
+          echo "$SOLANA_SHA256  $RUNNER_TEMP/$file" | sha256sum --check
+          tar -xjf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/solana-release/bin" >> "$GITHUB_PATH"
+      - name: Make the keys of this run
+        run: |
+          set -euo pipefail
+          for name in mint owner; do
+            # Without --silent it writes the words of the key.
+            solana-keygen new --silent --no-bip39-passphrase --outfile "$RUNNER_TEMP/$name.json"
+            echo "$name=$(solana-keygen pubkey "$RUNNER_TEMP/$name.json")" >> "$GITHUB_ENV"
+          done
+          program=$(grep -oP '^\| Program +\| `\K[1-9A-HJ-NP-Za-km-z]+(?=` on devnet)' sdk/tests/fixtures/SOURCE.md)
+          echo "program=$program" >> "$GITHUB_ENV"
+      - name: Build the daemon for the local chain
+        working-directory: upstream/sentinel-dvpnd
+        run: |
+          set -euo pipefail
+          make build SENTINEL_NETWORK=localnet SENTINEL_PROGRAM_ID="$program" SENTINEL_MINT="$mint"
+          echo "daemon of $SOURCE $SOURCE_COMMIT" >> "$GITHUB_STEP_SUMMARY"
+      - name: Start a chain with the program
+        run: |
+          set -euo pipefail
+          nohup solana-test-validator --reset --ledger "$RUNNER_TEMP/ledger" \
+            --upgradeable-program "$program" sdk/tests/fixtures/dvpn-devnet.so "$owner" \
+            > "$RUNNER_TEMP/validator.log" 2>&1 &
+          for _ in $(seq 60); do
+            if solana --url http://127.0.0.1:8899 cluster-version; then exit 0; fi
+            sleep 1
+          done
+          tail -n 50 "$RUNNER_TEMP/validator.log"
+          exit 1
+      - name: Talk to the node, then break the code and do it again
+        working-directory: sdk
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          # The breaks are made in place, and the tool wants no repository there.
+          rm -rf .git
+          as_root=(sudo env "PATH=$PATH"
+            "SENTINEL_LOCAL_NODE=$GITHUB_WORKSPACE/upstream/sentinel-dvpnd/bin/sentinel-dvpnd"
+            "SENTINEL_LOCAL_MINT=$RUNNER_TEMP/mint.json" "SENTINEL_LOCAL_OWNER=$RUNNER_TEMP/owner.json")
+          "${as_root[@]}" npx --no-install vitest run tests/nodeapi/local-node.test.ts
+          "${as_root[@]}" node tools/breaks.mjs 1 1 "$GITHUB_WORKSPACE/breaks" tests/nodeapi/local-breaks.txt
+      - name: What the chain said
+        if: ${{ failure() }}
+        run: tail -n 100 "$RUNNER_TEMP/validator.log" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: breaks-local-node
+          path: breaks/
+          if-no-files-found: ignore
+          retention-days: 7

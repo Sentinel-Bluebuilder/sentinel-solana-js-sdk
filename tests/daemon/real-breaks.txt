@@ -1,0 +1,7 @@
+# Breaks that a real daemon has to notice; the workflow build-daemon runs them.
+1|src/daemon/instance.ts|s/'daemon\.sock'/'daemon.sock2'/|tests/daemon/real-daemon.test.ts
+2|src/daemon/instance.ts|s/(await mayExist\(\x60[^\n]*return )root \+ known;/$1known;/|tests/daemon/real-daemon.test.ts
+3|src/daemon/instance.ts|s/\.filter\(isTag\)/.filter((name) => !isTag(name))/|tests/daemon/real-daemon.test.ts
+4|src/daemon/instance.ts|s/  return text;/  return 'c0';/|tests/daemon/real-daemon.test.ts
+5|src/daemon/instance.ts|s/return 'client'/return 'node'/|tests/daemon/real-daemon.test.ts
+6|src/daemon/instance.ts|s/\/var\/lib/\/var\/run/|tests/daemon/real-daemon.test.ts

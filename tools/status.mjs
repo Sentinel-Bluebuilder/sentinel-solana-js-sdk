@@ -32,6 +32,7 @@ const GENERATED_FOR_USERS = /^(?:get\w+Instruction(?:Async)?|find\w+Pda|parse\w+
  * has everywhere. They count only when the record of the run names them, by these ids.
  */
 const ONLY_WHEN_NAMED = {
+  'T5/dvpn/market': { splitPairs: 'T5/dvpn/market/splitPairs' },
   'T5/kora': { sign: 'T5/kora/sign' },
   'T7/live-daemon': {
     decodeEvent: 'T6/nodeapi/decodeEvent',
@@ -48,8 +49,14 @@ const ONLY_WHEN_NAMED = {
  */
 const OWN_PARSER = /^parse(?!Distributor|Dvpn)\w+Event$/;
 const OWN_PARSERS_RUN = 'T3/own-parsers';
-/** Real servers that run on a chain of their own, by the id of their test, and how a run says that one was there. */
-const REAL_SERVERS = { 'T5/kora': /real Kora/ };
+/** Real programs of others that need no devnet, by the id of their test, and how a run says that one was there. */
+const REAL_SERVERS = { 'T5/key-files-with-go': /real Go SDK/, 'T5/kora': /real Kora/, 'T6/local-node': /real node/ };
+/**
+ * This run counts for these names only. Both are answers of the node: its code is the public one, and of the chain it only
+ * reads accounts, which the program with the bytes of devnet has written. For what the test sends to the chain, a run on
+ * devnet still has to be there.
+ */
+const ONLY_FOR = { 'T6/local-node': ['decodeEvent', 'releaseTickets'] };
 /** A test that goes through a whole area by a table, and fails when it leaves a name out. The compiler cannot see that. */
 const WHOLE_AREAS = [
   [/^dvpn\/filters /, 'T2/%s/filters'],
@@ -120,6 +127,7 @@ export function isGoodRun({ case: id = '', network = '', result = '', run = '' }
 
 /** Whether the run made this call, as far as its record has to say so. */
 export function hasCalled(run, title, method) {
+  if (title in ONLY_FOR && !ONLY_FOR[title].includes(method)) return false;
   const id = OWN_PARSER.test(method) ? OWN_PARSERS_RUN : ONLY_WHEN_NAMED[title]?.[method];
   return id === undefined || run.case.split(', ').includes(id);
 }
@@ -676,6 +684,8 @@ function selftest() {
       !isGoodRun({ case: 'T5/kora, T5/other', result: '6 of 6 with a real Kora', run: 'local chain' }) &&
       !isGoodRun({ case: 'T5/kora', result: '4 of 5 with a real Kora', run: 'local chain' }) &&
       !isGoodRun({ case: 'T5/kora', result: '5 of 5', run: 'local chain' }) &&
+      isGoodRun({ case: 'T5/key-files-with-go', result: '4 of 4 with the real Go SDK', run: 'public run' }) &&
+      !isGoodRun({ case: 'T5/key-files-with-go', result: '4 of 4 with a real Kora', run: 'public run' }) &&
       !isGoodRun({ case: 'T5/other', result: '5 of 5 with a real Kora', run: 'local chain' }),
     'the parser of one event counts only when the record names those parsers':
       !hasCalled({ case: 'T3/dvpn' }, 'T3/dvpn/grants', 'parseGrantOpenedEvent') &&
@@ -687,6 +697,16 @@ function selftest() {
       !hasCalled({ case: 'T7/StopSession, T7/live-daemon' }, 'T7/live-daemon', 'startSession') &&
       hasCalled({ case: 'T7/StartSession, T7/live-daemon' }, 'T7/live-daemon', 'startSession') &&
       hasCalled({ case: 'T7/live-daemon' }, 'T7/live-daemon', 'getVersion'),
+    'a market run from before splitPairs does not count for it':
+      !hasCalled({ case: 'T5/dvpn/market' }, 'T5/dvpn/market', 'splitPairs') &&
+      hasCalled({ case: 'T5/dvpn/market, T5/dvpn/market/splitPairs' }, 'T5/dvpn/market', 'splitPairs') &&
+      hasCalled({ case: 'T5/dvpn/market' }, 'T5/dvpn/market', 'splitBatches'),
+    'a run with a node on a local chain counts only when a real node was there, and only for its two names':
+      isGoodRun({ case: 'T6/local-node', result: '2 of 2 with a real node', run: 'public run' }) &&
+      !isGoodRun({ case: 'T6/local-node', result: '2 of 2', run: 'public run' }) &&
+      hasCalled({ case: 'T6/local-node' }, 'T6/local-node', 'decodeEvent') &&
+      hasCalled({ case: 'T6/local-node' }, 'T6/local-node', 'releaseTickets') &&
+      !hasCalled({ case: 'T6/local-node' }, 'T6/local-node', 'openLease'),
     'a run over all filters counts only when it went through as many as there are':
       hasCounted({ result: '12 of 12: 138 filters in 149 searches' }, 'T5/live-filters', 138) &&
       !hasCounted({ result: '12 of 12: 137 filters in 148 searches' }, 'T5/live-filters', 138) &&

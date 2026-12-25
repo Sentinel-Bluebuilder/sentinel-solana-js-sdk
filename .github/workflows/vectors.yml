@@ -1,9 +1,19 @@
 # Writes the test vectors from the public Go code, at the commit that vectors/run.sh names. Runs only in the public test
-# repository, by hand. The files come out as an artifact; nothing is pushed.
+# repository, by hand. The files come out as an artifact; nothing is pushed. The job "keys" passes key files between this
+# SDK and the Go SDK of the source that the run names.
 name: vectors
 
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: Public repository of the Go SDK for the key files, owner/name
+        required: true
+        default: sentinel-official/sentinel-solana
+      commit:
+        description: Full hash of its commit
+        required: true
+        default: 26de52407c5b722cfecad1772dcbeefd984ef6d0
 
 permissions:
   contents: read
@@ -39,4 +49,58 @@ jobs:
           name: vectors
           path: vectors/*.json
           if-no-files-found: error
+          retention-days: 7
+
+  keys:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SOURCE: ${{ inputs.source }}
+      SOURCE_COMMIT: ${{ inputs.commit }}
+    steps:
+      # A branch can move; only a full hash names one source.
+      - run: '[[ "$SOURCE" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: sdk
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: upstream
+          repository: ${{ env.SOURCE }}
+          ref: ${{ env.SOURCE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: upstream/sentinel-go-sdk/go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build the Go side
+        working-directory: upstream/sentinel-go-sdk
+        run: |
+          # Inside the module of the Go SDK, so that its own versions count.
+          mkdir js-keys
+          cp ../../sdk/vectors/keys/main.go js-keys/
+          go vet -mod=readonly ./js-keys
+          go build -mod=readonly -o "$RUNNER_TEMP/go-keys" ./js-keys
+          echo "SENTINEL_GO_KEYS=$RUNNER_TEMP/go-keys" >> "$GITHUB_ENV"
+          echo "key files with the Go SDK of $SOURCE_COMMIT" >> "$GITHUB_STEP_SUMMARY"
+      - working-directory: sdk
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - working-directory: sdk
+        run: npx --no-install vitest run tests/key/go-keys.test.ts
+      - name: Break the code and run it again
+        working-directory: sdk
+        run: |
+          # The breaks are made in place, and the tool wants no repository there.
+          rm -rf .git
+          node tools/breaks.mjs 1 1 "$GITHUB_WORKSPACE/breaks" tests/key/go-breaks.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: breaks-keys
+          path: breaks/
+          if-no-files-found: ignore
           retention-days: 7

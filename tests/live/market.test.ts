@@ -6,7 +6,7 @@ import { AccountRole, generateKeyPairSigner, type Address } from '@solana/kit';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import * as dvpn from '../../src/generated/dvpn/index.js';
-import { computeUnits, splitBatches, voucher, watch } from '../../src/index.js';
+import { computeUnits, splitBatches, splitPairs, voucher, watch } from '../../src/index.js';
 import { AT, KEY_FILE, Live, PROGRAM } from '../support/live.js';
 import { closeTokenAccount } from '../support/token.js';
 
@@ -130,9 +130,9 @@ describe.skipIf(KEY_FILE === undefined)('T5/dvpn/market', { timeout: 240_000 }, 
     const one = { signer, subjects: [channel] };
     const seen = sees(channel, ESCROW + TOP_UP);
     // It is enough to add the batches up as the program needs them: no simulation, no margin.
-    for (const subjects of splitBatches('fund', [channel, channel])) {
-      expect(subjects).toEqual([channel]);
-      const amounts = subjects.map(() => TOP_UP);
+    const batches = splitPairs('fund', new Map([[channel, TOP_UP]]));
+    expect(batches).toEqual([{ subjects: [channel], values: [TOP_UP] }]);
+    for (const { subjects, values: amounts } of batches) {
       await live.sendWith(
         { computeUnitLimit: computeUnits('fund', subjects.length), label: 'fund_channels' },
         sdk.user.fundChannels({ amounts, owner, signer, subjects }),
@@ -146,9 +146,9 @@ describe.skipIf(KEY_FILE === undefined)('T5/dvpn/market', { timeout: 240_000 }, 
     const byTime = await sdk.user.checkChannel({ ...query, terms: { kind: 'stream', maxRatePerHour: RATE_PER_HOUR } });
     await live.send('open_channel', sdk.user.openChannel(byTime));
     const [stream] = await dvpn.findChannelPda({ channelId: byTime.plan.channelId, owner }, AT);
-    const batches = splitBatches('redeemStreams', [stream], ONE_STREAM_BYTES);
-    expect(batches).toEqual([[stream]]);
-    for (const subjects of batches) {
+    const streams = splitBatches('redeemStreams', [stream, stream], ONE_STREAM_BYTES);
+    expect(streams).toEqual([[stream]]);
+    for (const subjects of streams) {
       await live.sendWith(
         { computeUnitLimit: computeUnits('redeemStreams', subjects.length), label: 'redeem_channel_streams' },
         sdk.operator.redeemChannelStreams({ node, signer, subjects }),

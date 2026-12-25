@@ -1,0 +1,5 @@
+# Breaks that the test with the Go SDK has to notice; the job "keys" of .github/workflows/vectors.yml runs them.
+1|src/key/key.ts|s/\[\.\.\.secret, \.\.\.publicHalf\]/[...publicHalf, ...secret]/|tests/key/go-keys.test.ts
+2|src/key/key.ts|s/return JSON\.stringify\((\[[^\]]+\])\)/return JSON.stringify(Buffer.from($1).toString('hex'))/|tests/key/go-keys.test.ts
+3|src/key/key.ts|s/slice\(-SEED_BYTES\)/slice(0, SEED_BYTES)/|tests/key/go-keys.test.ts
+4|src/key/key.ts|s/startsWith\('\['\)/startsWith('{')/|tests/key/go-keys.test.ts
