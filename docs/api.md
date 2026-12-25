@@ -1444,10 +1444,10 @@ interface Usage {
 
 ### session.amountOf
 
-How much of the usage the price applies to: bytes or seconds.
+How much of the usage the price applies to: bytes or seconds. A count that is missing is refused, not guessed.
 
 ```typescript
-function amountOf(usage: Usage, basis: Basis): bigint;
+function amountOf({ rxBytes, seconds, txBytes }: Usage, basis: Basis): bigint;
 ```
 
 ### session.headroom
