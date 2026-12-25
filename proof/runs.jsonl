@@ -73,3 +73,4 @@
 {"date":"2026-12-25","case":"T4/kora-server","run":"public run 51686377563","result":"6 of 6 on 8a2bdf1"}
 {"date":"2026-12-25","case":"T5/reads","run":"public run 51686374225","result":"19 of 19 on 8a2bdf1"}
 {"date":"2026-12-25","case":"T9/mutation","run":"public run 51691992365","result":"success on 8a2bdf1: 93.4 %, 5987 of 6407 changes noticed in 64 files, every file at 85 % or more, lowest door/door-limit 85.4"}
+{"date":"2026-12-25","case":"suite","run":"public run 51710872479","result":"f6ccd3d: Linux 3860, macOS 3860, Windows 3675 passed, 0 failed"}
