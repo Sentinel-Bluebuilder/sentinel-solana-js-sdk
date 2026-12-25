@@ -698,6 +698,13 @@ describe('T4/missing-limit-is-no-permission', () => {
     expect(await reasonOf(plan(0n))).toBe('priceTooHigh');
     expect(await reasonOf(sdk.user.checkChannel(stream(0n)))).toBe('priceTooHigh');
   });
+
+  it('a limit that is changed during the check changes nothing', async () => {
+    const terms = { kind: 'stream' as const, maxRatePerHour: 0n };
+    const checking = sdk.user.checkChannel(channel({ terms }));
+    terms.maxRatePerHour = 1_000_000n;
+    expect(await reasonOf(checking)).toBe('priceTooHigh');
+  });
 });
 
 describe('T4/sol-at-the-user-address', () => {

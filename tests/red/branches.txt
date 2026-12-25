@@ -72,3 +72,4 @@ a missing limit of a stream is no limit|src/sdk/check.ts|s/  else checkAmounts\(
 a missing limit for a plan is no limit|src/sdk/check.ts|s/  checkAmounts\(\{ maxPrice \}\);\n//|tests/sdk/sdk.test.ts
 SOL at the address of the user account stops the user|src/sdk/check.ts|s/user\.owner === programId \? (client\.users\.decode\(user\)\.value\.balance) : 0n/user.data === undefined ? 0n : $1/|tests/sdk/sdk.test.ts
 the text of an open channel is gone|src/sdk/check.ts|s/'a channel is open already'/''/|tests/sdk/sdk.test.ts
+terms can be changed during the check|src/sdk/check.ts|s/const terms = \{ \.\.\.query\.terms \}/const { terms } = query/|tests/sdk/sdk.test.ts

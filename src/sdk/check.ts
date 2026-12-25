@@ -165,7 +165,9 @@ interface TokenAccount {
 
 /** Makes every free check before a channel is opened and paid for. */
 export async function checkChannel(client: Client, query: ChannelQuery): Promise<Checked<ChannelPlan>> {
-  const { escrow, node: nodeAddress, signer, terms } = query;
+  const { escrow, node: nodeAddress, signer } = query;
+  // A copy: what is checked here is what is paid by, also when the app changes its object meanwhile.
+  const terms = { ...query.terms };
   const { owner = signer.address, rentPayer = signer } = query;
   if (escrow <= 0n) throw new CheckError('escrowZero', 'the escrow must be more than zero');
   checkAmounts({ escrow });
