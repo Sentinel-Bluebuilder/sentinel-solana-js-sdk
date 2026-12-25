@@ -87,7 +87,8 @@ const sender = new Sender({ client, network: devnet }); // one for as long as th
 const me = await load(keyFile);
 
 const terms = { kind: 'voucher', voucherSigner: me.address } as const;
-// All free checks, before anything is paid. They also refuse a second channel with a node that has an open one.
+// All free checks, before anything is paid. They also refuse a second channel when an open one, paid in the same way and
+// with the same voucher key, can still pay this node.
 const checked = await user.checkChannel({ escrow: 1_000_000n, node: address(nodeAddress), signer: me, terms });
 const receipt = await sender.send(me, [await user.openChannel(checked)], {
   beforeSend: ({ lastValidBlockHeight, raw, signature }) => {
@@ -158,7 +159,9 @@ extensions speak, and makes a signer of one:
 - Some wallets put in a blockhash of their own. Such a payment never counts as `expired`, as nobody knows until when it
   can land: when it is lost, it stays `unknown`, and only the account that it changes can tell.
 - A session by vouchers needs a new signature all the time. Nobody wants to approve each one, so open the channel with a
-  key of the page as its `voucherSigner`. That key can spend the escrow of this one channel and nothing else.
+  key of the page as its `voucherSigner`. That key can spend the escrow of this one channel and nothing else. Keep it for
+  as long as the channel is open: with a new key `checkChannel` does not see the old channel, and a second escrow is
+  locked beside the first.
 
 ## Paying during a session
 
