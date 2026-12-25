@@ -16,6 +16,7 @@
     "./keys": "./dist/key/key.js",
     "./node-transport": "./dist/api/node-transport.js",
     "./nodeapi": "./dist/nodeapi/index.js",
+    "./payer": "./dist/session/index.js",
     "./paymaster": "./dist/paymaster/kora.js",
     "./providerapi": "./dist/providerapi/index.js",
     "./testing": "./dist/testing/index.js"

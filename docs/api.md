@@ -5730,6 +5730,244 @@ The rules for `XrayPeerResponse` on the wire.
 const xrayPeerResponseSchema: Schema<XrayPeerResponse>;
 ```
 
+## sentinel-solana-js-sdk/payer
+
+### CREDIT_GRACE_BYTES
+
+How far and how long a node lets a session by the GB go on when the usage has passed the last voucher.
+
+```typescript
+const CREDIT_GRACE_BYTES: 88000000n;
+```
+
+### CREDIT_GRACE_MS
+
+```typescript
+const CREDIT_GRACE_MS: 2000;
+```
+
+### EscrowExhaustedError
+
+The deposit does not reach for what the node wants ahead.
+
+```typescript
+class EscrowExhaustedError extends Error {
+  override readonly name: "EscrowExhaustedError";
+  readonly cumulative: bigint | undefined;
+  constructor(cumulative?: bigint, options?: ErrorOptions);
+}
+```
+
+### IN_FLIGHT_FLOOR_BYTES
+
+The node may count this much more than the client, whatever the block: bytes that are still on their way.
+
+```typescript
+const IN_FLIGHT_FLOOR_BYTES: 8388608n;
+```
+
+### InvalidLedgerError
+
+The record of a node is not signed by the key of this channel.
+
+```typescript
+class InvalidLedgerError extends Error {
+  override readonly name: "InvalidLedgerError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### LEAD_CEILING_BYTES
+
+The most that is signed ahead of the usage, when the lead is capped, however slowly the node takes vouchers.
+
+```typescript
+const LEAD_CEILING_BYTES: 134217728n;
+```
+
+### LEAD_FLOOR_BYTES
+
+The least that is signed ahead of the usage, when the lead is capped.
+
+```typescript
+const LEAD_FLOOR_BYTES: 58388608n;
+```
+
+### LEAD_REACTION_MS
+
+The time that a lead has to cover at that pace.
+
+```typescript
+const LEAD_REACTION_MS: number;
+```
+
+### LedgerMismatchError
+
+The record of a node does not fit what the chain says.
+
+```typescript
+class LedgerMismatchError extends Error {
+  override readonly name: "LedgerMismatchError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### NodeClaim
+
+What the node says about a session.
+
+```typescript
+interface NodeClaim {
+  /** All that it wants from the channel, in base units. */
+  readonly owed: bigint;
+  /** The part of it that is from before this session. */
+  readonly settled: bigint;
+  readonly usage: Usage;
+}
+```
+
+### NodePriceChangedError
+
+The node asks for another price than it has on the chain.
+
+```typescript
+class NodePriceChangedError extends Error {
+  override readonly name: "NodePriceChangedError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### OwedExceedsPaidError
+
+The node says that more was used than was paid.
+
+```typescript
+class OwedExceedsPaidError extends Error {
+  override readonly name: "OwedExceedsPaidError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### OwedMismatchError
+
+What the node wants does not follow from the usage that it names.
+
+```typescript
+class OwedMismatchError extends Error {
+  override readonly name: "OwedMismatchError";
+  constructor(found: bigint, expected: bigint);
+}
+```
+
+### Payer
+
+Decides during a session when the next voucher is due and for how much. It signs and sends nothing: the caller does, and reports back with `recordIssued`. All times are in milliseconds and come from one clock that is never set back.
+
+```typescript
+class Payer {
+  constructor({ block, escrow, terms, tolerancePercent }: PayerOptions);
+  get escrow(): bigint;
+  get lead(): bigint;
+  get paid(): bigint;
+  audit(local: Usage, node: NodeClaim): void;
+  backoff(untilMs: number): void;
+  capLead(minBlock: bigint, ceiling: bigint): void;
+  closing(local: Usage, node: Usage): VoucherDecision;
+  counted(local: Usage): VoucherDecision;
+  next(local: Usage, node: Usage): VoucherDecision;
+  nextAt(local: Usage, node: Usage, nowMs: number): VoucherDecision;
+  observeVoucherRtt(ms: number): void;
+  opening(owedNow: bigint, minBlock: bigint): bigint;
+  raiseEscrow(escrow: bigint): boolean;
+  recordIssued(cumulative: bigint): void;
+  resume(paid: bigint, settled: bigint): void;
+  setVoucherRate(perSecond: bigint): void;
+  slowNode(): {
+    readonly limited: boolean;
+    readonly p95Ms: number;
+};
+  spentPaid(local: Usage): boolean;
+}
+```
+
+### PayerOptions
+
+What a payer needs to know at its start.
+
+```typescript
+interface PayerOptions {
+  /** The prepaid block, in bytes or seconds, from `prepayBlock`. */
+  readonly block: bigint;
+  /** The deposit of the channel, in base units, as the chain says. Nothing above it is ever signed. */
+  readonly escrow: bigint;
+  /** By how many percent the count of the node may be above the own one. */
+  readonly tolerancePercent: number;
+  readonly terms: Terms;
+}
+```
+
+### SettledChangedError
+
+The part of the channel that was settled before this session has changed.
+
+```typescript
+class SettledChangedError extends Error {
+  override readonly name: "SettledChangedError";
+  constructor(found: bigint, recorded: bigint);
+}
+```
+
+### SettledExceedsBoundError
+
+The node wants more for earlier sessions than their records allow.
+
+```typescript
+class SettledExceedsBoundError extends Error {
+  override readonly name: "SettledExceedsBoundError";
+  constructor(options?: ErrorOptions);
+}
+```
+
+### UsageMismatchError
+
+The node counts more usage than the client, by more than two honest counts can differ.
+
+```typescript
+class UsageMismatchError extends Error {
+  override readonly name: "UsageMismatchError";
+  constructor(node: bigint, local: bigint, allowed: bigint);
+}
+```
+
+### VOUCHER_INTERVAL_MS
+
+The least time between two vouchers, when the node names no rate of its own.
+
+```typescript
+const VOUCHER_INTERVAL_MS: 2000;
+```
+
+### VoucherDecision
+
+The answer to: is a voucher due, and for how much?
+
+```typescript
+interface VoucherDecision {
+  /** The amount of the voucher: all that the channel pays from its beginning, not only the new part. */
+  readonly cumulative: bigint;
+  /** Without it there is nothing to sign now. */
+  readonly issue: boolean;
+}
+```
+
+### paidSeconds
+
+The time a payer by the hour counts as used, in seconds, from three counts of it.  - `elapsed`: by the monotonic clock. It cannot be set, but on Linux it stands still while the computer sleeps. - `wall`: by the wall clock. It counts a sleep, but it can be set, by hand or by the network. - `node`: what the node says.  It is the elapsed time, or the node's count when that is higher, up to the wall time. So a clock that is set forward pays nothing by itself, a clock that is set back does not make an honest node look like one that overcharges, and a sleep is paid. While the clock is ahead, a node can claim up to it.
+
+```typescript
+function paidSeconds(elapsed: bigint, wall: bigint, node: bigint): bigint;
+```
+
 ## sentinel-solana-js-sdk/paymaster
 
 ### EstimateMismatchError

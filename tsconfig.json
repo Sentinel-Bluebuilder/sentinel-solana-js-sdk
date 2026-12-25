@@ -29,6 +29,7 @@
       "sentinel-solana-js-sdk/keys": ["./src/key/key.ts"],
       "sentinel-solana-js-sdk/node-transport": ["./src/api/node-transport.ts"],
       "sentinel-solana-js-sdk/nodeapi": ["./src/nodeapi/index.ts"],
+      "sentinel-solana-js-sdk/payer": ["./src/session/index.ts"],
       "sentinel-solana-js-sdk/paymaster": ["./src/paymaster/kora.ts"],
       "sentinel-solana-js-sdk/providerapi": ["./src/providerapi/index.ts"],
       "sentinel-solana-js-sdk/testing": ["./src/testing/index.ts"]

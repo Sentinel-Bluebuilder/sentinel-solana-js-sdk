@@ -1,6 +1,6 @@
 // Built on Sentinel. https://sentinel.co
 export * as auth from './auth/index.js';
-export * as session from './session/index.js';
+export * as session from './session/session.js';
 export * as voucher from './voucher/voucher.js';
 
 export {

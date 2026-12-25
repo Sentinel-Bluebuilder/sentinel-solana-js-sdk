@@ -14,6 +14,7 @@ on npm yet.
 | `…/dvpn`, `…/dvpn/filters`, `…/distributor` | the generated clients of both programs                                   | browser, Node |
 | `…/nodeapi`, `…/providerapi`                | talking to nodes and providers; from a browser only through a server     | browser, Node |
 | `…/node-transport`                          | the connection to them from Node, which checks their certificates        | Node          |
+| `…/payer`                                   | when to sign the next voucher of a running session, and for how much     | browser, Node |
 | `…/paymaster`                               | letting a Kora server pay the fees                                       | browser, Node |
 | `…/daemon`                                  | controlling a daemon on the same computer                                | Node          |
 | `…/keys`                                    | key files of `solana-keygen`                                             | Node          |
