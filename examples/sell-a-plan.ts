@@ -1,5 +1,6 @@
 // Sells a plan on devnet: opens a provider and a plan, changes the price, shows the buyers, and takes the revenue.
-// Run it with Node 22 or later: node --experimental-strip-types examples/sell-a-plan.ts <key file> <https address>
+// Run it with Node 22.12 or later, after `npm run build`:
+//   node --experimental-strip-types examples/sell-a-plan.ts <key file> <https address>
 import type { Address, Instruction } from '@solana/kit';
 import { connect, defaultRpcConfig, newSentinel, providerUri, Sender } from 'sentinel-solana-js-sdk';
 import { findPlanPda, findProviderPda, LISTING_STATUS_LISTED } from 'sentinel-solana-js-sdk/dvpn';
@@ -45,6 +46,7 @@ async function myProvider(): Promise<Address> {
   const providerId = newId();
   const [provider] = await findProviderPda({ owner: me.address, providerId }, at);
   const { minProviderBond: bond } = await read.config();
+  console.log(`a new provider locks a bond of ${String(bond)}, in the smallest unit of the token`);
   await send(
     'open provider',
     operator.openProvider({ bond, owner: me.address, providerId, signer: me, uri: new TextEncoder().encode(uri) }),

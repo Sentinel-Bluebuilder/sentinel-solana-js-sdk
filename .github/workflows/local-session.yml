@@ -133,15 +133,20 @@ jobs:
         run: |
           set -euo pipefail
           inside=(sudo ip netns exec sdk-node)
+          # Its RPC listens on every address by itself. With --bind-address 0.0.0.0 it would also name that as its own
+          # address to others, which it refuses, and end.
           nohup "${inside[@]}" "$(command -v solana-test-validator)" --reset --ledger "$RUNNER_TEMP/ledger" \
-            --bind-address 0.0.0.0 \
             --upgradeable-program "$program" "$PWD/sdk/tests/fixtures/dvpn-devnet.so" "$owner" \
             > "$RUNNER_TEMP/validator.log" 2>&1 &
           for _ in $(seq 60); do
-            if "${inside[@]}" "$(command -v solana)" --url "http://$HOST_ADDRESS:8899" cluster-version; then exit 0; fi
+            if "${inside[@]}" "$(command -v solana)" --url "http://$HOST_ADDRESS:8899" cluster-version 2> /dev/null; then
+              exit 0
+            fi
+            # When it has ended by itself, there is nothing to wait for.
+            if [[ -z "$(jobs -r)" ]]; then break; fi
             sleep 1
           done
-          tail -n 50 "$RUNNER_TEMP/validator.log"
+          echo 'the chain does not answer; the last step shows its log'
           exit 1
       - name: Start and end a session, then break the code and do it again
         working-directory: sdk
@@ -155,7 +160,7 @@ jobs:
           "${inside[@]}" node tools/breaks.mjs 1 1 "$GITHUB_WORKSPACE/breaks" tests/daemon/local-session-breaks.txt
       - name: What the chain said
         if: ${{ failure() }}
-        run: tail -n 100 "$RUNNER_TEMP/validator.log" || true
+        run: sudo tail -n 100 "$RUNNER_TEMP/validator.log" "$RUNNER_TEMP/ledger/validator.log" || true
       - name: Take the two networks away
         if: ${{ always() }}
         run: |

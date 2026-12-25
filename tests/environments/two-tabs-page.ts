@@ -1,7 +1,12 @@
 // The page of T8/two-tabs. two-tabs.mjs calls `pay` in each tab.
-import { AccountRole, createKeyPairSignerFromPrivateKeyBytes, getAddressDecoder } from '@solana/kit';
+import {
+  AccountRole,
+  createKeyPairSignerFromPrivateKeyBytes,
+  createSolanaRpcFromTransport,
+  getAddressDecoder,
+} from '@solana/kit';
 import type { Instruction } from '@solana/kit';
-import { defaultRpcConfig, newClient, Sender, voucher } from 'sentinel-solana-js-sdk';
+import { defaultRpcConfig, newClient, voucher } from 'sentinel-solana-js-sdk';
 import { DVPN_PROGRAM_ADDRESS } from 'sentinel-solana-js-sdk/dvpn';
 
 import { BrowserJournal } from '../../examples/browser-journal.js';
@@ -9,11 +14,11 @@ import { BrowserJournal } from '../../examples/browser-journal.js';
 const SEED_BYTES = 32;
 const SYSTEM = getAddressDecoder().decode(new Uint8Array(SEED_BYTES));
 
-const journal = new BrowserJournal();
 // The wallet of both tabs is the same one. It is worth nothing: the chain is a fake one.
 const signer = await createKeyPairSignerFromPrivateKeyBytes(new Uint8Array(SEED_BYTES).fill(1));
-const sender = new Sender({
-  client: newClient(defaultRpcConfig('localnet', { url: `${location.origin}/rpc`, wsUrl: 'ws://127.0.0.1:1' })),
+const client = newClient(defaultRpcConfig('localnet', { url: `${location.origin}/rpc`, wsUrl: 'ws://127.0.0.1:1' }));
+const journal = new BrowserJournal({
+  client,
   config: { retryDelayMs: 0 },
   network: { mint: SYSTEM, name: 'localnet', programId: DVPN_PROGRAM_ADDRESS },
 });
@@ -28,14 +33,22 @@ const transfer = (bill: string): Instruction => ({
   programAddress: SYSTEM,
 });
 
+/** The fake chain knows no programs, so the run itself puts an account here when the bill counts as paid. */
+async function isPaid(bill: string, minContextSlot: bigint): Promise<boolean> {
+  const paid = getAddressDecoder().decode(new Uint8Array(SEED_BYTES).fill(bill.charCodeAt(0)));
+  const { value } = await createSolanaRpcFromTransport(client.transport)
+    .getAccountInfo(paid, { encoding: 'base64', minContextSlot })
+    .send();
+  return value !== null;
+}
+
 /** Pays the bill and says what came of it, an error by its name. */
 async function pay(bill: string): Promise<string> {
   try {
     return await journal.pay({
       bill,
       instructions: [transfer(bill)],
-      isPaid: () => Promise.resolve(false),
-      sender,
+      isPaid: (slot) => isPaid(bill, slot),
       signer,
     });
   } catch (error) {

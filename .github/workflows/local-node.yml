@@ -95,10 +95,12 @@ jobs:
             --upgradeable-program "$program" sdk/tests/fixtures/dvpn-devnet.so "$owner" \
             > "$RUNNER_TEMP/validator.log" 2>&1 &
           for _ in $(seq 60); do
-            if solana --url http://127.0.0.1:8899 cluster-version; then exit 0; fi
+            if solana --url http://127.0.0.1:8899 cluster-version 2> /dev/null; then exit 0; fi
+            # When it has ended by itself, there is nothing to wait for.
+            if [[ -z "$(jobs -r)" ]]; then break; fi
             sleep 1
           done
-          tail -n 50 "$RUNNER_TEMP/validator.log"
+          echo 'the chain does not answer; the last step shows its log'
           exit 1
       - name: Talk to the node, then break the code and do it again
         working-directory: sdk
@@ -114,7 +116,7 @@ jobs:
           "${as_root[@]}" node tools/breaks.mjs 1 1 "$GITHUB_WORKSPACE/breaks" tests/nodeapi/local-breaks.txt
       - name: What the chain said
         if: ${{ failure() }}
-        run: tail -n 100 "$RUNNER_TEMP/validator.log" || true
+        run: tail -n 100 "$RUNNER_TEMP/validator.log" "$RUNNER_TEMP/ledger/validator.log" || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

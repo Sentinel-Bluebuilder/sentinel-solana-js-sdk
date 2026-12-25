@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { getAddressDecoder } from '@solana/kit';
 import { build } from 'esbuild';
 
 import { openBrowser } from './open-browser.mjs';
@@ -59,14 +60,49 @@ try {
 
     chain.delays.clear();
     // The browser frees the lock of a closed tab a moment later. Then the second tab sends the same bytes again.
-    let said = 'PaymentPendingError';
-    for (let tries = 0; said === 'PaymentPendingError' && tries < 100; tries += 1) {
-      said = await pay(second);
-      await sleep();
-    }
-    same('the second tab then sees them land', said, 'paid before');
+    same('the second tab then sees them land', await unlocked(() => pay(second)), 'paid before');
     same('sent again', chain.calls('sendTransaction') > 1, true);
     same('payments', chain.signatures.length, 1);
+  });
+
+  await scenario('the tab is closed after its payment landed, and the server forgets it', async (all) => {
+    const { chain, first, second } = all;
+    // It lands, and the tab never hears of it.
+    chain.delays.set('getSignatureStatuses', 5_000);
+    void pay(first).catch(() => 'closed');
+    await until(() => chain.signatures.length === 1);
+    await first.close();
+
+    chain.delays.clear();
+    chain.accounts.set(accountOf('bill'), { data: new Uint8Array(1), owner: accountOf('\0') });
+    chain.statuses.clear();
+    expire(chain);
+    same('the second tab', await unlocked(() => pay(second)), 'paid before');
+    same('payments', chain.signatures.length, 1);
+  });
+
+  await scenario('the payment of a closed tab expires, and two tabs pay at once', async (all) => {
+    const { chain, first, open, second } = all;
+    chain.unconfirmed = true;
+    void pay(first).catch(() => 'closed');
+    await until(() => chain.signatures.length === 1);
+    await first.close();
+
+    chain.unconfirmed = false;
+    expire(chain);
+    const third = await open();
+    let paying = 0;
+    // One tab after the other is ready: ask both until both have seen the bill paid.
+    for (let said = []; !said.every((one) => one === 'paid before') || said.length === 0;) {
+      said = await Promise.all([pay(second), pay(third)]);
+      paying += said.filter((one) => one === 'paid now').length;
+      const wrong = said.find((one) => !['PaymentPendingError', 'paid before', 'paid now'].includes(one));
+      if (wrong !== undefined) throw new Error(wrong);
+      await sleep();
+    }
+    same('paying tabs', paying, 1);
+    same('landed', chain.statuses.size, 1);
+    same('payments, with the expired one', chain.signatures.length, 2);
   });
 
   // What the public check cannot do yet: the rest of the package in a browser.
@@ -102,6 +138,27 @@ function pay(tab, bill = 'bill') {
   return tab.evaluate(`pay('${bill}')`);
 }
 
+/** Asks again while another tab has the lock, or the payment before is not settled. */
+async function unlocked(ask) {
+  let said = 'PaymentPendingError';
+  for (let tries = 0; said === 'PaymentPendingError' && tries < 100; tries += 1) {
+    said = await ask();
+    await sleep();
+  }
+  return said;
+}
+
+/** Where the page looks whether this bill is paid. */
+function accountOf(bill) {
+  return getAddressDecoder().decode(new Uint8Array(32).fill(bill.charCodeAt(0)));
+}
+
+/** After this no payment from before can land any more. */
+function expire(chain) {
+  chain.slot = 350;
+  chain.blockHeight = 251;
+}
+
 function same(what, got, wanted) {
   if (got !== wanted) throw new Error(`${what}: ${String(got)}, not ${String(wanted)}`);
 }
@@ -118,11 +175,13 @@ async function scenario(title, run) {
   };
   const pages = await servePages(chain);
   try {
-    const [first, second] = [await browser.open(pages.origin), await browser.open(pages.origin)];
-    for (const tab of [first, second]) {
+    const open = async () => {
+      const tab = await browser.open(pages.origin);
       while (!(await tab.evaluate("'pay' in globalThis"))) await sleep();
-    }
-    await run({ chain, first, second });
+      return tab;
+    };
+    const [first, second] = [await open(), await open()];
+    await run({ chain, first, open, second });
     console.log(`ok     ${title}`);
   } catch (error) {
     failed += 1;

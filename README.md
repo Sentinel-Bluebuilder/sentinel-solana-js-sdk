@@ -12,42 +12,125 @@ on npm yet.
 | ------------------------------------------- | ------------------------------------------------------------------------ | ------------- |
 | `sentinel-solana-js-sdk`                    | reading the program, making instructions, sending them, vouchers, prices | browser, Node |
 | `…/dvpn`, `…/dvpn/filters`, `…/distributor` | the generated clients of both programs                                   | browser, Node |
-| `…/nodeapi`, `…/providerapi`                | talking to nodes and providers                                           | browser, Node |
+| `…/nodeapi`, `…/providerapi`                | talking to nodes and providers; from a browser only through a server     | browser, Node |
 | `…/node-transport`                          | the connection to them from Node, which checks their certificates        | Node          |
 | `…/paymaster`                               | letting a Kora server pay the fees                                       | browser, Node |
 | `…/daemon`                                  | controlling a daemon on the same computer                                | Node          |
 | `…/keys`                                    | key files of `solana-keygen`                                             | Node          |
 | `…/testing`                                 | signed messages and events for tests                                     | browser, Node |
 
-`./daemon` also needs `@bufbuild/protobuf`, `@connectrpc/connect` and `@connectrpc/connect-node`. Everything else needs
+`…/daemon` also needs `@bufbuild/protobuf`, `@connectrpc/connect` and `@connectrpc/connect-node`. Everything else needs
 only Kit. A browser cannot check the certificate of a node, so a web page needs a server of its own in between.
+
+## First result
+
+You need Node 22.12 or later. There is no package yet, so build it from a copy of this repository:
+
+```sh
+git clone <the address of this repository> sentinel-solana-js-sdk && cd sentinel-solana-js-sdk
+npm ci --ignore-scripts && npm run build
+```
+
+Save this there as `first.ts`. It needs no key and pays nothing:
+
+```ts
+import { address } from '@solana/kit';
+import { defaultRpcConfig, live, newClient, newSentinel } from 'sentinel-solana-js-sdk';
+import { LISTING_STATUS_LISTED } from 'sentinel-solana-js-sdk/dvpn';
+
+// The network says which program and which token are meant. There is no default.
+const devnet = {
+  mint: address('Hen2LVP6KooGaXEvdSyCHWghsEY4gLLn7wix8z6zHFSa'),
+  name: 'devnet',
+  programId: address('J52dyXW3a6mkatvrQct3fo6dA9vqUtcsdBt5gGqrTBXs'),
+} as const;
+const { read } = newSentinel({ network: devnet, rpc: newClient(defaultRpcConfig('devnet')).rpc });
+
+const [config, now, nodes] = await Promise.all([read.config(), read.chainTime(), read.nodes.find()]);
+for (const { address, value } of nodes) {
+  if (value.status === LISTING_STATUS_LISTED && live(value, config, now)) console.log(address);
+}
+```
+
+`node --experimental-strip-types first.ts` prints the address of every node that is listed now. For an app of your own,
+run `npm pack` here and `npm install <the .tgz file> @solana/kit@8.7.0` there: with another version of Kit an app has two.
 
 ## How it is used
 
+A **node** sells traffic. You pay it from a **channel**, a deposit for this one node: its **escrow** is the most that the
+node can get. You pay by **vouchers**, which you sign as you use traffic, or by a **stream**, which costs by the hour. A
+**provider** sells **plans** for many nodes; who buys one has a **subscription**. A **grant** lets another key act for you.
+
 `newSentinel` gives four parts: `read` for the state of the program, and `user`, `operator` and `admin` for the
-instructions of each. A `Sender` sends them.
+instructions of each. A `Sender` sends them. Amounts are always `bigint`, in the smallest unit of the token: 1,000,000 are
+one token. To pay you need a key file of `solana-keygen`, with SOL of devnet for the fees and tokens of the mint above.
+
+This opens a channel with one token, and keeps the record of the payment:
 
 ```ts
-import { connect, defaultRpcConfig, newSentinel, Sender } from 'sentinel-solana-js-sdk';
+import { writeFileSync } from 'node:fs';
+import { address } from '@solana/kit';
+import { defaultRpcConfig, newClient, newSentinel, Sender } from 'sentinel-solana-js-sdk';
+import { load } from 'sentinel-solana-js-sdk/keys';
 
-const client = connect(defaultRpcConfig('devnet'));
-const { read, user } = newSentinel({ network, rpc: client.rpc });
-const sender = new Sender({ client, network });
+const [keyFile = '', nodeAddress = ''] = process.argv.slice(2); // a node that first.ts printed
+const devnet = {
+  mint: address('Hen2LVP6KooGaXEvdSyCHWghsEY4gLLn7wix8z6zHFSa'),
+  name: 'devnet',
+  programId: address('J52dyXW3a6mkatvrQct3fo6dA9vqUtcsdBt5gGqrTBXs'),
+} as const;
+const client = newClient(defaultRpcConfig('devnet'));
+const { user } = newSentinel({ network: devnet, rpc: client.rpc });
+const sender = new Sender({ client, network: devnet }); // one for as long as the app runs
+const me = await load(keyFile);
 
-const checked = await user.checkChannel({ escrow, node, signer, terms }); // all free checks, before anything is paid
-const receipt = await sender.send(signer, [await user.openChannel(checked)]);
+const terms = { kind: 'voucher', voucherSigner: me.address } as const;
+// All free checks, before anything is paid. They also refuse a second channel with a node that has an open one.
+const checked = await user.checkChannel({ escrow: 1_000_000n, node: address(nodeAddress), signer: me, terms });
+const receipt = await sender.send(me, [await user.openChannel(checked)], {
+  beforeSend: ({ lastValidBlockHeight, raw, signature }) => {
+    const record = { lastValidBlockHeight: String(lastValidBlockHeight), raw, signature };
+    writeFileSync('payment.json', JSON.stringify(record), { flush: true });
+  },
+});
+console.log(`paid: ${receipt.signature}`);
 ```
 
-A channel by vouchers has no highest price: only its escrow limits what is paid, and `checkChannel` does not look at the
-price per GB. Compare the price in the signed metadata of the node with what you want to pay before you open one. For a
-stream, `maxRatePerHour` is that limit.
+This is the short way. An app also has to read the record when it starts: see "Paying once, also after a crash".
 
-[`examples/open-session.ts`](examples/open-session.ts) is the whole way from finding a node to a session,
-[`examples/sell-a-plan.ts`](examples/sell-a-plan.ts) opens a provider and sells a plan,
-[`examples/ask-another-server.ts`](examples/ask-another-server.ts) asks a second server about an unclear payment,
-[`examples/find-channel.ts`](examples/find-channel.ts) finds a paid channel whose address was lost,
-[`examples/approve.ts`](examples/approve.ts) lets somebody else pay with the tokens of an owner, up to a limit, and takes
-that back, and [`docs/api.md`](docs/api.md) has every function and type.
+`sender.preview` tells the fee and the SOL that would move, and signs nothing. A channel by vouchers has no highest price:
+only its escrow limits what is paid, and `checkChannel` does not look at the price per GB. Compare `settlement.prices` in
+the signed metadata, from `discover` of `…/nodeapi`, before you open one. For a stream, `maxRatePerHour` is that limit.
+
+[`open-session.ts`](examples/open-session.ts) goes from finding a node to a session,
+[`sell-a-plan.ts`](examples/sell-a-plan.ts) sells a plan,
+[`ask-another-server.ts`](examples/ask-another-server.ts) asks a second server about an unclear payment,
+[`find-channel.ts`](examples/find-channel.ts) finds a channel whose address was lost, and
+[`approve.ts`](examples/approve.ts) lets another key pay with the tokens of an owner, up to a limit.
+[`docs/api.md`](docs/api.md) has every function and type, by the alphabet: begin with `User`, `Sender` and `SendOptions`.
+
+## Paying once, also after a crash
+
+[`examples/pay-once.ts`](examples/pay-once.ts) does all of this in Node, and
+[`examples/browser-journal.ts`](examples/browser-journal.ts) in a browser:
+
+- `beforeSend` gets the record of the payment. Write it to disk before the function ends, in one step: a new file that is
+  then renamed, so that a crash leaves the old record or the new one, never a half.
+- At the start, give an open record to `sender.settle(...)` before anything else is paid.
+- Hold one lock for each payment, from the look at the record until the send has ended. Two starts at once pay twice.
+
+| `settle` says | It means                       | What to do                                                                        |
+| ------------- | ------------------------------ | --------------------------------------------------------------------------------- |
+| `landed`      | paid                           | mark it as paid                                                                   |
+| `failed`      | only the network fee is gone   | drop the record; you may pay again                                                |
+| `expired`     | it can never land any more     | read what the payment changes, from `slot` of the answer on, before you pay again |
+| `unknown`     | **unclear:** it can still land | keep the record and ask again later; the same when `settle` itself fails          |
+
+The look after `expired` is needed because a server that keeps a short history also says this of a payment that landed
+long ago. Look at the account too when there is no record, if the bill could have been paid from another device.
+
+These records do not cover a paymaster: it has the signed payment before `beforeSend` is called. When its answer is lost,
+or the app is killed just then, there is no record, so both examples refuse one.
 
 ## When a payment fails
 
@@ -63,21 +146,17 @@ The class of the error says what happened to the money. `CheckError` comes from 
 | `FailedOnChainError`    | only the network fee    | read `ProgramError` in its causes                                     |
 | `IndeterminateError`    | **unclear: look first** | do not send again; give `error.inFlight` to `sender.settle(...)`      |
 
-The record is what `beforeSend` was given; `error.inFlight` is the same. After an `UnsentError` or a
-`RetryFailedError` it can still hold a signed transaction that never left, and `settle` would send it: together with a
-new payment that would be two. After a `BlockhashExpiredError` the record can do no harm on the chain, but `settle` goes
-on calling it `expired`, also when the new payment has landed: whoever reads that as "not paid" pays twice.
+`error.inFlight` is the record that `beforeSend` was given. After an `UnsentError` or a `RetryFailedError` it can still
+hold a signed transaction that never left, and `settle` would send it: together with a new payment that would be two.
+After a `BlockhashExpiredError` the record can do no harm on the chain, but `settle` goes on calling it `expired`, also
+when the new payment has landed: whoever reads that as "not paid" pays twice.
 
 The error of `send` is itself one of the last five, so ask with `error instanceof UnsentError`. Do not search its causes
 for one of them: an `IndeterminateError` can have an `UnsentError` of another payment behind it.
 
-When `settle` itself fails, or says `unknown`, the payment stays unclear: ask again later. When it says `expired` of an
-old record, read what the payment changes, from the `slot` of the answer on, before you pay again: a server that keeps a
-short history also says this of a payment that landed long ago.
-
 When something fails after a channel was opened, for example the call to the node, **the escrow is locked and comes back**,
 except for what the node may redeem. Use the channel with this node again, or get the rest back: `startCloseChannel`, and
-after the waiting time of the program `closeChannel` and `withdrawBalance`.
+after the waiting time, `channelCloseGraceSeconds` of `read.config()`, `closeChannel` and `withdrawBalance`.
 
 A paymaster gets the transaction after the user has signed it. If it fails from then on, the error is an
 `IndeterminateError` too, sometimes without `inFlight` and `signature`: look at the account that the payment changes.
@@ -86,26 +165,13 @@ nobody has the transaction, for example because its only request never reached a
 the send ends as an `UnsentError`. When the promise is wrong, the payment can be made twice; when you are not sure, throw
 any other error.
 
-Amounts are always `bigint`, in the smallest unit of the token.
-
 Every other error says in its text what was being done, and carries the error behind it as its `cause`. So do not compare
-the outer error with `instanceof`; look through its causes:
-
-```ts
-import { findCause } from 'sentinel-solana-js-sdk';
-import { ResponseTooLargeError } from 'sentinel-solana-js-sdk/nodeapi';
-
-/** Tells whether a node answered with more than the client reads. */
-export function wasTooLarge(error: unknown): boolean {
-  return findCause(error, ResponseTooLargeError) !== undefined; // findCause gives the error itself, or undefined
-}
-```
+the outer error with `instanceof`: `findCause(error, ProgramError)` looks through all causes and gives the one that it
+finds, or `undefined`.
 
 A node on a private address, such as one on your own computer, is refused. For tests, `allowPrivateAddress` has to be
-given twice: to the client and to `newNodeTransport`.
-
-The connections to the chain server are those of the runtime's `fetch`, and the SDK cannot close them. A caller who needs
-that gives a transport of its own.
+given twice: to the client and to `newNodeTransport`. The connections to the chain server are those of the runtime's
+`fetch`, and the SDK cannot close them. A caller who needs that gives a transport of its own.
 
 ## Bundlers
 
@@ -115,13 +181,8 @@ not load. 5.113.0 and 5.114.3 are good.
 
 ## Checks
 
-```sh
-npm ci --ignore-scripts
-npm run check-generate  # the program clients match the interfaces in idl/
-npm run typecheck
-npm run lint
-npm test
-```
+After `npm ci --ignore-scripts`: `npm run check-generate` (the program clients match the interfaces in `idl/`),
+`npm run typecheck`, `npm run lint` and `npm test`.
 
 ## License
 
@@ -129,4 +190,5 @@ npm test
 
 The [Sentinel dVPN License](LICENSE) applies. Among its terms: the code may be used only with the Sentinel program on
 Solana, and an application that uses it must visibly show the words "Built on Sentinel." with a link to
-<https://sentinel.co>.
+<https://sentinel.co>. It is not an open source licence: by its section 6, any permission may be revoked "at any time, and
+without prior notice or explanation".

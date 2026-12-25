@@ -20,7 +20,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | helpers | Tested | 13 | 12 | 0 | 1 | 0 |
 | keys | Verified | 3 | 3 | 0 | 0 | 0 |
 | node-transport | Verified | 1 | 1 | 0 | 0 | 0 |
-| nodeapi | Tested | 20 | 18 | 0 | 2 | 0 |
+| nodeapi | Verified | 20 | 20 | 0 | 0 | 0 |
 | paymaster | Verified | 4 | 4 | 0 | 0 | 0 |
 | providerapi | Verified | 9 | 9 | 0 | 0 | 0 |
 | rpc | Tested | 7 | 6 | 0 | 1 | 0 |
@@ -31,7 +31,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | session | Verified (Go vectors) | 9 | 3 | 6 | 0 | 0 |
 | tx | Verified | 5 | 5 | 0 | 0 | 0 |
 | voucher | Verified (Go vectors) | 4 | 3 | 1 | 0 | 0 |
-| **all** | | 465 | 448 | 12 | 5 | 0 |
+| **all** | | 465 | 450 | 12 | 3 | 0 |
 
 ## Used in README.md and the examples, and not Verified
 
@@ -39,7 +39,7 @@ Nothing.
 
 ## Ids of the test plan
 
-1091 ids, 91 open: no test file has them. 460 are there only as a pattern, such as `T3/$name`.
+1092 ids, 91 open: no test file has them. 460 are there only as a pattern, such as `T3/$name`.
 
 - T1: 4: `T1/go/paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL`, `T1/go/program/integration/TestClient_OpenNodeAndDiscover`, `T1/go/tx/integration/TestSend_ConfirmsOverWebsocket`, `T1/go/tx/integration/TestSend_WithFixedPriorityFee`
 - T2: 35: `T2/dvpn/account/Channel`, `T2/dvpn/address/Channel`, `T2/dvpn/account/Config`, `T2/dvpn/address/Config`, `T2/dvpn/account/Grant`, `T2/dvpn/address/Grant`, `T2/dvpn/account/Lease`, `T2/dvpn/address/Lease`, `T2/dvpn/account/Node`, `T2/dvpn/address/Node`, `T2/dvpn/account/NodeUnbonding`, `T2/dvpn/address/NodeUnbonding`, `T2/dvpn/account/Plan`, `T2/dvpn/address/Plan`, `T2/dvpn/account/Provider`, `T2/dvpn/address/Provider`, `T2/dvpn/account/ProviderUnbonding`, `T2/dvpn/address/ProviderUnbonding`, `T2/dvpn/account/Subscription`, `T2/dvpn/address/Subscription`, `T2/dvpn/account/User`, `T2/dvpn/address/User`, `T2/distributor/account/ClaimBitmap`, `T2/distributor/address/ClaimBitmap`, `T2/distributor/account/Config`, `T2/distributor/address/Config`, `T2/distributor/account/Roots`, `T2/distributor/address/Roots`, `T2/distributor/account/ScheduleBuffer`, `T2/distributor/address/ScheduleBuffer`, `T2/distributor/account/VestingState`, `T2/distributor/address/VestingState`, `T2/paid-seconds-edges`, `T2/priority-fee-edges`, `T2/transaction-v1-message`
@@ -444,10 +444,10 @@ Nothing.
 | `NodeApi.getSession` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | getSession asks another path<br>and 2 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 1 more | – |
 | `NodeApi.getSessionEvents` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 1 more | getSessionEvents asks another path<br>and 2 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
 | `NodeApi.openSession` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | openSession asks another path<br>and 2 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
-| `NodeApi.releaseTickets` | Tested | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | the tickets are left out of the call<br>and 6 more | – | a real run |
+| `NodeApi.releaseTickets` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | the tickets are left out of the call<br>and 6 more | T6/local-node (2026-12-25, public run 51741817943, a node of 044ee2c on a local chain) | – |
 | `NodeApi.sendChannelVoucher` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 2 more | sendChannelVoucher asks another path<br>and 7 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
 | `NodeApi.sendLeaseVoucher` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon | sendLeaseVoucher asks another path<br>and 2 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
-| `decodeEvent` | Tested | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 4 more | a comment is read<br>and 5 more | – | a real run |
+| `decodeEvent` | Verified | T6/${name}/%s<br>has every operation of ${name}<br>T7/live-daemon<br>and 4 more | a comment is read<br>and 5 more | T6/local-node (2026-12-25, public run 51741817943, a node of 044ee2c on a local chain) | – |
 | `decodeEvents` | Verified | T1/go/api/event/TestEventDecoder_Next<br>T1/go/api/event/TestEventDecoder_Next_Fields<br>T1/go/api/event/TestEventDecoder_Next_LongData<br>and 12 more | a line has no limit<br>and 30 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
 | `decodeValue` | Verified | decodeValue<br>T7/live-daemon<br>T6/live-ticket | the smallest number is not looked at<br>and 2 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
 | `discover` | Verified | T7/live-daemon<br>T6/live-ticket<br>T6/live-session<br>and 5 more | the api urls are not looked at<br>and 8 more | T6/live-session (2026-12-24, devnet)<br>T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>and 2 more | – |
@@ -602,9 +602,9 @@ Nothing.
 |---|---|---|---|---|---|
 | `Sender.preview` | Verified | T3/cost-preview<br>T5/dvpn/market<br>T13/redaction: the chain server: %s<br>and 6 more | the names of a sender are not looked at<br>and 7 more | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
 | `Sender.rentPayer` | Verified | T5/dvpn/market<br>T4/log-that-throws: a log that %s<br>Sender.rentPayer (T1/go/tx/paymaster/TestSender_RentPayer)<br>and 3 more | rentPayer is always the signer | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
-| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 75 more | the names of a sender are not looked at<br>and 34 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
-| `Sender.settle` | Verified | T5/grant-life-cycle<br>T11/soak-24h<br>T13/redaction: the chain server: %s<br>and 4 more | settle asks without looking at the network<br>and 2 more | T5/grant-life-cycle (2026-12-24, devnet) | – |
-| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 84 more | the names of a sender are not looked at<br>and 36 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
+| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 76 more | the names of a sender are not looked at<br>and 34 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
+| `Sender.settle` | Verified | T5/grant-life-cycle<br>T11/soak-24h<br>T13/redaction: the chain server: %s<br>and 5 more | settle asks without looking at the network<br>and 2 more | T5/grant-life-cycle (2026-12-24, devnet) | – |
+| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 85 more | the names of a sender are not looked at<br>and 36 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
 
 ## voucher
 

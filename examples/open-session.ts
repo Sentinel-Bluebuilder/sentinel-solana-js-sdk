@@ -1,5 +1,7 @@
 // Finds a node on devnet, pays into a channel, opens a session, and closes both again. No tunnel is opened.
-// Run it with Node 22 or later: node --experimental-strip-types examples/open-session.ts <key file> <WireGuard public key>
+// Run it with Node 22.12 or later, after `npm run build`:
+//   node --experimental-strip-types examples/open-session.ts <key file> <WireGuard public key>
+// The key file is one of `solana-keygen`, with SOL and tokens of devnet. `wg genkey | wg pubkey` makes a WireGuard key.
 import type { Address } from '@solana/kit';
 import { connect, defaultRpcConfig, live, newSentinel, Sender, session, voucher } from 'sentinel-solana-js-sdk';
 import { findChannelPda, LISTING_STATUS_LISTED } from 'sentinel-solana-js-sdk/dvpn';
@@ -43,10 +45,13 @@ async function findNode() {
 const node = await findNode();
 const { settlement } = node.metadata;
 
-// 2. The node wants one block of traffic paid ahead. Put two into the channel.
+// 2. The node wants one block of traffic paid ahead. Put two into the channel. `configured` is the block that
+// we want ourselves: 0 for none.
 const terms = session.termsOf('per_gb', settlement.prices);
 const limits = { configured: 0n, maximum: session.BYTES_PER_GB, minimum: settlement.minChannelPrepayBytes };
 const block = session.owed(terms.basis, terms.price, session.prepayBlock(terms, limits));
+// An app asks its user here. The amounts are in the smallest unit: 1,000,000 are one token.
+console.log(`price of 1 GB: ${String(terms.price)}; into the channel: ${String(block * 2n)}`);
 
 // 3. Every free check comes first; only what it gives can be paid.
 const checked = await user.checkChannel({
@@ -56,6 +61,7 @@ const checked = await user.checkChannel({
   terms: { kind: 'voucher', voucherSigner: me.address },
 });
 const paid = await sender.send(me, [await user.openChannel(checked)], {
+  // An app writes the whole record to disk, or it cannot settle after a crash: see examples/pay-once.ts.
   beforeSend: ({ signature }) => {
     console.log(`keep this until the outcome is known: ${signature}`);
   },
@@ -86,7 +92,8 @@ try {
   // 5. Here an app would set up its tunnel with the answer.
   await api.closeSession(opened.sessionId);
 } finally {
-  // 6. After the waiting time of the program, closeChannel and withdrawBalance give the rest back.
+  // 6. The rest comes back later: after `channelCloseGraceSeconds` of `read.config()`, `user.closeChannel` puts it into
+  // the balance of the owner, and `user.withdrawBalance` into the wallet.
   await sender.send(me, [await user.startCloseChannel({ channel: address, signer: me })]);
   console.log('the channel is closing');
 }

@@ -1,8 +1,10 @@
 // Pays a bill once from a browser, also when two tabs are open, a tab is closed in the middle, or the browser is killed.
-// A lock lets one tab at a time work on a bill. The record is in IndexedDB, on disk before the payment leaves.
+// A lock lets one tab at a time work on a bill. The record is in IndexedDB, on disk before the payment leaves. A record can
+// be lost, for example when the user clears the storage, and another device has none: so `isPaid` is asked as well. It
+// cannot see a payment that is still on its way.
 import type { Instruction, TransactionSigner } from '@solana/kit';
-import { RetryFailedError, UnsentError } from 'sentinel-solana-js-sdk';
-import type { InFlight, Sender } from 'sentinel-solana-js-sdk';
+import { RetryFailedError, Sender, UnsentError } from 'sentinel-solana-js-sdk';
+import type { InFlight, SenderOptions } from 'sentinel-solana-js-sdk';
 
 /** What is kept for each bill. A paid one stays, so that another tab sees that nothing is left to do. */
 interface BillRecord {
@@ -17,9 +19,8 @@ export interface Payment {
   readonly bill: string;
   /** Different for each bill. Two equal payments at the same moment can be one transaction, which pays only once. */
   readonly instructions: readonly Instruction[];
-  /** Reads the account that the payment changes, from this slot on: is the bill paid? */
+  /** Reads the account that the payment changes, from this slot on (`minContextSlot`): is the bill paid? */
   readonly isPaid: (slot: bigint) => Promise<boolean>;
-  readonly sender: Sender;
   readonly signer: TransactionSigner;
 }
 
@@ -36,9 +37,18 @@ export class PaymentPendingError extends Error {
 export class BrowserJournal {
   readonly #database: Promise<IDBDatabase>;
   readonly #name: string;
+  readonly #sender: Sender;
 
-  constructor(name = 'payments') {
+  /**
+   * Not with a paymaster: it has the signed payment before there is a record of it. When its answer is lost, or the tab is
+   * closed just then, the next call would pay again.
+   */
+  constructor(options: Omit<SenderOptions, 'paymaster'>, name = 'payments') {
+    // The type alone does not refuse the options of another sender.
+    if ((options as SenderOptions).paymaster !== undefined)
+      throw new Error('the payment journal works without a paymaster only');
     this.#name = name;
+    this.#sender = new Sender(options);
     const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => request.result.createObjectStore('bills', { keyPath: 'bill' });
     this.#database = resultOf(request);
@@ -72,13 +82,13 @@ export class BrowserJournal {
   }
 
   /** False when it is certain that no earlier payment stands for the bill. */
-  async #isSettled({ bill, isPaid, sender }: Payment): Promise<boolean> {
+  async #isSettled({ bill, isPaid }: Payment): Promise<boolean> {
     const store = (await this.#database).transaction('bills').objectStore('bills');
     const record = await resultOf(store.get(bill) as IDBRequest<BillRecord | undefined>);
-    if (record === undefined) return false;
+    if (record === undefined) return isPaid(0n);
     if (record.state === 'paid') return true;
 
-    const outcome = await sender.settle(record.sent);
+    const outcome = await this.#sender.settle(record.sent);
     if (outcome.state === 'unknown') throw new PaymentPendingError(bill);
     // A server with a short history says "expired" of a payment that landed long ago, so the account decides.
     if (outcome.state === 'failed' || (outcome.state === 'expired' && !(await isPaid(outcome.slot)))) return false;
@@ -86,10 +96,10 @@ export class BrowserJournal {
     return true;
   }
 
-  async #send({ bill, instructions, sender, signer }: Payment): Promise<void> {
+  async #send({ bill, instructions, signer }: Payment): Promise<void> {
     let last: InFlight | undefined;
     try {
-      await sender.send(signer, instructions, {
+      await this.#sender.send(signer, instructions, {
         beforeSend: async (sent) => {
           await this.#change((bills) => bills.put({ bill, sent, state: 'open' } satisfies BillRecord));
           last = sent;

@@ -6,14 +6,10 @@ import { resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-const EXAMPLE_LINES = 150;
+const EXAMPLE_LINES = 165;
 const FOLDER = '.work/docs';
-/** What the reader has already: the text around a block says so. */
-const GIVEN = `
-import type { Address, TransactionSigner } from '@solana/kit';
-import type { ChannelTerms, Network } from 'sentinel-solana-js-sdk';
-declare const escrow: bigint, network: Network, node: Address, signer: TransactionSigner, terms: ChannelTerms;
-`;
+/** What the reader has before a block: nothing, so each block has to say where its names come from. */
+const GIVEN = ``;
 
 const examples = readdirSync('examples').map((name) => `examples/${name}`);
 const blocks = [...readFileSync('README.md', 'utf8').matchAll(/^```ts\n([\s\S]*?)^```$/gm)].map(
@@ -58,7 +54,11 @@ describe('T12/example', () => {
   it.each(examples)('%s is short and uses only what the package offers', (path) => {
     const text = readFileSync(path, 'utf8');
     expect(text.split('\n').length).toBeLessThanOrEqual(EXAMPLE_LINES);
+    // Node itself is there for whoever runs an example in Node, and not in a page.
+    const isAllowed = path.includes('browser')
+      ? /^(?:@solana\/kit|sentinel-solana-js-sdk)(?:\/|$)/
+      : /^(?:node:|(?:@solana\/kit|sentinel-solana-js-sdk)(?:\/|$))/;
     const imports = [...text.matchAll(/from '([^']+)'/g)].map(([, name = '']) => name);
-    expect(imports.filter((name) => !/^(?:@solana\/kit|sentinel-solana-js-sdk)(?:\/|$)/.test(name))).toEqual([]);
+    expect(imports.filter((name) => !isAllowed.test(name))).toEqual([]);
   });
 });

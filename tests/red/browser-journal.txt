@@ -1,0 +1,7 @@
+journal: a payment called expired is paid again without a look at the account|examples/browser-journal.ts|s/ && !\(await isPaid\(outcome\.slot\)\)//|tests/tx/browser-journal.test.ts
+journal: an expired payment counts as paid|examples/browser-journal.ts|s/ \x7c\x7c \(outcome\.state === 'expired' && !\(await isPaid\(outcome\.slot\)\)\)//|tests/tx/browser-journal.test.ts
+journal: a failed payment counts as paid|examples/browser-journal.ts|s/outcome\.state === 'failed' \x7c\x7c //|tests/tx/browser-journal.test.ts
+journal: an unclear payment does not stop the next|examples/browser-journal.ts|s/if \(outcome\.state === 'unknown'\) throw [^\n]+/if (outcome.state === 'unknown') return false;/|tests/tx/browser-journal.test.ts
+journal: without a record the account is not asked|examples/browser-journal.ts|s/return isPaid\(0n\)/return false/|tests/tx/browser-journal.test.ts
+journal: the lock of another tab does not count|examples/browser-journal.ts|s/ {6}if \(lock === null\)[^\n]+\n//|tests/tx/browser-journal.test.ts
+journal: a paymaster is taken|examples/browser-journal.ts|s/ {4}if \(\(options as SenderOptions\)[^;]+;\n//|tests/tx/browser-journal.test.ts

@@ -4,5 +4,19 @@ killed: settle does not send the bytes again|src/tx/inflight.ts|s/  await inStep
 killed: a payment that landed counts as expired|src/tx/inflight.ts|s/state: status\.state \}/state: 'expired' }/|tests/tx/killed-process.test.ts
 killed: a payment that the chain does not show counts as expired|src/tx/inflight.ts|s/if \(isExpired\(height, lastValidBlockHeight, status\)\)/if (status.state !== 'pending')/|tests/tx/killed-process.test.ts
 killed: an expired payment stays unclear|src/tx/inflight.ts|s/if \(isExpired\(height, lastValidBlockHeight, status\)\) [^\n]+\n//|tests/tx/killed-process.test.ts
-killed: an expiry is believed without a look at the account|tests/tx/killed-process-app.ts|s/ \x7c\x7c \(outcome\.state === 'expired' && \(await isPaid\(outcome\.slot\)\)\)//|tests/tx/killed-process.test.ts
-killed: two processes may pay at the same time|tests/tx/killed-process-app.ts|s/port: Number\(lockPort\)/port: 0/|tests/tx/killed-process.test.ts
+pay-once: an expiry is believed without a look at the account|examples/pay-once.ts|s/ && !\(await isPaid\(outcome\.slot\)\)//|tests/tx/killed-process.test.ts
+pay-once: two processes may pay at the same time|examples/pay-once.ts|s/port: this\.#lockPort/port: 0/|tests/tx/killed-process.test.ts
+pay-once: the lock is open again before the send|examples/pay-once.ts|s/      await this\.#send\(payment\);/      await new Promise((resolve) => lock.close(resolve));\n      await this.#send(payment);/|tests/tx/killed-process.test.ts
+pay-once: an open record is not settled|examples/pay-once.ts|s/    if \(record\.state === 'paid'\) return true;/    if (record.state !== 'paid') return isPaid(0n);\n    if (record.state === 'paid') return true;/|tests/tx/killed-process.test.ts
+pay-once: an expired payment counts as paid|examples/pay-once.ts|s/ \x7c\x7c \(outcome\.state === 'expired' && !\(await isPaid\(outcome\.slot\)\)\)//|tests/tx/pay-once.test.ts
+pay-once: a failed payment counts as paid|examples/pay-once.ts|s/outcome\.state === 'failed' \x7c\x7c //|tests/tx/pay-once.test.ts
+pay-once: an unclear payment is asked for only once|examples/pay-once.ts|s/MOST_QUESTIONS = 45/MOST_QUESTIONS = 1/|tests/tx/pay-once.test.ts
+pay-once: a payment that stays unclear does not stop the next|examples/pay-once.ts|s/if \(questions === MOST_QUESTIONS\) throw [^\n]+/if (questions === MOST_QUESTIONS) return false;/|tests/tx/pay-once.test.ts
+pay-once: without a record the account is not asked|examples/pay-once.ts|s/return isPaid\(0n\)/return false/|tests/tx/pay-once.test.ts
+pay-once: the record of a refused payment stays|examples/pay-once.ts|s/error instanceof UnsentError \x7c\x7c //|tests/tx/pay-once.test.ts
+pay-once: the record of a refused later try stays|examples/pay-once.ts|s/ \x7c\x7c error instanceof RetryFailedError//|tests/tx/pay-once.test.ts
+pay-once: the record of an unclear payment is dropped for what is behind it|examples/pay-once.ts|s/error instanceof UnsentError/[error, (error as Error).cause].some((one) => one instanceof UnsentError)/|tests/tx/pay-once.test.ts
+pay-once: the record of a payment is not kept|examples/pay-once.ts|s/this\.#write\(\{ bill, sent, state: 'open' \}\)/{ void sent; }/|tests/tx/killed-process.test.ts
+pay-once: a paymaster is taken|examples/pay-once.ts|s/ {4}if \('paymaster' in options\)[^\n]+\n//|tests/tx/pay-once.test.ts
+pay-once: a missing port is taken, and is no lock|examples/pay-once.ts|s/ {4}if \(!Number\.isInteger\(lockPort\)[^\n]+\n[^\n]+\n//|tests/tx/pay-once.test.ts
+pay-once: a port that can never be the lock looks like an open payment|examples/pay-once.ts|s/ {6}if \(\(error as NodeJS\.ErrnoException\)\.code !== 'EADDRINUSE'\)\n[^\n]+\n//|tests/tx/pay-once.test.ts
