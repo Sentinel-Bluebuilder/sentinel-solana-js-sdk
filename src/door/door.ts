@@ -24,7 +24,6 @@ const DEADLINE_GRACE_MS = 100;
 const NO_CREDIT_TEXT = 'max usage reached';
 const RPC_CODE_BEHIND = -32005;
 const RPC_CODE_BUSY = -32429;
-const RPC_CODE_CHECKED = -32002;
 const RPC_CODE_INTERNAL = -32603;
 
 /** From the result that decides about a whole request to the one that says least. */
@@ -214,6 +213,15 @@ export function withDeadline(transport: DoorTransport, deadline: number): DoorTr
   };
 }
 
+/**
+ * The status of a refusal that says nothing else. With a result or a code of its own in the answer the server has looked
+ * at the call, and then only that answer tells what became of a payment: a repeat would hide it behind a later one.
+ */
+function bareStatus({ error, status }: Ended): number | undefined {
+  const isBare = error instanceof RpcError && [undefined, HTTP_TOO_MANY_REQUESTS].includes(error.code);
+  return isBare ? status : undefined;
+}
+
 /** Sends a call and repeats it while that is safe and there is time. */
 async function call(parts: DoorTransportParts, request: DoorRequest, caller: Caller): Promise<Ended> {
   const methods = methodsOf(request.payload);
@@ -234,8 +242,8 @@ async function call(parts: DoorTransportParts, request: DoorRequest, caller: Cal
     }
 
     last = await send(parts, request, { caller, isTry, methods });
-    if (isUnpaid(last)) return { ...last, error: new RpcRefusedError('credit') };
-    if (again(methods, last.result, last.status)) continue;
+    if (bareStatus(last) === HTTP_PAYMENT_REQUIRED) return { ...last, error: new RpcRefusedError('credit') };
+    if (again(methods, last.result, bareStatus(last))) continue;
 
     if (lostBefore || isAborted(caller) || !lostReadAgain(methods, last.result, last.error)) return last;
     if (!(await pause(withRandomPart(LOST_READ_PAUSE_MS, parts.door.random), caller))) return last;
@@ -271,7 +279,8 @@ async function callOutside(parts: DoorTransportParts, request: DoorRequest, call
 
     const ended = await send(parts, request, { caller, isTry: undefined, methods });
     const remainingMs = caller.deadline === undefined ? undefined : caller.deadline - performance.now();
-    const delayMs = ended.result === 'busy' ? retryDelayMs({ ...ended, attempt, budgetMs, remainingMs }) : undefined;
+    if (!again(methods, ended.result, bareStatus(ended))) return ended;
+    const delayMs = retryDelayMs({ ...ended, attempt, budgetMs, remainingMs });
     if (delayMs === undefined) return ended;
 
     if (!(await pause(withRandomPart(delayMs, parts.door.random), caller))) return ended;
@@ -288,9 +297,7 @@ function callResult(method: string, ended: Omit<Ended, 'result'>, caller: Caller
   if (status === HTTP_PAYMENT_REQUIRED) return 'credit';
   if (code !== undefined && (error as RpcError).message.toLowerCase().includes(NO_CREDIT_TEXT)) return 'credit';
   if (error === undefined) return 'ok';
-  // With a result, or with a code that can mean that the transaction has landed, a 429 is no refusal. A repeat would hide
-  // that answer behind a later one, and the payment would look unsent.
-  if (status === HTTP_TOO_MANY_REQUESTS && code !== RPC_CODE_CHECKED) return 'busy';
+  if (status === HTTP_TOO_MANY_REQUESTS) return 'busy';
   if (code !== undefined) return rpcResult(method, code);
   return isAborted(caller) && !isTimeout(caller.signal?.reason) ? 'cancelled' : 'lost';
 }
@@ -320,14 +327,6 @@ function isAborted({ signal }: Caller): boolean {
 
 function isTimeout(reason: unknown): boolean {
   return reason instanceof DOMException && reason.name === 'TimeoutError';
-}
-
-/**
- * The server wants to be paid, and says nothing else. With a result or a code of its own in the answer it has looked at
- * the call, and then only that answer tells what became of a payment.
- */
-function isUnpaid({ error, status }: Ended): boolean {
-  return status === HTTP_PAYMENT_REQUIRED && error instanceof RpcError && error.code === undefined;
 }
 
 function methodsOf(payload: unknown): readonly string[] {

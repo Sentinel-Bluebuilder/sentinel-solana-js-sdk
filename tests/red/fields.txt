@@ -18,5 +18,6 @@ the paymaster gets our own bytes|src/tx/prepare.ts|s/messageBytes: new Uint8Arra
 the answer of the paymaster is read again after the check|src/tx/prepare.ts|s/structuredClone\(signed\.signatures\)/signed.signatures/|tests/tx/paymaster.test.ts
 an old signature of a wallet is taken|src/tx/prepare.ts|s/  if \(paymaster === undefined\) texts\.push[^\n]*\n//|tests/tx/used-messages.test.ts
 a 429 with a result is repeated|src/door/door.ts|s/  if \(error === undefined\) return 'ok';\n/  if (status === HTTP_TOO_MANY_REQUESTS && error === undefined) return 'busy';\n  if (error === undefined) return 'ok';\n/|tests/tx/branches.test.ts
-a 429 that says already processed is repeated|src/door/door.ts|s/ && code !== RPC_CODE_CHECKED//|tests/tx/branches.test.ts
-without the door a 429 with an answer is repeated|src/door/door.ts|s/ended\.result === 'busy' \? (retryDelayMs\([^\n]*\)) : undefined;/$1;/|tests/tx/branches.test.ts
+a 429 with a code is taken for a bare one|src/door/door.ts|s/return isBare \? status : undefined/return error === undefined ? undefined : status/|tests/tx/branches.test.ts
+without the door a 429 with an answer is repeated|src/door/door.ts|s/    if \(!again\(methods, ended[^\n]*\n//|tests/tx/branches.test.ts
+a 429 with the code 429 is not repeated|src/door/door.ts|s/\[undefined, HTTP_TOO_MANY_REQUESTS\]\.includes\(error\.code\)/error.code === undefined/|tests/tx/branches.test.ts

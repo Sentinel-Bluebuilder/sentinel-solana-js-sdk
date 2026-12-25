@@ -130,7 +130,7 @@ export class Rest {
 /**
  * Reports whether a call that ended this way may go out once more, with the same bytes.
  *
- * A call that changes something is repeated only after HTTP status 429: the server never took it. A refusal inside an
+ * A call that changes something is repeated only after a bare HTTP status 429: the server never took it. A refusal inside an
  * HTTP 200 answer does not prove that, and hiding it behind a later 429 would make a payment that landed look unsent.
  */
 export function again(methods: readonly string[], result: CallResult, status: number | undefined): boolean {

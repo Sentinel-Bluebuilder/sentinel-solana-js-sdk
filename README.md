@@ -151,7 +151,8 @@ or the app is killed just then, there is no record, so both examples refuse one.
 [`examples/browser-wallet.ts`](examples/browser-wallet.ts) finds the wallets by the Wallet Standard, which most browser
 extensions speak, and makes a signer of one:
 
-- The wallet only signs, and `Sender` sends. A wallet that sends by itself gives the signature too late for a record.
+- The wallet only signs, and `Sender` sends. A wallet that sends by itself gives the signature too late for a record, and
+  if it sends under another signature than the one it gives back, the payment looks expired and can be made twice.
 - Give `version` from `connect` to every send. A wallet that does not know version 1 of a transaction gets version 0,
   which holds less: open several accounts one after the other then.
 - Some wallets put in a blockhash of their own. Such a payment never counts as `expired`, as nobody knows until when it

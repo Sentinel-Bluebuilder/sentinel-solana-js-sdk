@@ -96,7 +96,7 @@ bytes are copied by their own function|src/sdk/build.ts|s/Uint8Array\.prototype\
 a signer is copied|src/sdk/build.ts|s/ \x7c\x7c 'address' in value \?/ ?/|tests/sdk/sdk.test.ts
 paid first with a result is unsent|src/door/door.ts|s/ && error instanceof RpcError && error\.code === undefined//|tests/tx/branches.test.ts
 paid first with a code is unsent|src/door/door.ts|s/ && error\.code === undefined//|tests/tx/branches.test.ts
-a bare paid first is no refusal|src/door/door.ts|s/if \(isUnpaid\(last\)\)/if (false)/|tests/tx/branches.test.ts
+a bare paid first is no refusal|src/door/door.ts|s/if \(bareStatus\(last\) === HTTP_PAYMENT_REQUIRED\)/if (false)/|tests/tx/branches.test.ts
 a preview takes any version|src/tx/tx.ts|s/(checkNames\(options, PREVIEW_NAMES\);\n)      checkSendOptions\(options\);\n/$1/|tests/tx/branches.test.ts
 a wait of NaN is kept|src/door/rpc-error.ts|s/\(details\.retryAfterMs \?\? -1\) >= 0 \? details\.retryAfterMs : undefined/details.retryAfterMs/|tests/door/door-rest.test.ts
 a slot can be null|src/core/fetch.ts|s/  checkSlot\(options\.minContextSlot\);\n//|tests/core/fetch.test.ts

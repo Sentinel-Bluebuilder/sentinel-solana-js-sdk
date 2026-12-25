@@ -522,10 +522,10 @@ describe('T4/sender-keeps-its-settings', () => {
 
 describe('T4/too-many-calls-with-an-answer', () => {
   const RESULT = '{"jsonrpc":"2.0","id":"1","result":"x"}';
-  const PROCESSED = '{"jsonrpc":"2.0","id":"1","error":{"code":-32002,"message":"already been processed"}}';
-  const BUSY = '{"jsonrpc":"2.0","id":"1","error":{"code":-32429,"message":"busy"}}';
+  const coded = (code: number): string => `{"jsonrpc":"2.0","id":"1","error":{"code":${String(code)},"message":"no"}}`;
+  const bodies = [RESULT, ...[-32002, -32603, -32429, -32005, -1].map(coded)];
   const each = [true, false].flatMap((useDoor) =>
-    [RESULT, PROCESSED, BUSY, ''].map((body) => ({ body, isAnswer: body === RESULT || body === PROCESSED, useDoor })),
+    [...bodies, coded(429), ''].map((body) => ({ body, isAnswer: bodies.includes(body), useDoor })),
   );
 
   it.each(each)(

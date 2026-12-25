@@ -99,6 +99,9 @@ export interface Paymaster {
   /**
    * The user has signed already, so a failure of this call leaves the outcome open. Only a `NotHandedOverError` says
    * that nobody has the transaction. A wrong one can make two payments.
+   *
+   * It is best to sign only. If you also send the transaction yourself, give back the very signature that you sent: one
+   * key can make many good signatures for a message, and a payment under another one looks as if it had expired.
    */
   sign(transaction: Transaction, signal?: AbortSignal): Promise<Transaction>;
 }
