@@ -56,7 +56,8 @@ describe('T1/go/voucher/voucher/TestSign_RoundTrip', () => {
 
   it('signs nothing but 80 bytes', async () => {
     const signer = await generateKeyPairSigner();
-    await expect(voucher.sign(signer, new Uint8Array(81))).rejects.toThrow(RangeError);
+    const error = new RangeError('signing voucher: message is 81 bytes');
+    await expect(voucher.sign(signer, new Uint8Array(81))).rejects.toThrow(error);
   });
 });
 
@@ -69,7 +70,9 @@ describe('T1/go/voucher/voucher/TestVerify_SignatureVectors', () => {
     const good = fromHex(`${first}746e3bb82f19d50efda1544f81ec190391164724c399be07385f22446bc36001`);
     const twin = fromHex(`${first}614231154a7ce766d33e4cf25fe6f81791164724c399be07385f22446bc36011`);
     await expect(voucher.verify(signer, message, good)).resolves.toBeUndefined();
-    await expect(voucher.verify(signer, message, twin)).rejects.toThrow(voucher.InvalidVoucherSignatureError);
+    const refusal = new voucher.InvalidVoucherSignatureError();
+    expect(refusal.message).toBe('invalid voucher signature');
+    await expect(voucher.verify(signer, message, twin)).rejects.toThrow(refusal);
   });
 
   it('names a wrong length', async () => {

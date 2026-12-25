@@ -11,3 +11,6 @@ voucher signature length not named|src/voucher/voucher.ts|s/if \(signature.lengt
 bad voucher signature passes|src/voucher/voucher.ts|s/if \(!\(await verifyBytes[^;]*;//|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
 a lease voucher is signed for the channel domain|src/voucher/voucher.ts|s/(function leaseMessage\(.*?)DOMAIN_LEASE/${1}DOMAIN_CHANNEL/s|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
 channel message signs another domain|src/voucher/voucher.ts|s/(function channelMessage\(.*?)DOMAIN_CHANNEL/${1}DOMAIN_LEASE/s|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
+a refusal without a detail ends with undefined|src/voucher/voucher.ts|s/detail === undefined \? '' : `: \$\{detail\}`/`: \$\{detail\}`/|tests/voucher/voucher.test.ts
+a refusal without a detail has another text|src/voucher/voucher.ts|s/detail === undefined \? ''/detail === undefined ? ' of an unknown kind'/|tests/voucher/voucher.test.ts
+a message of a wrong length is refused without a text|src/voucher/voucher.ts|s/RangeError\(`signing voucher: [^`]*`\)/RangeError('')/|tests/voucher/voucher.test.ts
