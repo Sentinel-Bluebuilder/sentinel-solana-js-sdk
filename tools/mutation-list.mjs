@@ -1,6 +1,6 @@
 // The sources that have tests in the folder of the same name, shared out to a few jobs of a workflow. It names only what
 // is in the checkout, so the workflow needs no list of its own.
-//   node tools/mutation-list.mjs [folder]          the jobs, as a matrix
+//   node tools/mutation-list.mjs [folder]          the jobs, as a matrix; -folder means all but this one
 //   node tools/mutation-list.mjs --tests <source>  the tests of one source, one a line
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import process from 'node:process';
@@ -41,8 +41,12 @@ const weightOf = (source) =>
   statSync(source).size * Math.max(...testsOf(source).map((path) => SLOWER[folderOf(path)] ?? 1));
 
 function jobsOf(wanted) {
+  const all = readdirSync('src');
+  const name = wanted.replace('-', '');
+  if (name !== '' && !all.includes(name)) throw new Error(`no folder ${name}`);
+  const isWanted = (folder) => name === '' || (folder === name) !== wanted.startsWith('-');
   const sources = readdirSync('src', { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name !== 'generated' && (wanted === '' || entry.name === wanted))
+    .filter((entry) => entry.isDirectory() && entry.name !== 'generated' && isWanted(entry.name))
     .filter(({ name }) => testsIn(name).length > 0)
     .flatMap(({ name: folder }) =>
       readdirSync(`src/${folder}`)
@@ -71,6 +75,6 @@ if (first === '--tests') {
   if (tests.length === 0) throw new Error(`no tests for ${JSON.stringify(second)}`);
   console.log(tests.join('\n'));
 } else {
-  if (!/^[a-z]*$/.test(first)) throw new Error('the folder has only small letters');
+  if (!/^-?[a-z]*$/.test(first)) throw new Error('the folder has only small letters');
   console.log(JSON.stringify({ include: jobsOf(first) }));
 }

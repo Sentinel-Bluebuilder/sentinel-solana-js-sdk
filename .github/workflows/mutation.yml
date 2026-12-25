@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       folder:
-        description: One folder of src, or empty for all
+        description: One folder of src, -folder for all but this one, or empty for all
         default: ''
         type: string
 

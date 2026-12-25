@@ -6,13 +6,17 @@ name: bad-network
 
 on:
   workflow_dispatch:
+    inputs:
+      seeds:
+        description: The seeds of this run, one job for each
+        default: '[1, 2, 3, 4, 5]'
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: bad-network
-  cancel-in-progress: true
+  group: bad-network-${{ github.run_id }}
 
 env:
   SOLANA_VERSION: 4.3.2
@@ -31,7 +35,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        seed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        seed: ${{ fromJSON(inputs.seeds) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
