@@ -1,4 +1,4 @@
-import { getU8Decoder, type Address } from '@solana/kit';
+import { createSolanaRpcFromTransport, getU8Decoder, type Address } from '@solana/kit';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import * as core from '../../src/core/fetch.js';
@@ -21,10 +21,10 @@ beforeEach(() => {
   reader = readerOf(2);
 });
 
-function readerOf(size: number, commitment?: 'finalized'): core.AccountReader<number> {
+function readerOf(size: number, commitment?: 'finalized', rpc = fake.rpc): core.AccountReader<number> {
   const decoder = getU8Decoder();
   return new core.AccountReader(
-    { commitment, programId: OWNER, rpc: fake.rpc },
+    { commitment, programId: OWNER, rpc },
     {
       decoder: { ...decoder, decode: (bytes, offset = 0) => decoder.decode(bytes, offset + 1) },
       discriminator: Uint8Array.of(KIND),
@@ -283,5 +283,33 @@ describe('T4/answer-from-older-slot (T4/old-slot-answer)', () => {
 
   it('is told before "there is none"', async () => {
     await expect(reader.fetch(A, { minContextSlot: 101n })).rejects.toThrow(core.ServerBehindError);
+  });
+});
+
+describe('T4/slot-is-a-bigint', () => {
+  it.each([null, 5, '5', Number.NaN])('%j is refused before anything is asked', async (slot) => {
+    fake.set(A, OWNER, data(1));
+    const options = { minContextSlot: slot as never };
+    const reads = [
+      reader.fetch(A, options),
+      reader.fetchBatch([A], options),
+      reader.fetchMaybeBatch([A], options),
+      reader.find([], options),
+    ];
+    await Promise.all(reads.map((read) => expect(read).rejects.toThrow('minContextSlot is not a bigint')));
+    expect(fake.requests).toEqual([]);
+  });
+});
+
+describe('T4/answer-without-the-account', () => {
+  it('is an error, and does not mean that there is none', async () => {
+    const answer = { id: '1', jsonrpc: '2.0', result: { context: { slot: 9n } } };
+    const rpc = createSolanaRpcFromTransport(() => Promise.resolve(answer as never));
+    const error: unknown = await readerOf(2, undefined, rpc)
+      .fetch(A)
+      .catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(core.AccountNotFoundError);
+    expect((error as Error).message).toContain(`says nothing about account ${A}`);
   });
 });

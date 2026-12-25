@@ -68,7 +68,7 @@ describe('T10/bundle-size', () => {
   it.each([
     ['all of it', 70, `export * from './src/index.ts';`],
     ['reading', 31, `export { Client, newClient } from './src/index.ts';`],
-    ['paying', 57, `export { Client, newClient, newUser, Sender } from './src/index.ts';`],
+    ['paying', 58, `export { Client, newClient, newUser, Sender } from './src/index.ts';`],
   ])('%s takes at most %i KB', async (_name, budget, contents) => {
     const { kilobytes } = await bundle(contents);
     expect(kilobytes).toBeGreaterThan(5);

@@ -8,6 +8,17 @@ import * as dvpn from '../generated/dvpn/index.js';
 import { CLOCK, clockTime, MintMismatchError, type Client, type FindGrantQuery } from '../program/client.js';
 import { live } from '../program/program.js';
 import { checkAmounts } from '../session/amounts.js';
+import { checkNames, InvalidConfigError } from '../validate/validate.js';
+
+const PAYER_NAMES = { minContextSlot: true, owner: true, rentPayer: true, signal: true, signer: true } as const;
+const CHANNEL_NAMES: Readonly<Record<keyof ChannelQuery, true>> = {
+  ...{ allowAnother: true, escrow: true, node: true, terms: true },
+  ...PAYER_NAMES,
+} as const;
+const SUBSCRIPTION_NAMES: Readonly<Record<keyof SubscriptionQuery, true>> = {
+  ...{ maxPrice: true, plan: true },
+  ...PAYER_NAMES,
+} as const;
 
 const CHANNEL_ID_BYTES = 32;
 // Nodes refuse a request that is 60 s off, so stop before that.
@@ -166,11 +177,13 @@ interface TokenAccount {
 /** Makes every free check before a channel is opened and paid for. */
 export async function checkChannel(client: Client, { ...query }: ChannelQuery): Promise<Checked<ChannelPlan>> {
   const { escrow, node: nodeAddress, signer } = query;
+  checkNames(query, CHANNEL_NAMES);
   // A copy: what is checked here is what is paid by, also when the app changes its object meanwhile.
   const terms = { ...query.terms };
   const { owner = signer.address, rentPayer = signer } = query;
   if (escrow <= 0n) throw new CheckError('escrowZero', 'the escrow must be more than zero');
   checkAmounts({ escrow });
+  if (!['stream', 'voucher'].includes(terms.kind)) throw new InvalidConfigError('terms.kind oneof=stream voucher');
   if (terms.kind === 'voucher') checkVoucherKey(terms.voucherSigner);
   else checkAmounts({ maxRatePerHour: terms.maxRatePerHour });
 
@@ -219,6 +232,7 @@ export async function checkSubscription(
   client: Client,
   { ...query }: SubscriptionQuery,
 ): Promise<Checked<SubscriptionPlan>> {
+  checkNames(query, SUBSCRIPTION_NAMES);
   const { maxPrice, signer } = query;
   checkAmounts({ maxPrice });
   const { owner = signer.address, rentPayer = signer } = query;

@@ -523,3 +523,19 @@ describe('answers and calls in an odd form', () => {
     expect(await run(failure(transport({ payload: { method: SEND } })))).toBeInstanceOf(Error);
   });
 });
+
+describe('T4/wait-that-is-no-time', () => {
+  it.each([Number.NaN, -5])('a server that wants %d ms is asked again after the usual rest', async (ms) => {
+    const chain = fakeChain((request) => (request === 1 ? busy(ms) : GOOD));
+    await run(call(chain, READ));
+    expect(times(chain)).toEqual([0, SECOND]);
+    await run(call(chain, READ));
+    expect(chain.arrivals).toHaveLength(3);
+  });
+
+  it('without the door it ends too', async () => {
+    const chain = fakeChain(() => busy(Number.NaN), { off: true });
+    expect(await run(failure(call(chain, READ)))).toMatchObject({ status: 429 });
+    expect(chain.arrivals.length).toBeLessThan(10);
+  });
+});

@@ -62,7 +62,10 @@ describe('T1/go/cli/commitment/TestValidate_RefusesTheProcessedCommitment', () =
   ])('%s: %s', (commitment, valid) => {
     const config = { ...defaultRpcConfig('devnet'), commitment } as RpcConfig;
     if (valid) expect(connect(config)).toHaveProperty('rpcSubscriptions');
-    else expect(() => connect(config)).toThrow(/commitment/);
+    else {
+      expect(() => connect(config)).toThrow(/commitment/);
+      expect(() => newClient(config)).toThrow('commitment oneof=confirmed finalized');
+    }
   });
 
   it.each([

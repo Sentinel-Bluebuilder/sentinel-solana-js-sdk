@@ -810,6 +810,70 @@ describe('T4/batch-changed-meanwhile', () => {
   });
 });
 
+describe('T4/input-copied-at-the-call', () => {
+  const id = (): Uint8Array => zeros(32);
+  const one = { owner: OWNER.address, signer: OWNER };
+
+  it('lists that a framework watches are taken like others', async () => {
+    const [amounts, subjects] = [[1n], [addressOf(10)]];
+    const watched = { amounts: new Proxy(amounts, {}), subjects: new Proxy(subjects, {}) };
+    const wanted = await sdk.user.fundChannels({ ...one, amounts, subjects });
+    expect(await sdk.user.fundChannels({ ...one, ...watched })).toEqual(wanted);
+
+    const vouchers = [{ cumulativeAmount: 1n, signature: new Uint8Array(64).fill(1) }];
+    const watchedVouchers = new Proxy(
+      vouchers.map((voucher) => new Proxy(voucher, {})),
+      {},
+    );
+    const redeem = { node: NODE, signer: OWNER, subjects };
+    expect(await sdk.operator.redeemChannelVouchers({ ...redeem, vouchers: watchedVouchers })).toEqual(
+      await sdk.operator.redeemChannelVouchers({ ...redeem, vouchers }),
+    );
+  });
+
+  it('a list of 64-bit numbers is copied too', async () => {
+    const subjects = [addressOf(10)];
+    const amounts = BigUint64Array.of(1n);
+    const made = sdk.user.fundChannels({ ...one, amounts: amounts as never, subjects });
+    amounts.fill(9n);
+    expect(await made).toEqual(await sdk.user.fundChannels({ ...one, amounts: [1n], subjects }));
+  });
+
+  it('the terms of a lease and the prices of a node are those of the call', async () => {
+    const lease = { ...one, escrow: 1n, node: NODE, provider: PROVIDER };
+    const newTerms = (): dvpn.PositionTermsArgs & object => ({ __kind: 'Stream', expectedRatePerHour: 1n });
+    const terms = newTerms();
+    const leaseId = Buffer.from(id());
+    const madeLease = sdk.operator.openLease({ ...lease, leaseId, terms });
+    Object.assign(terms, { expectedRatePerHour: 9n });
+    leaseId.fill(9);
+    expect(await madeLease).toEqual(await sdk.operator.openLease({ ...lease, leaseId: id(), terms: newTerms() }));
+
+    const node = { ...one, bond: 1n, country: zeros(2), protocols: 1 };
+    const newPrices = (): dvpn.NodePricesArgs => ({
+      channelPricePerGb: 1n,
+      channelPricePerHour: 1n,
+      leasePricePerHour: 1n,
+    });
+    const [nodeId, prices, uri] = [id(), newPrices(), zeros(3)];
+    const madeNode = sdk.operator.openNode({ ...node, nodeId, prices, uri });
+    Object.assign(prices, { channelPricePerHour: 9n });
+    nodeId.fill(9);
+    uri.fill(9);
+    expect(await madeNode).toEqual(
+      await sdk.operator.openNode({ ...node, nodeId: id(), prices: newPrices(), uri: zeros(3) }),
+    );
+  });
+
+  it('a signer stays the object that it is', async () => {
+    const signer = { ...OWNER };
+    const { accounts = [] } = await sdk.user.fundChannels({ ...one, amounts: [1n], signer, subjects: [addressOf(10)] });
+    const signers = accounts.flatMap((account) => ('signer' in account ? [account.signer] : []));
+    expect(signers).toHaveLength(1);
+    expect(signers[0]).toBe(signer);
+  });
+});
+
 describe('T4/unknown-field-of-a-change', () => {
   it.each([
     ['setParams', () => sdk.admin.setParams({ authority: OWNER, feeBp: 1 } as never)],

@@ -19,7 +19,7 @@ import { inStep } from '../core/wrap-error.js';
 import { channelNodeFilter, channelOwnerFilter } from '../generated/dvpn/filters/index.js';
 import * as dvpn from '../generated/dvpn/index.js';
 import { validateNetwork, type Network } from '../version/version.js';
-import { checkCommitment, checkNames, InvalidConfigError } from '../validate/validate.js';
+import { checkAddress, checkCommitment, checkNames, InvalidConfigError } from '../validate/validate.js';
 import { streamAccrued } from './program.js';
 
 const NAMES: Readonly<Record<keyof ClientOptions, true>> = { commitment: true, network: true, rpc: true };
@@ -275,6 +275,7 @@ export class Client implements GrantSource {
     // Otherwise the list would be empty, and that means that no channel is open.
     if (typeof nodeOpenedAt !== 'bigint') throw new InvalidConfigError('nodeOpenedAt is not a bigint');
     if (!('voucherSigner' in query)) throw new InvalidConfigError('voucherSigner required, also when it is undefined');
+    if (voucherSigner !== undefined) checkAddress('voucherSigner', voucherSigner);
     const now = query.now ?? unixSeconds(new Date());
     const filters = [channelOwnerFilter(owner), channelNodeFilter(node)];
     const channels = await this.channels.find(filters, { minContextSlot, signal });

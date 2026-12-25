@@ -441,3 +441,61 @@ describe('T1/client-token-accounts', () => {
     expect(await client.associatedTokenAddress(OWNER)).toBe(want);
   });
 });
+
+describe('T4/search-asked-wrongly', () => {
+  it.each([null, '', 'no address'])(
+    'a key for the vouchers that is %j is refused, not taken as none open',
+    async (key) => {
+      const query = { ...channelQuery, voucherSigner: key as never };
+      await expect(client.findOpenChannels(query)).rejects.toThrow('voucherSigner');
+    },
+  );
+
+  it.each([
+    ['nodeOpenedAt is not a bigint', { nodeOpenedAt: undefined }],
+    ['nodeOpenedAt is not a bigint', { nodeOpenedAt: 50 }],
+    ['voucherSiger is not known', { voucherSiger: VOUCHER_KEY }],
+    ['minContextSlot is not a bigint', { minContextSlot: null }],
+  ])('%s: an error, and not an empty list', async (text, change) => {
+    fake.set(addressOf(20), PROGRAM, channel());
+    await expect(client.findOpenChannels({ ...channelQuery, ...change } as never)).rejects.toThrow(text);
+    expect(fake.requests).toEqual([]);
+  });
+
+  it('the signer of the vouchers has to be named, also when there is none', async () => {
+    const { voucherSigner, ...unnamed } = channelQuery;
+    expect(voucherSigner).toBeDefined();
+    await expect(client.findOpenChannels(unnamed as never)).rejects.toThrow('voucherSigner required');
+    await expect(client.findOpenChannels({ ...unnamed, voucherSigner: undefined })).resolves.toEqual([]);
+  });
+
+  it('a grant is not looked for at a slot that is none', async () => {
+    await expect(client.findGrant({ ...query(NODE), minContextSlot: null as never })).rejects.toThrow(
+      'minContextSlot is not a bigint',
+    );
+  });
+});
+
+describe('T4/client-keeps-its-settings', () => {
+  it.each(['processed', 'Confirmed', '', null])('the commitment %j is refused', (commitment) => {
+    expect(() => new program.Client({ commitment: commitment as never, network: NETWORK, rpc: fake.rpc })).toThrow(
+      'commitment oneof=confirmed finalized',
+    );
+  });
+
+  it('a network that the app changes later changes nothing', async () => {
+    const network = { ...NETWORK };
+    const own = new program.Client({ network, rpc: fake.rpc });
+    Object.assign(network, { mint: OPERATOR, programId: OPERATOR });
+    expect(own.network).toEqual(NETWORK);
+    expect(await own.vaultAddress()).toBe(await client.vaultAddress());
+  });
+
+  it('a grant is looked for as it was asked', async () => {
+    await setGrant(NODE);
+    const asked = { ...query(NODE) };
+    const found = client.findGrant(asked);
+    Object.assign(asked, { owner: OPERATOR, permission: dvpn.PERM_OPEN_CHANNEL });
+    expect(await found).toBeDefined();
+  });
+});

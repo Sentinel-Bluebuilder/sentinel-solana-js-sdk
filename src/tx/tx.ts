@@ -367,17 +367,14 @@ function checkLabel(label: unknown): void {
 }
 
 /** With a paymaster a wrong `beforeSend` would be noticed only after the paymaster has the transaction. */
-function checkSendOptions({
-  beforeSend,
-  version,
-}: {
-  readonly beforeSend?: unknown;
-  readonly version?: unknown;
-}): void {
+function checkSendOptions({ beforeSend, computeUnitLimit, version }: SendOptions): void {
   if (beforeSend !== undefined && typeof beforeSend !== 'function') {
     throw new InvalidConfigError('beforeSend is not a function');
   }
-  if (![undefined, 0, 1].includes(version as number | undefined)) throw new InvalidConfigError('version oneof=0 1');
+  if (computeUnitLimit !== undefined && !isWithin(computeUnitLimit, 1)) {
+    throw new InvalidConfigError('computeUnitLimit gt=0');
+  }
+  if (![undefined, 0, 1].includes(version)) throw new InvalidConfigError('version oneof=0 1');
 }
 
 /** The same instruction in objects of its own. A signer stays the one that it is. */

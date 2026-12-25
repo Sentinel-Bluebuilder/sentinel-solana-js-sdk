@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
 import type { DoorTransport } from '../../src/door/door.js';
+import { RpcRefusedError } from '../../src/door/rpc-error.js';
+import { defaultRpcConfig, newClient } from '../../src/door/rpc.js';
 import { DVPN_PROGRAM_ADDRESS } from '../../src/generated/dvpn/index.js';
 import { EmptyAnswerError, IndeterminateError, TooManyAccountsError, UnsentError } from '../../src/tx/errors.js';
 import type { InFlight } from '../../src/tx/inflight.js';
@@ -475,6 +477,15 @@ describe('T4/send-options-checked', () => {
   });
 });
 
+describe('T4/send-options-checked: the preview', () => {
+  it('refuses the same version', async () => {
+    const setup = await setUp();
+    const error = await failure(setup.newSender().preview(setup.signer, payMyself(setup), { version: '1' as never }));
+    expect(error.message).toContain('version oneof=0 1');
+    expect(setup.fake.methods).toEqual([]);
+  });
+});
+
 describe('T4/sender-keeps-its-settings', () => {
   it.each(['maxPriorityFeeLamports', 'priorityFeeLamports'])(
     '%s has to be a whole number of the chain',
@@ -506,5 +517,52 @@ describe('T4/sender-keeps-its-settings', () => {
       feePayer: setup.signer.address,
     });
     expect(setup.fake.methods).not.toContain('getGenesisHash');
+  });
+});
+
+describe('T4/paid-first-with-an-answer', () => {
+  const RESULT = '{"jsonrpc":"2.0","id":"1","result":7}';
+  const PROCESSED = '{"jsonrpc":"2.0","id":"1","error":{"code":-32002,"message":"already been processed"}}';
+
+  /** A server that asks for money at the send, behind a client with all that belongs to one. */
+  async function paidFirst(body: string, useDoor: boolean): Promise<Setup & { readonly send: () => Promise<unknown> }> {
+    const setup = await setUp();
+    const { fake, newSender, signer } = setup;
+    fake.fault = (method) => (method === 'sendTransaction' ? { arrives: true, body, status: 402 } : undefined);
+    const client = newClient({ ...defaultRpcConfig('localnet'), url: fake.url, useDoor });
+    const sender = newSender({ confirmTimeoutMs: 700, retries: 0 }, { client });
+    return { ...setup, send: () => sender.send(signer, payMyself(setup)) };
+  }
+
+  it.each([
+    ['a result', RESULT],
+    ['a code of its own', PROCESSED],
+  ])('with %s the payment is followed, and never told as unsent', async (_, body) => {
+    // The door rests after a 402, so nobody can ask what became of it.
+    const resting = await paidFirst(body, true);
+    const error = await failure(resting.send());
+    expect(error).toBeInstanceOf(IndeterminateError);
+    expect(error).toHaveProperty('signature', resting.fake.signatures[0]);
+    expect(resting.fake.signatures).toHaveLength(1);
+
+    const asking = await paidFirst(body, false);
+    const receipt = await asking.send();
+    expect(asking.fake.signatures).toHaveLength(1);
+    expect(receipt).toHaveProperty('signature', asking.fake.signatures[0]);
+  });
+
+  it.each(['', 'pay first', '{"jsonrpc":"2.0","id":"1"}'])('with %j alone nothing was sent', async (body) => {
+    const { fake, send } = await paidFirst(body, true);
+    const error = await failure(send());
+    expect(error).toBeInstanceOf(UnsentError);
+    expect(findCause(error, RpcRefusedError)?.reason).toBe('credit');
+    expect(fake.calls('sendTransaction')).toBe(1);
+  });
+
+  it('a read gets the answer that came with it', async () => {
+    const { fake } = await setUp();
+    fake.fault = () => ({ body: RESULT, status: 402 });
+    const { rpc } = newClient({ ...defaultRpcConfig('localnet'), url: fake.url });
+    expect(await rpc.getSlot().send()).toBe(7n);
   });
 });
