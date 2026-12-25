@@ -10,7 +10,7 @@ import type {
 } from '@solana/kit';
 
 import { unixSeconds, type GrantQuery, type GrantSource } from '../auth/auth.js';
-import { AccountReader, checkFetchOptions, decodeAccount, fetchAccountInfos } from '../core/fetch.js';
+import { AccountReader, checkFetchOptions, checkSlot, decodeAccount, fetchAccountInfos } from '../core/fetch.js';
 import type { AccountInfo, AccountSource, AccountType, FetchOptions, Keyed } from '../core/fetch.js';
 import { ASSOCIATED_TOKEN_PROGRAM, findAssociatedTokenAddress } from '../core/pda.js';
 import { TOKEN_2022_PROGRAM } from '../core/programs.js';
@@ -19,10 +19,20 @@ import { inStep } from '../core/wrap-error.js';
 import { channelNodeFilter, channelOwnerFilter } from '../generated/dvpn/filters/index.js';
 import * as dvpn from '../generated/dvpn/index.js';
 import { validateNetwork, type Network } from '../version/version.js';
-import { checkNames } from '../validate/validate.js';
+import { checkCommitment, checkNames, InvalidConfigError } from '../validate/validate.js';
 import { streamAccrued } from './program.js';
 
 const NAMES: Readonly<Record<keyof ClientOptions, true>> = { commitment: true, network: true, rpc: true };
+const OPEN_CHANNEL_NAMES: Readonly<Record<keyof OpenChannelQuery, true>> = {
+  minContextSlot: true,
+  minRoom: true,
+  node: true,
+  nodeOpenedAt: true,
+  now: true,
+  owner: true,
+  signal: true,
+  voucherSigner: true,
+};
 
 /** The account in which the chain keeps its time. */
 // eslint-disable-next-line sentinel/no-address -- the same on every network
@@ -101,7 +111,9 @@ export class Client implements GrantSource {
 
   constructor(options: ClientOptions) {
     checkNames(options, NAMES);
-    const { commitment, network, rpc } = options;
+    const { commitment, rpc } = options;
+    if (commitment !== undefined) checkCommitment(commitment);
+    const network = { ...options.network };
     validateNetwork(network);
     this.network = network;
     this.#rpc = rpc;
@@ -231,7 +243,8 @@ export class Client implements GrantSource {
   }
 
   /** Finds a valid grant. `undefined` means that there is none; a failed read is an error. */
-  async findGrant(query: FindGrantQuery): Promise<Keyed<dvpn.Grant> | undefined> {
+  async findGrant({ ...query }: FindGrantQuery): Promise<Keyed<dvpn.Grant> | undefined> {
+    checkSlot(query.minContextSlot);
     const { owner, signer, subjects = [] } = query;
     const { programId } = this.network;
     const found = await Promise.all(
@@ -257,7 +270,11 @@ export class Client implements GrantSource {
    * counts only what the node has redeemed, so take off those that were signed since.
    */
   async findOpenChannels(query: OpenChannelQuery): Promise<readonly Keyed<dvpn.Channel>[]> {
+    checkNames(query, OPEN_CHANNEL_NAMES);
     const { minContextSlot, minRoom = 1n, node, nodeOpenedAt, owner, signal, voucherSigner } = query;
+    // Otherwise the list would be empty, and that means that no channel is open.
+    if (typeof nodeOpenedAt !== 'bigint') throw new InvalidConfigError('nodeOpenedAt is not a bigint');
+    if (!('voucherSigner' in query)) throw new InvalidConfigError('voucherSigner required, also when it is undefined');
     const now = query.now ?? unixSeconds(new Date());
     const filters = [channelOwnerFilter(owner), channelNodeFilter(node)];
     const channels = await this.channels.find(filters, { minContextSlot, signal });

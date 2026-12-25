@@ -1,7 +1,7 @@
 import { createRpc, createSolanaRpcApi, createSolanaRpcSubscriptions, DEFAULT_RPC_CONFIG } from '@solana/kit';
 import type { Rpc, RpcSubscriptions, RpcTransport, SolanaRpcApi, SolanaRpcSubscriptionsApi } from '@solana/kit';
 
-import { checkNames, checkTime, InvalidConfigError } from '../validate/validate.js';
+import { checkCommitment, checkNames, checkTime, InvalidConfigError } from '../validate/validate.js';
 import type { NetworkName } from '../version/version.js';
 import { createDoorTransport, doorOf } from './door.js';
 import type { Door, DoorTransport } from './door.js';
@@ -89,6 +89,7 @@ export function dialWs(config: RpcConfig): RpcSubscriptions<SolanaRpcSubscriptio
 export function newClient(config: RpcConfig, options: ClientOptions = {}): RpcClient {
   checkNames(config, NAMES);
   checkNames(options, OPTION_NAMES);
+  checkCommitment(config.commitment);
   const door = doorOf(config.url);
   const attempt = createAttempt(config, options.transport ?? fetchTransport(config.url));
   const transport = createDoorTransport({ attempt, door, off: config.useDoor === false });
@@ -99,10 +100,7 @@ export function newClient(config: RpcConfig, options: ClientOptions = {}): RpcCl
 /** Refuses a configuration that cannot work, with the name of the field. */
 export function validateRpcConfig(config: RpcConfig): void {
   checkNames(config, NAMES);
-  const commitment: string = config.commitment;
-  if (commitment !== 'confirmed' && commitment !== 'finalized') {
-    throw new InvalidConfigError('commitment oneof=confirmed finalized');
-  }
+  checkCommitment(config.commitment);
   checkTime('timeoutMs', config.timeoutMs);
   if (!URL.canParse(config.url)) throw new InvalidConfigError('url url');
   if (!URL.canParse(config.wsUrl)) throw new InvalidConfigError('wsUrl url');

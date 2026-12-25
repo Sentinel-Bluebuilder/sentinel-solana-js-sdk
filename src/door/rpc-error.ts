@@ -21,7 +21,8 @@ export class RpcError extends Error {
     super(message, details.cause === undefined ? undefined : { cause: details.cause });
     this.code = details.code;
     this.data = details.data;
-    this.retryAfterMs = details.retryAfterMs;
+    // The transport of an app can give anything. With NaN the door would rest for ever.
+    this.retryAfterMs = (details.retryAfterMs ?? -1) >= 0 ? details.retryAfterMs : undefined;
     this.status = details.status;
   }
 }

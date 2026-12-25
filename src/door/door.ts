@@ -234,7 +234,7 @@ async function call(parts: DoorTransportParts, request: DoorRequest, caller: Cal
     }
 
     last = await send(parts, request, { caller, isTry, methods });
-    if (last.status === HTTP_PAYMENT_REQUIRED) return { ...last, error: new RpcRefusedError('credit') };
+    if (isUnpaid(last)) return { ...last, error: new RpcRefusedError('credit') };
     if (again(methods, last.result, last.status)) continue;
 
     if (lostBefore || isAborted(caller) || !lostReadAgain(methods, last.result, last.error)) return last;
@@ -319,6 +319,14 @@ function isAborted({ signal }: Caller): boolean {
 
 function isTimeout(reason: unknown): boolean {
   return reason instanceof DOMException && reason.name === 'TimeoutError';
+}
+
+/**
+ * The server wants to be paid, and says nothing else. With a result or a code of its own in the answer it has looked at
+ * the call, and then only that answer tells what became of a payment.
+ */
+function isUnpaid({ error, status }: Ended): boolean {
+  return status === HTTP_PAYMENT_REQUIRED && error instanceof RpcError && error.code === undefined;
 }
 
 function methodsOf(payload: unknown): readonly string[] {

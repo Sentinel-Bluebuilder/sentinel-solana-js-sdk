@@ -17,6 +17,13 @@ export function checkAddress(name: string, value: unknown): void {
   if (typeof value !== 'string' || !isAddress(value)) throw new InvalidConfigError(`${name} is not an address`);
 }
 
+/** Refuses `processed` too: what it shows can be gone again. */
+export function checkCommitment(commitment: string): void {
+  if (commitment !== 'confirmed' && commitment !== 'finalized') {
+    throw new InvalidConfigError('commitment oneof=confirmed finalized');
+  }
+}
+
 /** Refuses what is no SHA-256: a transport that gets none takes any certificate. */
 export function checkFingerprint(fingerprint: string): void {
   if (!/^[0-9a-f]{64}$/.test(fingerprint)) throw new InvalidConfigError('fingerprint is not 64 small hex digits');

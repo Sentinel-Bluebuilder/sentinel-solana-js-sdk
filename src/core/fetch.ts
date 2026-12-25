@@ -10,7 +10,7 @@ import type {
   Rpc,
 } from '@solana/kit';
 
-import { checkNames } from '../validate/validate.js';
+import { checkNames, InvalidConfigError } from '../validate/validate.js';
 import { abortable } from './wait.js';
 import { inStep } from './wrap-error.js';
 
@@ -177,6 +177,14 @@ export class AccountReader<TValue> {
 /** Refuses a name that is not known: a misspelled `minContextSlot` would let an old answer pass. */
 export function checkFetchOptions(options: FetchOptions): void {
   checkNames(options, FETCH_NAMES);
+  checkSlot(options.minContextSlot);
+}
+
+/** Refuses null and numbers: with them an answer of any age would pass. */
+export function checkSlot(minContextSlot: unknown): void {
+  if (minContextSlot !== undefined && typeof minContextSlot !== 'bigint') {
+    throw new InvalidConfigError('minContextSlot is not a bigint');
+  }
 }
 
 /** Decodes the bytes of an account, after a look at what kind it is. */
@@ -231,7 +239,9 @@ function infoOf(
   slot: bigint,
   account: { readonly data: readonly [string, string]; readonly owner: Address } | null | undefined,
 ): AccountInfo {
-  if (!account) return { address, slot };
+  // Only null says that there is none. Without a word the answer is no answer.
+  if (account === undefined) throw new Error(`the answer says nothing about account ${address}`);
+  if (account === null) return { address, slot };
   return { address, data: getBase64Encoder().encode(account.data[0]), owner: account.owner, slot };
 }
 
