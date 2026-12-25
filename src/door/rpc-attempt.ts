@@ -112,7 +112,10 @@ export function createAttempt({ timeoutMs, url }: AttemptConfig, transport: RpcT
   };
 }
 
-/** Sends JSON with `fetch`, and keeps every integer exact. */
+/**
+ * Sends JSON with `fetch`, and keeps every integer exact. It follows no redirect: when nobody answers at the new address,
+ * that would read as proof that nothing was sent, but the first server had the transaction.
+ */
 export function fetchTransport(url: string): RpcTransport {
   const { address, headers } = addressOf(url);
 
@@ -121,6 +124,7 @@ export function fetchTransport(url: string): RpcTransport {
       body: stringifyJsonWithBigInts(payload),
       headers,
       method: 'POST',
+      redirect: 'manual',
       signal: signal ?? null,
     });
     const text = await response.text();
@@ -207,7 +211,8 @@ function readAnswer(payload: unknown, answer: Answer, calling: string): Answer {
   if (status !== undefined && status >= HTTP_FIRST_ERROR) {
     throw new RpcError(`${calling}: HTTP ${status.toString()}`, { retryAfterMs, status });
   }
-  throw new RpcLostError(`${calling}: the answer is not JSON-RPC`, { status });
+  const shown = status === undefined ? '' : `, HTTP ${status.toString()}`;
+  throw new RpcLostError(`${calling}: the answer is not JSON-RPC${shown}`, { status });
 }
 
 /** The message is the server's alone: a method name in it could be taken for something that the server said. */
@@ -250,11 +255,8 @@ function typedError(error: unknown, calling: string, clean: Clean): Error {
   const cause = cleanCause(error, clean);
   if (isSolanaError(error, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR)) {
     const { headers, statusCode: status } = error.context;
-    return new RpcError(`${calling}: HTTP ${status.toString()}`, {
-      cause,
-      retryAfterMs: retryAfterOf(headers),
-      status,
-    });
+    const retryAfterMs = retryAfterOf(headers);
+    return new RpcError(`${calling}: HTTP ${status.toString()}`, { cause, retryAfterMs, status });
   }
 
   const inner = error instanceof Error && error.cause instanceof Error ? `: ${error.cause.message}` : '';

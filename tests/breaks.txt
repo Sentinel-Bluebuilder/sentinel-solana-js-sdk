@@ -665,6 +665,7 @@
 524df548104a|src/key/key.ts|s/      await file\.close\(\);\n//|tests/key/key-on-disk.test.ts
 52712da86549|src/generated/dvpn/events/nodeDelisted.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 529278a47af9|src/core/tx-error.ts|s/if \(isOutput\(line\)\) clearCause\(stack\);//|tests/core/tx-error.test.ts
+52c6424f23e8|src/door/rpc-attempt.ts|s/redirect: 'manual',//|tests/tx/branches.test.ts
 52cb5d3c2f8e|src/session/amounts.ts|s/ && value >= 0n && / && /|tests/session/payer-guards.test.ts
 52d8ebe56c69|src/session/session.ts|s/  checkAmounts\(\{ rxBytes, txBytes \}\);\n//|tests/session/payer-guards.test.ts
 5300a6946664|src/api/transport.ts|s/state\.status !== HTTP_TOO_MANY_REQUESTS( \S\S)/true$1/|tests/side/api.test.ts

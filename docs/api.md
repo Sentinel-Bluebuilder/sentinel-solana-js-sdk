@@ -778,7 +778,8 @@ interface ClientOptions {
   /**
    * Carries every call in place of `fetch`: for a proxy, or for the app's own server. It must never send a
    * `sendTransaction` twice or to a second server: one of them may refuse what the other has taken, and the refusal
-   * would read as proof that nothing was sent. For the same reason it must not try again by itself after a failure.
+   * would read as proof that nothing was sent. For the same reason it must not try again by itself after a failure, and
+   * must not follow a redirect.
    */
   readonly transport?: RpcTransport;
 }

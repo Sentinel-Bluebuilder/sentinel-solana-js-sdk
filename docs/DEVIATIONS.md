@@ -132,6 +132,7 @@ A difference without a row is a fault. Each row is also a finding to offer to th
 | D120 | an answer that names a service which the program does not have is refused | `openSession` takes each well-formed name; the app looks at `peer.type` itself | this SDK has no tunnel code, so it has no list of services; the app keeps the session id and can close the session | T5/side-by-side-random |
 | D121 | a limit is a uint64, so it is never missing | `checkChannel` and `checkSubscription` refuse what is no bigint from 0 to 2^64 - 1 before they ask anything, and 0 is a limit like any other | plain JS can leave a limit out, and a comparison with undefined lets every price through | T4/missing-limit-is-no-permission |
 | D122 | no check before a channel is opened, see D43 | an address of the user account that belongs to another program counts as no credit | anybody can send SOL to the address, and the program opens a channel there all the same | T4/sol-at-the-user-address, T3/check-agrees/channel |
+| D123 | the HTTP client of the JSON-RPC library follows redirects | the client for the chain server follows none | when nobody answers at the new address, the error of that connection would read as proof that nothing was sent, but the first server had the transaction | T4/redirect-of-a-send |
 
 ## Stays Tested on purpose
 

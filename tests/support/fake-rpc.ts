@@ -26,6 +26,8 @@ export interface Fault {
   readonly arrives?: boolean;
   readonly body?: string;
   readonly code?: number;
+  /** Where a redirect goes. */
+  readonly location?: string;
   readonly message?: string;
   readonly result?: unknown;
   readonly status?: number;
@@ -172,6 +174,7 @@ export class FakeRpc {
     if (fault?.status !== undefined) {
       if (fault.arrives === true) this.#answer(call.method, call.params);
       response.statusCode = fault.status;
+      if (fault.location !== undefined) response.setHeader('location', fault.location);
       response.end(fault.body ?? '');
       return;
     }

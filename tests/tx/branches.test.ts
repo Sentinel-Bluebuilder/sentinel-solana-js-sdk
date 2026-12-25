@@ -1,4 +1,7 @@
 // Each branch of the steps before a send, of a preview and of `settle` that ends badly or waits.
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
 import { AccountRole, generateKeyPairSigner, partiallySignTransaction } from '@solana/kit';
 import type { Instruction, KeyPairSigner, TransactionSigner } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
@@ -525,7 +528,11 @@ describe('T4/too-many-calls-with-an-answer', () => {
   const coded = (code: number): string => `{"jsonrpc":"2.0","id":"1","error":{"code":${String(code)},"message":"no"}}`;
   const bodies = [RESULT, ...[-32002, -32603, -32429, -32005, -1].map(coded)];
   const each = [true, false].flatMap((useDoor) =>
-    [...bodies, coded(429), coded(-32602), ''].map((body) => ({ body, isAnswer: bodies.includes(body), useDoor })),
+    [...bodies, ...[429, -32600, -32601, -32602].map(coded), ''].map((body) => ({
+      body,
+      isAnswer: bodies.includes(body),
+      useDoor,
+    })),
   );
 
   it.each(each)(
@@ -596,4 +603,33 @@ describe('T4/paid-first-with-an-answer', () => {
     const { rpc } = newClient({ ...defaultRpcConfig('localnet'), url: fake.url });
     expect(await rpc.getSlot().send()).toBe(7n);
   });
+});
+
+describe('T4/redirect-of-a-send', () => {
+  /** An address where nobody listens. */
+  async function closedUrl(): Promise<string> {
+    const server = createServer();
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    await new Promise((resolve) => server.close(resolve));
+    return `http://127.0.0.1:${String(port)}/`;
+  }
+
+  it.each([301, 302, 303, 307, 308].flatMap((status) => [true, false].map((useDoor) => ({ status, useDoor }))))(
+    'status $status, door $useDoor: a server that took the payment and points elsewhere gets no second one',
+    async ({ status, useDoor }) => {
+      const setup = await setUp();
+      const { fake, newSender, signer } = setup;
+      const location = await closedUrl();
+      newBlockhashEachTry(fake);
+      fake.fault = (method, call) =>
+        method === 'sendTransaction' && call === 1 ? { arrives: true, location, status } : undefined;
+      const client = newClient({ ...defaultRpcConfig('localnet'), url: fake.url, useDoor });
+      const receipt = await newSender({ confirmTimeoutMs: 5_000, retries: 1 }, { client }).send(
+        signer,
+        payMyself(setup),
+      );
+      expect(fake.signatures).toEqual([receipt.signature]);
+    },
+  );
 });

@@ -109,3 +109,4 @@ a search without the signer of the vouchers is empty|src/program/client.ts|s/   
 a read client takes any commitment|src/program/client.ts|s/    if \(commitment !== undefined\) checkCommitment\(commitment\);\n//|tests/program/client.test.ts
 a read client uses the network of the app|src/program/client.ts|s/const network = \{ \.\.\.options\.network \}/const { network } = options/|tests/program/client.test.ts
 newClient takes any commitment|src/door/rpc.ts|s/(checkNames\(options, OPTION_NAMES\);\n)  checkCommitment\(config\.commitment\);\n/$1/|tests/door/rpc.test.ts
+a redirect of a send is followed|src/door/rpc-attempt.ts|s/redirect: 'manual',//|tests/tx/branches.test.ts
