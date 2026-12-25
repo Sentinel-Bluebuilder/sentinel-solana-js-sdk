@@ -133,6 +133,23 @@ long ago. Look at the account too when there is no record, if the bill could hav
 These records do not cover a paymaster: it has the signed payment before `beforeSend` is called. When its answer is lost,
 or the app is killed just then, there is no record, so both examples refuse one.
 
+## Paying during a session
+
+A session that is paid by vouchers needs a new one before the last is used up, or the node ends it. `Payer` of `…/payer`
+decides when, and for how much; it sends nothing itself:
+
+- `opening` gives the amount of the first voucher. After each one that the node took, call `recordIssued`.
+- `nextAt` says whether a voucher is due now. Ask it several times a second, with your own count of the usage.
+- `audit` compares what the node says with your own count, and throws when the node wants more than two honest counts can
+  differ. Then sign no more.
+- `closing` gives the last voucher: what was used, without the part that was signed ahead.
+
+It never asks for more than the escrow of the channel. A voucher says what the channel pays in all, so when one is lost,
+the next one pays it too, and nothing is paid twice.
+
+[`examples/pay-as-you-go.ts`](examples/pay-as-you-go.ts) does all of this for an open session. The count of the usage has
+to come from your own tunnel or clock, never from the node.
+
 ## When a payment fails
 
 The class of the error says what happened to the money. `CheckError` comes from the checks, the next five from

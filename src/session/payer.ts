@@ -363,7 +363,7 @@ export class Payer {
     if (nowMs < this.#notBeforeMs) return false;
 
     const leadOwed = this.#owed(lead);
-    const sinceMs = this.#lastIssueMs === undefined ? Infinity : nowMs - this.#lastIssueMs;
+    const sinceMs = this.#lastIssueMs === undefined ? Infinity : since(this.#lastIssueMs, nowMs);
     let isLow = left < leadOwed / HALF;
     if (this.#intervalMs < VOUCHER_INTERVAL_MS) {
       // The node takes vouchers often: small steps at each interval.
@@ -394,13 +394,13 @@ export class Payer {
   #observe(own: bigint, nowMs: number): void {
     const isLater = this.#rateAtMs === undefined || nowMs > this.#rateAtMs;
     if (this.#rateAtMs !== undefined && isLater) {
-      this.#rate *= LEFT_AFTER_HALF_LIFE ** (seconds(nowMs - this.#rateAtMs) / seconds(LEAD_HALF_LIFE_MS));
+      this.#rate *= LEFT_AFTER_HALF_LIFE ** (seconds(since(this.#rateAtMs, nowMs)) / seconds(LEAD_HALF_LIFE_MS));
     }
 
     // From the newest sample that is a second old, or the oldest one of a young session.
-    const from = this.#samples.filter(({ atMs }) => nowMs - atMs >= SUSTAINED_MS).at(-1) ?? this.#samples[0];
+    const from = this.#samples.filter(({ atMs }) => since(atMs, nowMs) >= SUSTAINED_MS).at(-1) ?? this.#samples[0];
     if (from !== undefined && own >= from.amount) {
-      const spanMs = nowMs - from.atMs;
+      const spanMs = since(from.atMs, nowMs);
       const delta = own - from.amount;
       if ((spanMs >= RATE_MIN_SPAN_MS && delta >= RATE_MIN_DELTA) || spanMs >= SUSTAINED_MS) {
         this.#rate = Math.max(this.#rate, Number(delta) / seconds(Math.max(spanMs, SUSTAINED_MS)));
@@ -409,7 +409,7 @@ export class Payer {
 
     if (isLater) this.#rateAtMs = nowMs;
     const samples = [...this.#samples, { amount: own, atMs: nowMs }];
-    const firstKept = samples.findIndex(({ atMs }) => nowMs - atMs <= RATE_WINDOW_MS);
+    const firstKept = samples.findIndex(({ atMs }) => since(atMs, nowMs) <= RATE_WINDOW_MS);
     this.#samples = samples.slice(firstKept);
   }
 
@@ -458,4 +458,12 @@ function seconds(ms: number): number {
   const ns = Math.round(ms * NS_PER_MS);
   const whole = Math.trunc(ns / NS_PER_SECOND);
   return whole + (ns - whole * NS_PER_SECOND) / NS_PER_SECOND;
+}
+
+/**
+ * The time between two moments, to the nanosecond. `performance.now()` gives parts of a millisecond, and the difference of
+ * two such numbers can come out just below the limit that it is compared with.
+ */
+function since(fromMs: number, toMs: number): number {
+  return Math.round((toMs - fromMs) * NS_PER_MS) / NS_PER_MS;
 }
