@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"reflect"
 
+	bin "github.com/gagliardetto/binary"
 	"github.com/solana-foundation/solana-go/v2"
 
-	"github.com/sentinel-official/sentinel-go-sdk/v3/sdktest"
 	"github.com/sentinel-official/sentinel-programs/clients/go/distributor"
 	"github.com/sentinel-official/sentinel-programs/clients/go/dvpn"
 )
@@ -102,7 +102,10 @@ func accounts(idlFolder, program string) ([]any, error) {
 			fill(value, random, item.mode)
 			item.apply(value, random)
 
-			data := sdktest.EncodeAccount(account.Discriminator, oneOf[sdktest.BorshMarshaler](value))
+			data, err := encodeAccount(account.Discriminator, value)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", account.Name, err)
+			}
 
 			// The reader of Go finds the account by its own discriminator, and has to read the same values.
 			parsed, err := parse(data)
@@ -115,8 +118,12 @@ func accounts(idlFolder, program string) ([]any, error) {
 				return nil, fmt.Errorf("%s was read as %s", account.Name, again.Type())
 			}
 
-			marshaler := oneOf[sdktest.BorshMarshaler](again)
-			if !bytes.Equal(sdktest.EncodeAccount(account.Discriminator, marshaler), data) {
+			dataAgain, err := encodeAccount(account.Discriminator, again)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", account.Name, err)
+			}
+
+			if !bytes.Equal(dataAgain, data) {
 				return nil, fmt.Errorf("%s: Go does not read back what it wrote", account.Name)
 			}
 
@@ -127,6 +134,27 @@ func accounts(idlFolder, program string) ([]any, error) {
 	}
 
 	return out, nil
+}
+
+// encodeAccount lets the generated client of Go write the account. EncodeAccount of the sdktest package of the Go SDK
+// does the same, but that package brings a test chain and over 20 modules with it.
+func encodeAccount(discriminator [8]byte, account reflect.Value) ([]byte, error) {
+	marshaler, ok := account.Interface().(interface {
+		MarshalWithEncoder(encoder *bin.Encoder) error
+	})
+	if !ok {
+		return nil, fmt.Errorf("%s has no encoder", account.Type())
+	}
+
+	var out bytes.Buffer
+
+	out.Write(discriminator[:])
+
+	if err := marshaler.MarshalWithEncoder(bin.NewBorshEncoder(&out)); err != nil {
+		return nil, err
+	}
+
+	return out.Bytes(), nil
 }
 
 // apply sets what the case asks for, in all fields of value.
