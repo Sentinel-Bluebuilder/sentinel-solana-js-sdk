@@ -74,3 +74,9 @@
 {"date":"2026-12-25","case":"T5/reads","run":"public run 51686374225","result":"19 of 19 on 8a2bdf1"}
 {"date":"2026-12-25","case":"T9/mutation","run":"public run 51691992365","result":"success on 8a2bdf1: 93.4 %, 5987 of 6407 changes noticed in 64 files, every file at 85 % or more, lowest door/door-limit 85.4"}
 {"date":"2026-12-25","case":"suite","run":"public run 51710872479","result":"f6ccd3d: Linux 3860, macOS 3860, Windows 3675 passed, 0 failed"}
+{"date":"2026-12-25","case":"T5/reads","run":"public run 51712202567","result":"19 of 19 on f6ccd3d"}
+{"date":"2026-12-25","case":"breaks","run":"public run 51712459172","result":"1495 of 1495 noticed on f6ccd3d, no unknown names"}
+{"date":"2026-12-25","case":"T4/kora-server","run":"public run 51713690468","result":"6 of 6 on f6ccd3d"}
+{"date":"2026-12-25","case":"T8/environments","run":"public run 51714217274","result":"success on f6ccd3d, suite 3860 passed"}
+{"date":"2026-12-25","case":"T15/drift","run":"public run 51713951737","result":"29 of 29 on f6ccd3d"}
+{"date":"2026-12-25","case":"T9/mutation","run":"public run 51714729543","result":"success on f6ccd3d: 94.6 %, 6072 of 6418 in 64 files, lowest core/guard-log 85.7"}
