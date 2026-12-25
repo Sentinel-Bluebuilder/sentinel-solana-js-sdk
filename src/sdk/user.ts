@@ -57,9 +57,12 @@ export function newUser(client: Client): User {
     openSubscription: ({ plan }) => openSubscription(client, plan),
     startCloseChannel: builder(client, dvpn.getStartCloseChannelInstructionAsync),
     updateGrant: changer(client, dvpn.getUpdateGrantInstruction, {
-      allowance: null,
-      expiresAt: null,
-      permissions: null,
+      others: { grant: true, signer: true },
+      unchanged: {
+        allowance: null,
+        expiresAt: null,
+        permissions: null,
+      },
     }),
     withdrawBalance: builder(client, dvpn.getWithdrawUserBalanceInstructionAsync),
   };

@@ -110,8 +110,8 @@ payer grace of the node: longer|src/session/payer.ts|s/CREDIT_GRACE_MS = 2_000/C
 payer time: the difference of two times is not rounded|src/session/payer.ts|s/return Math\.round\(\(toMs - fromMs\) \* NS_PER_MS\) \/ NS_PER_MS/return toMs - fromMs/|tests/session/payer-fine-clock.test.ts
 the deposit is not checked at the start|src/session/payer.ts|s/checkAmounts\(\{ block, escrow, price/checkAmounts({ block, price/|tests/session/payer-guards.test.ts
 the new deposit is not checked|src/session/payer.ts|s/    checkAmounts\(\{ escrow \}\);\n//|tests/session/payer-guards.test.ts
-an amount can be larger than the chain can hold|src/session/amounts.ts|s/ && amount <= MAX_U64\)/)/|tests/session/payer-guards.test.ts
-an amount can be less than nothing|src/session/amounts.ts|s/ && amount >= 0n && / && /|tests/session/payer-guards.test.ts
+an amount can be larger than the chain can hold|src/session/amounts.ts|s/ && value <= MAX_U64;/;/|tests/session/payer-guards.test.ts
+an amount can be less than nothing|src/session/amounts.ts|s/ && value >= 0n && / && /|tests/session/payer-guards.test.ts
 what is resumed is not checked|src/session/payer.ts|s/    checkAmounts\(\{ paid, settled \}\);\n//|tests/session/payer-guards.test.ts
 what was issued is not checked|src/session/payer.ts|s/    checkAmounts\(\{ cumulative \}\);\n//|tests/session/payer-guards.test.ts
 the tolerance is not checked|src/session/payer.ts|s/if \(!Number\.isInteger\(tolerancePercent\)[^\n]*\{/if (false) {/|tests/session/payer-guards.test.ts

@@ -15,6 +15,7 @@ import { findCause, inStep, wrapError } from '../core/wrap-error.js';
 import { neverConnected } from '../door/rpc-attempt.js';
 import { NotHandedOverError } from '../tx/paymaster.js';
 import type { FeeTransfer, Paymaster } from '../tx/paymaster.js';
+import { isAmount } from '../session/amounts.js';
 import { checkNames, InvalidConfigError } from '../validate/validate.js';
 import { Client, isFree } from './client.js';
 import type { PayerSigner } from './client.js';
@@ -109,8 +110,8 @@ export class Kora implements Paymaster {
 
   constructor(rpc: Rpc<GetAccountInfoApi>, config: KoraConfig) {
     checkNames(config, NAMES);
-    // Also when it is missing: without a number there would be no limit.
-    if (!(config.maxFeeBaseUnits >= 0n)) throw new InvalidConfigError('maxFeeBaseUnits gte=0');
+    // Also when it is missing or null: without a number there would be no limit.
+    if (!isAmount(config.maxFeeBaseUnits)) throw new InvalidConfigError('maxFeeBaseUnits gte=0');
     if (!URL.canParse(config.endpoint)) throw new InvalidConfigError('endpoint must be a URL');
     if (!HEADER_VALUE.test(config.apiKey?.trim() ?? '')) {
       throw new InvalidConfigError('apiKey has a character that no header can carry');

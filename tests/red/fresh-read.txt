@@ -5,7 +5,7 @@ a payment is remembered one block less|src/tx/confirm.ts|s/<= REMEMBERED_SLOTS/<
 a payment is remembered one block more|src/tx/confirm.ts|s/REMEMBERED_SLOTS = 130n/REMEMBERED_SLOTS = 131n/|tests/tx/confirm.test.ts
 the list of the app is used, not a copy|src/tx/tx.ts|s/instructions: instructions\.map\(copyOf\)/instructions/|tests/tx/fresh-read.test.ts
 the accounts of the app are used, not a copy|src/tx/tx.ts|s/accounts\.map\(\(account\) => \(\{ \.\.\.account \}\)\)/accounts/|tests/tx/fresh-read.test.ts
-the data of the app are used, not a copy|src/tx/tx.ts|s/data: new Uint8Array\(data\)/data/|tests/tx/fresh-read.test.ts
+the data of the app are used, not a copy|src/tx/tx.ts|s/data: new Uint8Array\(data\.buffer, data\.byteOffset, data\.byteLength\)\.slice\(\)/data/|tests/tx/fresh-read.test.ts
 a send looks at the list and the options after the first wait|src/tx/tx.ts|s/(      job = this\.#job\([^\n]+\n)(      await this\.#checkNetwork\(context\);\n)/$2$1/|tests/tx/fresh-read.test.ts
 a preview looks at the list after the first wait|src/tx/tx.ts|s/(      const job = this\.#job\([^\n]+\n)(      await this\.#checkNetwork\(context\);\n)/$2$1/|tests/tx/fresh-read.test.ts
 the record goes to a function that was given after the call|src/tx/tx.ts|s/sendWithRetries\(job, beforeSend\);/sendWithRetries(job, options.beforeSend);/|tests/tx/fresh-read.test.ts

@@ -42,7 +42,7 @@ the store of the second sender is not asked|src/tx/tx.ts|s/    await record\(bef
 the server makes its own check too|src/tx/tx.ts|s/skipPreflight: true/skipPreflight: false/|tests/tx/tx.test.ts
 a network without a program passes|src/version/version.ts|s/  checkAddress\('programId', programId\);\n//|tests/version/version.test.ts
 a network without a token passes|src/version/version.ts|s/  checkAddress\('mint', mint\);\n//|tests/version/version.test.ts
-a sender does not look at its network|src/tx/tx.ts|s/    validateNetwork\(options.network\);\n//|tests/version/version.test.ts
+a sender does not look at its network|src/tx/tx.ts|s/    validateNetwork\(network\);\n//|tests/version/version.test.ts
 a client looks only at the name|src/program/client.ts|s/validateNetwork\(network\);//|tests/version/version.test.ts
 the distributor of a sender is not looked at|src/tx/tx.ts|s/    if \(options.distributorId !== undefined\) checkAddress[^\n]*\n//|tests/version/version.test.ts
 a failed payment does not name the earlier try|src/tx/errors.ts|s/details\.priorIndeterminate\n      \?/false\n      ?/|tests/tx/faults.test.ts

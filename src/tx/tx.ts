@@ -16,6 +16,7 @@ import { RpcRefusedError } from '../door/rpc-error.js';
 import { DISTRIBUTOR_PROGRAM_ADDRESS } from '../generated/distributor/index.js';
 import { withLane } from '../lane/lane.js';
 import { DEFAULT_MAX_TRANSACTION_BYTES } from '../program/batch.js';
+import { isAmount } from '../session/amounts.js';
 import { checkAddress, checkNames, checkTime, InvalidConfigError, MAX_TIMER_MS } from '../validate/validate.js';
 import { validateNetwork, type Network } from '../version/version.js';
 import { confirm, fetchLandedLogs, inFlightOf, limitedRpc, present } from './confirm.js';
@@ -187,17 +188,18 @@ export class Sender {
   #rentPayer: Address | undefined;
   readonly #transport: DoorTransport;
 
-  constructor(options: SenderOptions) {
+  constructor({ ...options }: SenderOptions) {
     checkNames(options, SENDER_NAMES);
-    validateNetwork(options.network);
+    const network = { ...options.network };
+    validateNetwork(network);
     if (options.distributorId !== undefined) checkAddress('distributorId', options.distributorId);
-    this.config = { ...DEFAULT_TX_CONFIG, ...options.config };
+    this.config = Object.freeze({ ...DEFAULT_TX_CONFIG, ...options.config });
     validateTxConfig(this.config);
     this.#log = guardLog(options.log ?? ((): void => undefined));
-    this.#options = options;
+    this.#options = { ...options, network };
     this.#programIds = {
       distributor: options.distributorId ?? DISTRIBUTOR_PROGRAM_ADDRESS,
-      dvpn: options.network.programId,
+      dvpn: network.programId,
     };
     this.#transport = withLane(options.client.transport, 'money');
   }
@@ -253,6 +255,7 @@ export class Sender {
     let job: Job;
     try {
       checkNames(options, SEND_NAMES);
+      checkSendOptions(options);
       // Before the first wait: what the app changes after the call belongs to its next payment.
       job = this.#job(signer, instructions, { context, options });
       await this.#checkNetwork(context);
@@ -344,9 +347,9 @@ export function validateTxConfig(config: TxConfig): void {
     [['confirmed', 'finalized'].includes(config.commitment), 'commitment oneof=confirmed finalized'],
     [isWithin(config.computeUnitMarginPercent, 0, MAX_PERCENT), 'computeUnitMarginPercent max=100'],
     [isWithin(config.loadedDataLimitBytes, 1), 'loadedDataLimitBytes gt=0'],
-    [config.maxPriorityFeeLamports >= 0n, 'maxPriorityFeeLamports gte=0'],
+    [isAmount(config.maxPriorityFeeLamports), 'maxPriorityFeeLamports gte=0'],
     [isWithin(config.maxTransactionBytes, 1), 'maxTransactionBytes gt=0'],
-    [config.priorityFeeLamports >= 0n, 'priorityFeeLamports gte=0'],
+    [isAmount(config.priorityFeeLamports), 'priorityFeeLamports gte=0'],
     [['auto', 'fixed', 'never'].includes(config.priorityFeeMode), 'priorityFeeMode oneof=auto fixed never'],
     [isWithin(config.retries, 0), 'retries gte=0'],
   ];
@@ -362,6 +365,20 @@ function checkLabel(label: unknown): void {
   }
 }
 
+/** With a paymaster a wrong `beforeSend` would be noticed only after the paymaster has the transaction. */
+function checkSendOptions({
+  beforeSend,
+  version,
+}: {
+  readonly beforeSend?: unknown;
+  readonly version?: unknown;
+}): void {
+  if (beforeSend !== undefined && typeof beforeSend !== 'function') {
+    throw new InvalidConfigError('beforeSend is not a function');
+  }
+  if (![undefined, 0, 1].includes(version as number | undefined)) throw new InvalidConfigError('version oneof=0 1');
+}
+
 /** The same instruction in objects of its own. A signer stays the one that it is. */
 function copyOf({ accounts, data, programAddress }: Instruction): Instruction {
   // Of a text or a number the copy would be empty, or zeros, without a word.
@@ -369,7 +386,7 @@ function copyOf({ accounts, data, programAddress }: Instruction): Instruction {
   return {
     programAddress,
     ...(accounts && { accounts: accounts.map((account) => ({ ...account })) }),
-    ...(data && { data: new Uint8Array(data) }),
+    ...(data && { data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice() }),
   };
 }
 

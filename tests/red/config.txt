@@ -6,11 +6,11 @@ the names of a sender are not looked at|src/tx/tx.ts|s/  checkNames\(config, DEF
 the names are not looked at in the check of the server|src/door/rpc.ts|s/(validateRpcConfig\(config: RpcConfig\): void \{\n)  checkNames\(config, NAMES\);\n/$1/|tests/door/rpc.test.ts
 the names are not looked at by a new client|src/door/rpc.ts|s/(\): RpcClient \{\n)  checkNames\(config, NAMES\);\n/$1/|tests/door/rpc.test.ts
 the names of a paymaster are not looked at|src/paymaster/kora.ts|s/    checkNames\(config, NAMES\);\n//|tests/paymaster/kora.test.ts
-a paymaster without a limit is taken|src/paymaster/kora.ts|s/    if \(!\(config\.maxFeeBaseUnits >= 0n\)\)[^\n]*\n//|tests/paymaster/kora.test.ts
+a paymaster without a limit is taken|src/paymaster/kora.ts|s/    if \(!isAmount\(config\.maxFeeBaseUnits\)\)[^\n]*\n//|tests/paymaster/kora.test.ts
 reading a transaction has no limit of its own|src/door/door-limit.ts|s/  \['getTransaction', LIMIT_LOW\],\n//|tests/door/door-limit.test.ts
 the options of a sender are not looked at|src/tx/tx.ts|s/    checkNames\(options, SENDER_NAMES\);\n//|tests/tx/tx.test.ts
 the options of a preview are not looked at|src/tx/tx.ts|s/      checkNames\(options, PREVIEW_NAMES\);\n//|tests/tx/tx.test.ts
-the options of a send are not looked at|src/tx/tx.ts|s/      checkNames\(options, SEND_NAMES\);\n(      \/\/ Before)/$1/|tests/tx/tx.test.ts
+the options of a send are not looked at|src/tx/tx.ts|s/      checkNames\(options, SEND_NAMES\);\n//|tests/tx/tx.test.ts
 the options of a client for calls are not looked at|src/door/rpc.ts|s/  checkNames\(options, OPTION_NAMES\);\n//|tests/door/rpc.test.ts
 the options of a client for reads are not looked at|src/program/client.ts|s/    checkNames\(options, NAMES\);\n//|tests/program/client.test.ts
 a client without a pin is made for a node|src/nodeapi/nodeapi.ts|s/  checkFingerprint\(fingerprint\);\n//|tests/nodeapi/nodeapi.test.ts

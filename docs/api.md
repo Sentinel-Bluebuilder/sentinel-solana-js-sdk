@@ -917,7 +917,7 @@ Sends transactions, one receipt or one `SendError` for each. Keep one sender for
 ```typescript
 class Sender {
   readonly config: TxConfig;
-  constructor(options: SenderOptions);
+  constructor({ ...options }: SenderOptions);
   preview(signer: TransactionSigner, instructions: readonly Instruction[], options: PreviewOptions = {}): Promise<CostPreview>;
   rentPayer(signer: Address, signal?: AbortSignal): Promise<Address>;
   send(signer: TransactionSigner, instructions: readonly Instruction[], options: SendOptions = {}): Promise<Receipt>;

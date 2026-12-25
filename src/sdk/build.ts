@@ -3,6 +3,7 @@ import type { Address, HasAddress, Instruction } from '@solana/kit';
 import { withProgramId } from '../core/instruction.js';
 import { validateBatch, type BatchKind } from '../program/batch.js';
 import { remainingAccounts, type Client } from '../program/client.js';
+import { checkNames } from '../validate/validate.js';
 
 /** What the SDK knows itself. */
 type Known = 'mint' | 'ownerToken' | 'vault';
@@ -50,6 +51,11 @@ export type BuildChange<TBuilder> = (
     Partial<Pick<InputOf<TBuilder>, Changeable<InputOf<TBuilder>>>>,
 ) => Promise<Instruction>;
 
+interface Fields<TInput> {
+  readonly others: Readonly<Record<Exclude<keyof BuildInput<TInput>, Changeable<TInput>>, true>>;
+  readonly unchanged: Readonly<Record<Changeable<TInput>, null>>;
+}
+
 interface Payers {
   readonly authority?: HasAddress;
   readonly granter?: HasAddress;
@@ -65,7 +71,9 @@ export function batchBuilder<TBuilder extends Builder>(
   build: TBuilder,
 ): BuildBatch<TBuilder> {
   const buildOne = builder(client, build);
-  return async (input) => {
+  return async (given) => {
+    // Before the first wait: an amount that the app changes meanwhile would stand beside another account.
+    const input = copyLists(given);
     const { subjects } = input;
     validateBatch(kind, subjects);
     return withProgramId(await buildOne(input), client.network.programId, remainingAccounts(subjects));
@@ -98,13 +106,28 @@ export function builder<TBuilder extends Builder>(
   };
 }
 
-/** Like `builder`, for an instruction that changes something. `unchanged` names every field that may be left out. */
+/**
+ * Like `builder`, for an instruction that changes something. `unchanged` names every field that may be left out, and
+ * `others` all the rest: a misspelt field would be left as it is without a word.
+ */
 export function changer<TBuilder extends Builder>(
   client: Client,
   build: TBuilder,
-  unchanged: Readonly<Record<Changeable<InputOf<TBuilder>>, null>>,
+  { others, unchanged }: Fields<InputOf<TBuilder>>,
 ): BuildChange<TBuilder> {
   const buildAll = builder(client, build);
   // Together the two parts are the whole input, which the compiler cannot see for a type that is still open.
-  return (input) => buildAll({ ...unchanged, ...input } as never);
+  return async (input) => {
+    checkNames(input, { ...unchanged, ...others });
+    return buildAll({ ...unchanged, ...input } as never);
+  };
+}
+
+/** The same input with lists of its own. */
+function copyLists<TInput extends object>(input: TInput): TInput {
+  const entries = Object.entries(input).map(([name, value]: [string, unknown]) => [
+    name,
+    Array.isArray(value) ? structuredClone(value) : value,
+  ]);
+  return Object.fromEntries(entries) as TInput;
 }

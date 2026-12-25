@@ -164,7 +164,7 @@ interface TokenAccount {
 }
 
 /** Makes every free check before a channel is opened and paid for. */
-export async function checkChannel(client: Client, query: ChannelQuery): Promise<Checked<ChannelPlan>> {
+export async function checkChannel(client: Client, { ...query }: ChannelQuery): Promise<Checked<ChannelPlan>> {
   const { escrow, node: nodeAddress, signer } = query;
   // A copy: what is checked here is what is paid by, also when the app changes its object meanwhile.
   const terms = { ...query.terms };
@@ -215,7 +215,10 @@ export async function checkChannel(client: Client, query: ChannelQuery): Promise
 }
 
 /** Makes every free check before a subscription is opened and paid for. */
-export async function checkSubscription(client: Client, query: SubscriptionQuery): Promise<Checked<SubscriptionPlan>> {
+export async function checkSubscription(
+  client: Client,
+  { ...query }: SubscriptionQuery,
+): Promise<Checked<SubscriptionPlan>> {
   const { maxPrice, signer } = query;
   checkAmounts({ maxPrice });
   const { owner = signer.address, rentPayer = signer } = query;
