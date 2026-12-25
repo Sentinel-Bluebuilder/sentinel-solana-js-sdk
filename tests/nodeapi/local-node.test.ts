@@ -156,6 +156,20 @@ async function rent(node: Address): Promise<void> {
   await send(await sdk.operator.openLease({ ...shared, escrow: ESCROW, leaseId, node, provider, terms }));
 }
 
+/** The next event of this name. The node may ask for its voucher again before that. */
+async function nextOf(
+  events: ReturnType<typeof nodeapi.decodeEvents>,
+  name: nodeapi.NodeEvent['name'],
+): Promise<nodeapi.NodeEvent> {
+  for (;;) {
+    const { done, value } = await events.next();
+    if (done === true) throw new Error(`the node told no ${name}`);
+    const event = nodeapi.decodeEvent(value);
+    if (event?.name === name) return event;
+    if (event !== undefined) expect(event.name).toBe(nodeapi.EVENT_VOUCHER_REQUEST);
+  }
+}
+
 async function talkTo(nodeAddress: Address): Promise<nodeapi.NodeApi> {
   const transport = newNodeTransport(PRIVATE);
   const { value: node } = await sdk.read.nodes.fetch(nodeAddress);
@@ -203,18 +217,20 @@ describe.skipIf(DAEMON === undefined)('T6/local-node', { timeout: 60_000 }, () =
     expect(await api.releaseTickets(lease, { tickets: [ticket] })).toEqual(first);
   });
 
-  it('tells those who listen that the lease is closing, and why', async () => {
-    const stream = await api.getLeaseEvents(lease, { signal: AbortSignal.timeout(45_000) });
+  it('asks for a voucher when a lease is not paid, and tells when it closes and why', async () => {
+    const events = nodeapi.decodeEvents(await api.getLeaseEvents(lease, { signal: AbortSignal.timeout(45_000) }));
+    const { ledger } = await api.getLease(lease);
+    const asked = await nextOf(events, nodeapi.EVENT_VOUCHER_REQUEST);
+    expect(ledger).toMatchObject({ basis: 'per_hour', cumulativeBaseUnits: 0n, status: 'open' });
+    expect(asked).toMatchObject({ data: { ledger }, name: nodeapi.EVENT_VOUCHER_REQUEST });
+
     await send(await sdk.operator.startCloseLease({ lease, provider, signer: owner }));
     // The node looks at the chain when it is asked.
     expect((await api.getLease(lease)).ledger.status).toBe('closing');
-
-    const told: nodeapi.NodeEvent[] = [];
-    for await (const event of nodeapi.decodeEvents(stream)) {
-      const known = nodeapi.decodeEvent(event);
-      if (known !== undefined) told.push(known);
-      if (known?.name === nodeapi.EVENT_CLOSED) break;
-    }
-    expect(told).toEqual([{ data: { reason: nodeapi.REASON_POSITION_CLOSING }, name: nodeapi.EVENT_CLOSED }]);
+    expect(await nextOf(events, nodeapi.EVENT_CLOSED)).toEqual({
+      data: { reason: nodeapi.REASON_POSITION_CLOSING },
+      name: nodeapi.EVENT_CLOSED,
+    });
+    await events.return();
   });
 });

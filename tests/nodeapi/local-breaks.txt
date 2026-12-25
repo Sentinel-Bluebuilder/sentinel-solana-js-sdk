@@ -4,3 +4,5 @@
 3|src/nodeapi/events.ts|s/case EVENT_CLOSED:/case EVENT_CLOSED.toUpperCase():/|tests/nodeapi/local-node.test.ts
 4|src/nodeapi/events.ts|s/if \(event\.isComment\)/if (!event.isComment)/|tests/nodeapi/local-node.test.ts
 5|src/nodeapi/events.ts|s/decodeJson\(closedEventSchema, /decodeJson(voucherRequestEventSchema, /|tests/nodeapi/local-node.test.ts
+6|src/nodeapi/events.ts|s/case EVENT_VOUCHER_REQUEST:/case EVENT_VOUCHER_REQUEST.toUpperCase():/|tests/nodeapi/local-node.test.ts
+7|src/nodeapi/events.ts|s/decodeJson\(voucherRequestEventSchema, /decodeJson(closedEventSchema, /|tests/nodeapi/local-node.test.ts
