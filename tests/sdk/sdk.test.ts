@@ -717,6 +717,126 @@ describe('T4/sol-at-the-user-address', () => {
   });
 });
 
+describe('T4/query-changed-meanwhile', () => {
+  it('a check of a channel goes by what it was given', async () => {
+    const value = {
+      bump: 0,
+      channelId: zeros(32),
+      closeStartedAt: 0n,
+      escrow: 10n,
+      mode: dvpn.POSITION_MODE_VOUCHER,
+      node: NODE,
+      nodeOpenedAt: 5n,
+      openedAt: 0n,
+      opener: OWNER.address,
+      owner: OWNER.address,
+      ratePerHour: 0n,
+      redeemed: 0n,
+      rentRecipient: ANY,
+      reserved: zeros(32),
+      status: dvpn.POSITION_STATUS_OPEN,
+      streamBase: 0n,
+      streamStartedAt: 0n,
+      voucherSigner: VOUCHER_KEY,
+    };
+    fake.set(addressOf(50), PROGRAM, dvpn.getChannelEncoder().encode(value));
+    const query = { ...channel() };
+    const check = sdk.user.checkChannel(query);
+    Object.assign(query, { allowAnother: true });
+    expect(await reasonOf(check)).toBe('channelExists');
+  });
+
+  it('another signer does not take the place of the one without a grant', async () => {
+    const forChannel = { ...channel({ owner: OWNER.address, signer: OTHER }) };
+    const forPlan = { maxPrice: 500n, owner: OWNER.address, plan: PLAN, signer: OTHER };
+    const checks = [sdk.user.checkChannel(forChannel), sdk.user.checkSubscription(forPlan)];
+    for (const query of [forChannel, forPlan]) Object.assign(query, { signer: OWNER });
+    expect(await Promise.all(checks.map(reasonOf))).toEqual(['grantMissing', 'grantMissing']);
+  });
+
+  it('a signal that is put in later does not stop a check of a plan', async () => {
+    const query = { maxPrice: 500n, plan: PLAN, signer: OWNER };
+    const check = sdk.user.checkSubscription(query);
+    Object.assign(query, { signal: AbortSignal.abort(new Error('too late')) });
+    await expect(check).resolves.toBeDefined();
+  });
+});
+
+describe('T4/batch-changed-meanwhile', () => {
+  const bill = (cumulativeAmount: bigint): dvpn.VoucherArgs => ({
+    cumulativeAmount,
+    signature: new Uint8Array(64).fill(Number(cumulativeAmount)),
+  });
+  const amounts = (): object => ({ amounts: [1n, 2n] });
+  const vouchers = (): object => ({ vouchers: [bill(1n), bill(2n)] });
+  const nothing = (): object => ({});
+
+  it.each([
+    ['fundChannels', 'user', amounts],
+    ['fundLeases', 'operator', amounts],
+    ['redeemChannelStreams', 'operator', nothing],
+    ['redeemChannelVouchers', 'operator', vouchers],
+    ['redeemLeaseStreams', 'operator', nothing],
+    ['redeemLeaseVouchers', 'operator', vouchers],
+    ['sweepNodeFees', 'operator', nothing],
+    ['sweepProviderFees', 'operator', nothing],
+  ] as const)('%s takes the lists as they were at the call', async (name, part, lists) => {
+    const build = (sdk[part] as unknown as Record<string, (input: object) => Promise<Instruction>>)[name];
+    if (build === undefined) throw new Error(`${name} is missing`);
+    const newInput = (): Record<string, unknown> => ({
+      node: NODE,
+      owner: OWNER.address,
+      provider: PROVIDER,
+      signer: OWNER,
+      subjects: [addressOf(10), addressOf(11)],
+      treasury: ANY,
+      ...lists(),
+    });
+    const wanted = await build(newInput());
+
+    const replaced = newInput();
+    const made = build(replaced);
+    for (const list of Object.values(replaced)) if (Array.isArray(list)) list.reverse();
+    expect(await made).toEqual(wanted);
+
+    // A voucher is an object of its own in the list, and its signature another one.
+    const filled = newInput();
+    const madeOfFilled = build(filled);
+    for (const voucher of (filled['vouchers'] ?? []) as { cumulativeAmount: bigint; signature: Uint8Array }[]) {
+      voucher.cumulativeAmount = 9n;
+      voucher.signature.fill(9);
+    }
+    expect(await madeOfFilled).toEqual(wanted);
+  });
+});
+
+describe('T4/unknown-field-of-a-change', () => {
+  it.each([
+    ['setParams', () => sdk.admin.setParams({ authority: OWNER, feeBp: 1 } as never)],
+    ['updateGrant', () => sdk.user.updateGrant({ allowence: 1n, grant: ANY, signer: OWNER } as never)],
+    ['updateNode', () => sdk.operator.updateNode({ node: NODE, price: 1n, signer: OWNER } as never)],
+    [
+      'updatePlan',
+      () => sdk.operator.updatePlan({ plan: PLAN, prices: 1n, provider: PROVIDER, signer: OWNER } as never),
+    ],
+    [
+      'updateProvider',
+      () => sdk.operator.updateProvider({ provider: PROVIDER, signer: OWNER, url: zeros(0) } as never),
+    ],
+  ])('%s refuses it', async (_, change) => {
+    await expect(change()).rejects.toThrow('is not known');
+  });
+
+  it('a grant beside the signer is known', async () => {
+    const [grant, one] = [ANY, { grant: ANY, signer: OWNER }];
+    await expect(sdk.operator.updateNode({ ...one, node: NODE })).resolves.toBeDefined();
+    await expect(sdk.operator.updatePlan({ ...one, plan: PLAN, provider: PROVIDER })).resolves.toBeDefined();
+    await expect(sdk.operator.updateProvider({ ...one, provider: PROVIDER })).resolves.toBeDefined();
+    await expect(sdk.user.updateGrant({ grant, signer: OWNER })).resolves.toBeDefined();
+    await expect(sdk.admin.setParams({ authority: OWNER, config: ANY })).resolves.toBeDefined();
+  });
+});
+
 /** Each check of a payment by somebody else, so that a grant is read too. */
 describe('T4/check-passes-on-stop-and-slot', () => {
   const byOther = { owner: OWNER.address, signer: OTHER };

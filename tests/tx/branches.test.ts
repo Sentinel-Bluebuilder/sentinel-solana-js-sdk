@@ -10,6 +10,7 @@ import { EmptyAnswerError, IndeterminateError, TooManyAccountsError, UnsentError
 import type { InFlight } from '../../src/tx/inflight.js';
 import { PaymasterFailedError } from '../../src/tx/paymaster.js';
 import type { Paymaster } from '../../src/tx/paymaster.js';
+import { Sender } from '../../src/tx/tx.js';
 import type { SenderOptions } from '../../src/tx/tx.js';
 import { InvalidConfigError } from '../../src/validate/validate.js';
 import { programsOf } from '../support/fake-rpc.js';
@@ -421,5 +422,89 @@ describe('T4/network-question-fails', () => {
     expect(error).toBeInstanceOf(UnsentError);
     expect(error.message).toContain('asking the rpc server for its network');
     expect(setup.fake.methods).toEqual(['getGenesisHash']);
+  });
+});
+
+/** The bytes of the last instruction that was sent. */
+function lastData({ fake }: Setup): readonly number[] {
+  const message = fake.sent.at(-1)?.message as unknown as {
+    readonly instructionPayloads: readonly { readonly instructionData?: Uint8Array }[];
+  };
+  return [...(message.instructionPayloads.at(-1)?.instructionData ?? [])];
+}
+
+describe('T4/data-of-any-view', () => {
+  const words = Uint16Array.of(0, 2, 0, 1, 0, 0, 0, 0);
+  const { buffer } = words;
+
+  it.each([
+    ['a DataView', new DataView(buffer, 2, 12)],
+    ['a list of 16 bits', new Uint16Array(buffer, 2, 6)],
+    ['a part of a buffer', new Uint8Array(buffer, 2, 12)],
+  ])('%s is sent byte by byte', async (_, data) => {
+    const setup = await setUp();
+    const { signer } = setup;
+    await setup.newSender().send(signer, [{ ...transfer(signer.address, signer.address), data: data as never }]);
+    expect(lastData(setup)).toEqual([2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
+  });
+});
+
+describe('T4/send-options-checked', () => {
+  it.each([
+    ['beforeSend is not a function', { beforeSend: 'x' }],
+    ['beforeSend is not a function', { beforeSend: null }],
+    ['version oneof=0 1', { version: '1' }],
+    ['version oneof=0 1', { version: 2 }],
+    ['version oneof=0 1', { version: null }],
+  ])('%s: refused before the paymaster has anything', async (text, options) => {
+    const setup = await setUp();
+    let isSigned = false;
+    const paymaster = await paymasterWith({
+      sign: () => {
+        isSigned = true;
+        return Promise.reject(new Error('signed'));
+      },
+    });
+    const error = await failure(
+      setup.newSender({}, { paymaster }).send(setup.signer, payMyself(setup), options as never),
+    );
+    expect(error).toBeInstanceOf(UnsentError);
+    expect(error.cause).toBeInstanceOf(InvalidConfigError);
+    expect(error.message).toContain(text);
+    expect([isSigned, setup.fake.methods]).toEqual([false, []]);
+  });
+});
+
+describe('T4/sender-keeps-its-settings', () => {
+  it.each(['maxPriorityFeeLamports', 'priorityFeeLamports'])(
+    '%s has to be a whole number of the chain',
+    async (name) => {
+      const { newSender } = await setUp();
+      for (const value of [null, undefined, '', '5', 5, false, Number.POSITIVE_INFINITY, -1n, 2n ** 64n]) {
+        expect(() => newSender({ [name]: value })).toThrow(`${name} gte=0`);
+      }
+      expect(newSender({ [name]: 0n }).config).toMatchObject({ [name]: 0n });
+    },
+  );
+
+  it('nobody changes the configuration', async () => {
+    const { config } = (await setUp()).newSender();
+    expect(() => Object.assign(config, { maxPriorityFeeLamports: 2n ** 63n })).toThrow(TypeError);
+  });
+
+  it('what the app changes in its options later changes nothing', async () => {
+    const setup = await setUp();
+    const network = { mint: SYSTEM, name: 'localnet', programId: DVPN_PROGRAM_ADDRESS } as const;
+    const options: SenderOptions = { client: setup.fake.client, network };
+    const sender = new Sender(options);
+    Object.assign(options, {
+      paymaster: await paymasterWith({ address: () => Promise.reject(enough), fallsBack: false }),
+    });
+    // On another network the sender would ask the server for its network, and refuse this one.
+    Object.assign(network, { name: 'mainnet' });
+    await expect(sender.send(setup.signer, payMyself(setup))).resolves.toMatchObject({
+      feePayer: setup.signer.address,
+    });
+    expect(setup.fake.methods).not.toContain('getGenesisHash');
   });
 });

@@ -72,8 +72,7 @@ export function batchBuilder<TBuilder extends Builder>(
 ): BuildBatch<TBuilder> {
   const buildOne = builder(client, build);
   return async (given) => {
-    // Before the first wait: an amount that the app changes meanwhile would stand beside another account.
-    const input = copyLists(given);
+    const input = copyFields(given);
     const { subjects } = input;
     validateBatch(kind, subjects);
     return withProgramId(await buildOne(input), client.network.programId, remainingAccounts(subjects));
@@ -86,7 +85,9 @@ export function builder<TBuilder extends Builder>(
   build: TBuilder,
   ...rentRecipients: readonly RentRecipientKey<InputOf<TBuilder>>[]
 ): Build<TBuilder> {
-  return async (input) => {
+  return async (given) => {
+    // Before the first wait: an amount that the app changes meanwhile would stand beside another account.
+    const input = copyFields(given);
     const { authority, granter, owner, rentPayer, signer } = input as Payers;
     // Sender.rentPayer gives an address, also that of the user when no paymaster pays. Kit takes one signer for each
     // address, so a stand-in made from it must not come beside the real one.
@@ -123,11 +124,21 @@ export function changer<TBuilder extends Builder>(
   };
 }
 
-/** The same input with lists of its own. */
-function copyLists<TInput extends object>(input: TInput): TInput {
-  const entries = Object.entries(input).map(([name, value]: [string, unknown]) => [
-    name,
-    Array.isArray(value) ? structuredClone(value) : value,
-  ]);
-  return Object.fromEntries(entries) as TInput;
+/**
+ * A copy of what an instruction is made from, by hand: `structuredClone` refuses the proxies that some frameworks put
+ * around the lists of an app. A signer has an address and stays the object that it is, as Kit compares them.
+ */
+function copied(value: unknown): unknown {
+  // The one of a Buffer gives the same bytes again, not a copy.
+  if (ArrayBuffer.isView(value)) return Uint8Array.prototype.slice.call(value);
+  if (Array.isArray(value)) return value.map(copied);
+  return isPlain(value) && !('address' in value) ? copyFields(value) : value;
+}
+
+function copyFields<TInput extends object>(input: TInput): TInput {
+  return Object.fromEntries(Object.entries(input).map(([name, value]) => [name, copied(value)])) as TInput;
+}
+
+function isPlain(value: unknown): value is object {
+  return typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype;
 }

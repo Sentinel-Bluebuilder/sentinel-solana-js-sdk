@@ -217,6 +217,7 @@ export class Sender {
     const { signal } = options;
     try {
       checkNames(options, PREVIEW_NAMES);
+      checkSendOptions(options);
       if (instructions.length === 0) throw new MissingInstructionsError();
       const context = this.#context(undefined, signal);
       const job = this.#job(signer, instructions, { context, options });

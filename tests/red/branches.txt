@@ -73,3 +73,19 @@ a missing limit for a plan is no limit|src/sdk/check.ts|s/  checkAmounts\(\{ max
 SOL at the address of the user account stops the user|src/sdk/check.ts|s/user\.owner === programId \? (client\.users\.decode\(user\)\.value\.balance) : 0n/user.data === undefined ? 0n : $1/|tests/sdk/sdk.test.ts
 the text of an open channel is gone|src/sdk/check.ts|s/'a channel is open already'/''/|tests/sdk/sdk.test.ts
 terms can be changed during the check|src/sdk/check.ts|s/const terms = \{ \.\.\.query\.terms \}/const { terms } = query/|tests/sdk/sdk.test.ts
+a highest fee of null is no limit|src/paymaster/kora.ts|s/!isAmount\(config\.maxFeeBaseUnits\)/!(config.maxFeeBaseUnits >= 0n)/|tests/paymaster/kora.test.ts
+a batch is used as the app holds it|src/sdk/build.ts|s/const input = copyFields\(given\)/const input = given/g|tests/sdk/sdk.test.ts
+a batch copies its lists but not what is in them|src/sdk/build.ts|s/value\.map\(copied\)/[...value]/|tests/sdk/sdk.test.ts
+a check of a channel reads the query of the app again|src/sdk/check.ts|s/checkChannel\(client: Client, \{ \.\.\.query \}: /checkChannel(client: Client, query: /|tests/sdk/sdk.test.ts
+a check of a plan reads the query of the app again|src/sdk/check.ts|s/  \{ \.\.\.query \}: SubscriptionQuery/  query: SubscriptionQuery/|tests/sdk/sdk.test.ts
+instruction data is copied by its entries|src/tx/tx.ts|s/new Uint8Array\(data\.buffer, data\.byteOffset, data\.byteLength\)\.slice\(\)/new Uint8Array(data)/|tests/tx/branches.test.ts
+instruction data is the whole buffer|src/tx/tx.ts|s/data\.buffer, data\.byteOffset, data\.byteLength/data.buffer/|tests/tx/branches.test.ts
+the highest priority fee can be null|src/tx/tx.ts|s/isAmount\(config\.maxPriorityFeeLamports\)/config.maxPriorityFeeLamports >= 0n/|tests/tx/branches.test.ts
+the fixed priority fee can be null|src/tx/tx.ts|s/isAmount\(config\.priorityFeeLamports\)/config.priorityFeeLamports >= 0n/|tests/tx/branches.test.ts
+the options of a send are not looked at|src/tx/tx.ts|s/      checkSendOptions\(options\);\n//|tests/tx/branches.test.ts
+beforeSend can be anything|src/tx/tx.ts|s/typeof beforeSend !== 'function'/false/|tests/tx/branches.test.ts
+any version is taken|src/tx/tx.ts|s/!\[undefined, 0, 1\]\.includes\(version as number \x7c undefined\)/false/|tests/tx/branches.test.ts
+the sender uses the options of the app|src/tx/tx.ts|s/constructor\(\{ \.\.\.options \}: SenderOptions\)/constructor(options: SenderOptions)/; s/this\.#options = \{ \.\.\.options, network \}/this.#options = options/|tests/tx/branches.test.ts
+the sender uses the network of the app|src/tx/tx.ts|s/const network = \{ \.\.\.options\.network \}/const { network } = options/|tests/tx/branches.test.ts
+the configuration can be changed|src/tx/tx.ts|s/Object\.freeze\((\{ \.\.\.DEFAULT_TX_CONFIG, \.\.\.options\.config \})\)/$1/|tests/tx/branches.test.ts
+a misspelt field is left as it is|src/sdk/build.ts|s/    checkNames\(input, [^\n]*\n//|tests/sdk/sdk.test.ts
