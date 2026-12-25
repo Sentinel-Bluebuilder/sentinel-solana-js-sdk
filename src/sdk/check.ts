@@ -7,6 +7,7 @@ import { TOKEN_2022_PROGRAM } from '../core/programs.js';
 import * as dvpn from '../generated/dvpn/index.js';
 import { CLOCK, clockTime, MintMismatchError, type Client, type FindGrantQuery } from '../program/client.js';
 import { live } from '../program/program.js';
+import { checkAmounts } from '../session/amounts.js';
 
 const CHANNEL_ID_BYTES = 32;
 // Nodes refuse a request that is 60 s off, so stop before that.
@@ -167,7 +168,9 @@ export async function checkChannel(client: Client, query: ChannelQuery): Promise
   const { escrow, node: nodeAddress, signer, terms } = query;
   const { owner = signer.address, rentPayer = signer } = query;
   if (escrow <= 0n) throw new CheckError('escrowZero', 'the escrow must be more than zero');
+  checkAmounts({ escrow });
   if (terms.kind === 'voucher') checkVoucherKey(terms.voucherSigner);
+  else checkAmounts({ maxRatePerHour: terms.maxRatePerHour });
 
   const { programId } = client.network;
   const [configAddress] = await dvpn.findConfigPda({ programAddress: programId });
@@ -181,7 +184,8 @@ export async function checkChannel(client: Client, query: ChannelQuery): Promise
   const now = checkClock(clock);
   const config = checkConfig(client, configInfo, dvpn.PAUSE_CHANNEL_OPENS);
   const node = checkNode(client.nodes.decode(nodeInfo).value, config, now);
-  const credit = user.data === undefined ? 0n : client.users.decode(user).value.balance;
+  // Anybody can send SOL to the address. That makes no account of the user, and the program makes one there all the same.
+  const credit = user.owner === programId ? client.users.decode(user).value.balance : 0n;
 
   const channelId = crypto.getRandomValues(new Uint8Array(CHANNEL_ID_BYTES));
   const [channel] = await dvpn.findChannelPda({ channelId, owner }, { programAddress: programId });
@@ -211,6 +215,7 @@ export async function checkChannel(client: Client, query: ChannelQuery): Promise
 /** Makes every free check before a subscription is opened and paid for. */
 export async function checkSubscription(client: Client, query: SubscriptionQuery): Promise<Checked<SubscriptionPlan>> {
   const { maxPrice, signer } = query;
+  checkAmounts({ maxPrice });
   const { owner = signer.address, rentPayer = signer } = query;
   const plan = await client.plans.fetch(query.plan, fetchOptions(query));
   const { price, provider } = plan.value;
