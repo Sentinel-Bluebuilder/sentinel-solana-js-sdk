@@ -11,13 +11,8 @@ const ENVIRONMENTS = 'tests/environments/';
 /** These speak about the ids and run nothing. */
 const NO_PROOF = /^tools\/(?:break-names|mirror|plan-names|red-proofs|status|test-plan)\.mjs$/;
 
-const ON_CHAIN = 'needs a real local chain; the live tests and T5/kora come near';
 /** Cases that nothing names, and why that may be. `*` stands for one part. An entry that is not needed is a find too. */
 export const ALLOWED = {
-  'T1/go/paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL': ON_CHAIN,
-  'T1/go/program/integration/TestClient_OpenNodeAndDiscover': ON_CHAIN,
-  'T1/go/tx/integration/TestSend_ConfirmsOverWebsocket': ON_CHAIN,
-  'T1/go/tx/integration/TestSend_WithFixedPriorityFee': ON_CHAIN,
   'T2/paid-seconds-edges': 'open: the Go original is not public yet',
 };
 

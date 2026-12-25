@@ -12,15 +12,18 @@ import { lamports, type Address, type Instruction, type KeyPairSigner } from '@s
 import { findAssociatedTokenAddress, findProgramDataAddress } from '../../src/core/pda.js';
 import { Code, ConnectError, connectDaemon, type Daemon } from '../../src/daemon/daemon.js';
 import * as dvpn from '../../src/generated/dvpn/index.js';
-import { connect, defaultRpcConfig, Sender } from '../../src/index.js';
+import { connect, defaultRpcConfig, Sender, type ConnectedRpcClient } from '../../src/index.js';
 import { load } from '../../src/key/key.js';
 import { newSentinel, type Sentinel } from '../../src/sdk/sdk.js';
+import type { Network } from '../../src/version/version.js';
 import { PROGRAM_ID, SETTINGS } from './chain.js';
 import { createMint, createTokenAccount, mintTo, sealMint, TOKEN_2022 } from './token.js';
 
 export const LAB_DAEMON = process.env['SENTINEL_LOCAL_NODE'];
 const MINT_KEY = process.env['SENTINEL_LOCAL_MINT'] ?? '';
 const OWNER_KEY = process.env['SENTINEL_LOCAL_OWNER'] ?? '';
+/** The workflow has started a chain. */
+export const HAS_CHAIN = OWNER_KEY !== '';
 
 const AIRDROP = lamports(100_000_000_000n);
 const MINT_BYTES = 82n;
@@ -38,8 +41,12 @@ export async function until(what: string, isDone: () => boolean | Promise<boolea
 }
 
 export interface LocalChain {
+  readonly client: ConnectedRpcClient;
+  readonly network: Network;
   readonly owner: KeyPairSigner;
   readonly sdk: Sentinel;
+  /** Where the fees of the program go: the tokens of the owner. */
+  readonly treasury: Address;
   readonly send: (...instructions: readonly Instruction[]) => Promise<unknown>;
 }
 
@@ -51,7 +58,9 @@ export async function openLocalChain(): Promise<LocalChain> {
   const sdk = newSentinel({ network, rpc: client.rpc });
   const sender = new Sender({ client, network });
   const send = (...instructions: readonly Instruction[]): Promise<unknown> => sender.send(owner, instructions);
-  const chain = { owner, sdk, send };
+  const place = { mint: mint.address, owner: owner.address, tokenProgram: TOKEN_2022 };
+  const [treasury] = await findAssociatedTokenAddress(place);
+  const chain = { client, network, owner, sdk, send, treasury };
 
   const [config] = await dvpn.findConfigPda({ programAddress: PROGRAM_ID });
   const [known] = await sdk.read.accountInfos([config]);
@@ -64,8 +73,6 @@ export async function openLocalChain(): Promise<LocalChain> {
     return value === AIRDROP;
   });
   const rent = await client.rpc.getMinimumBalanceForRentExemption(MINT_BYTES).send();
-  const place = { mint: mint.address, owner: owner.address, tokenProgram: TOKEN_2022 };
-  const [treasury] = await findAssociatedTokenAddress(place);
   await send(
     ...createMint(mint, owner, () => rent),
     await createTokenAccount(owner, owner.address, mint.address),

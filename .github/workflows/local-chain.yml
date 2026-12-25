@@ -1,0 +1,86 @@
+# T5/local-send, T5/local-admin, T5/local-distributor: everything that only the authority of the two programs may do, and
+# the sender with a real RPC server, on a new local chain. Runs only in the public test repository, by hand. Every key is
+# made in the run and the money comes from the local faucet, so there is no secret.
+name: local-chain
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-chain
+  cancel-in-progress: true
+
+env:
+  SOLANA_VERSION: 4.3.2
+  SOLANA_SHA256: 5c9599d7fa397375df69d58e8d4f550ee45463dd6d1ecad9e5a1f053ce8e0933
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  chain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the Solana tools
+        run: |
+          set -euo pipefail
+          file=solana-release-x86_64-unknown-linux-gnu.tar.bz2
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file" \
+            "https://github.com/anza-xyz/agave/releases/download/v$SOLANA_VERSION/$file"
+          echo "$SOLANA_SHA256  $RUNNER_TEMP/$file" | sha256sum --check
+          tar -xjf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/solana-release/bin" >> "$GITHUB_PATH"
+      - name: Start a chain with both programs
+        run: |
+          set -euo pipefail
+          for name in mint owner; do
+            # Without --silent it writes the words of the key.
+            solana-keygen new --silent --no-bip39-passphrase --outfile "$RUNNER_TEMP/$name.json"
+          done
+          owner=$(solana-keygen pubkey "$RUNNER_TEMP/owner.json")
+          program=$(grep -oP '^\| Program +\| `\K[1-9A-HJ-NP-Za-km-z]+(?=` on devnet)' tests/fixtures/SOURCE.md)
+          distributor=$(grep -oP '^\| Program +\| `\K[1-9A-HJ-NP-Za-km-z]+(?=` +\|)' tests/fixtures/SOURCE.md)
+          nohup solana-test-validator --reset --ledger "$RUNNER_TEMP/ledger" \
+            --upgradeable-program "$program" tests/fixtures/dvpn-devnet.so "$owner" \
+            --upgradeable-program "$distributor" tests/fixtures/distributor.so "$owner" \
+            > "$RUNNER_TEMP/validator.log" 2>&1 &
+          for _ in $(seq 60); do
+            if solana --url http://127.0.0.1:8899 cluster-version 2> /dev/null; then exit 0; fi
+            # When it has ended by itself, there is nothing to wait for.
+            if [[ -z "$(jobs -r)" ]]; then break; fi
+            sleep 1
+          done
+          echo 'the chain does not answer; the last step shows its log'
+          exit 1
+      - name: Use the chain, then break the code and do it again
+        run: |
+          set -euo pipefail
+          export SENTINEL_LOCAL_MINT="$RUNNER_TEMP/mint.json" SENTINEL_LOCAL_OWNER="$RUNNER_TEMP/owner.json"
+          # One after the other: they share the chain and its one authority.
+          npx --no-install vitest run --no-file-parallelism \
+            tests/tx/local-send.test.ts tests/sdk/local-admin.test.ts tests/sdk/local-distributor.test.ts
+          # The breaks are made in place, and the tool wants no repository there.
+          rm -rf .git
+          node tools/breaks.mjs 1 1 "$GITHUB_WORKSPACE/breaks" tests/sdk/local-breaks.txt
+      - name: What the chain said
+        if: ${{ failure() }}
+        run: tail -n 100 "$RUNNER_TEMP/validator.log" "$RUNNER_TEMP/ledger/validator.log" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: breaks-local-chain
+          path: breaks/
+          if-no-files-found: ignore
+          retention-days: 7

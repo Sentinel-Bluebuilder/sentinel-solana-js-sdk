@@ -47,7 +47,9 @@ jobs:
       - name: Start a chain
         run: |
           set -euo pipefail
-          nohup solana-test-validator --reset --ledger "$RUNNER_TEMP/ledger" > "$RUNNER_TEMP/validator.log" 2>&1 &
+          program=$(grep -oP '^\| Program +\| `\K[1-9A-HJ-NP-Za-km-z]+(?=` on devnet)' tests/fixtures/SOURCE.md)
+          nohup solana-test-validator --reset --ledger "$RUNNER_TEMP/ledger" \
+            --bpf-program "$program" tests/fixtures/dvpn-devnet.so > "$RUNNER_TEMP/validator.log" 2>&1 &
           for _ in $(seq 60); do
             if solana --url http://127.0.0.1:8899 cluster-version; then exit 0; fi
             sleep 1

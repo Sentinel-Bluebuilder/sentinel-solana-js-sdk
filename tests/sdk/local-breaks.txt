@@ -1,0 +1,6 @@
+# Breaks that a real chain has to notice; the workflow local-chain runs them.
+1|src/tx/confirm.ts|s/if \(slot !== undefined\) end\(/if (slot === undefined) end(/|tests/tx/local-send.test.ts
+2|src/tx/prepare.ts|s/return config\.priorityFeeLamports;/return 0n;/|tests/tx/local-send.test.ts
+3|src/sdk/admin.ts|s/minProviderBond: null/minProviderBond: 1n/|tests/sdk/local-admin.test.ts
+4|src/sdk/admin.ts|s/setPausedMask: builder\(client, dvpn\.getSetPausedMask/setPausedMask: builder(client, dvpn.getSetTreasury/|tests/sdk/local-admin.test.ts
+5|src/program/program.ts|s/now < node\.listedAt/now > node.listedAt/|tests/sdk/local-admin.test.ts

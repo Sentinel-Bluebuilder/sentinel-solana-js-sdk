@@ -56,6 +56,9 @@ const OWN_PARSERS_RUN = 'T3/own-parsers';
 const REAL_SERVERS = {
   'T5/key-files-with-go': /real Go SDK/,
   'T5/kora': /real Kora/,
+  'T5/local-admin': /real chain/,
+  'T5/local-distributor': /real chain/,
+  'T5/local-send': /real chain/,
   'T6/local-node': /real node/,
   'T7/local-session': /real client and node/,
 };

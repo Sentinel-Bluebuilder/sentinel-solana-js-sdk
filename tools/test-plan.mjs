@@ -47,14 +47,6 @@ const GO_SKIPPED = new Map([
 // Tests of ported functions in a file that is skipped as a whole.
 const GO_TESTS_KEPT = new Set(['session/payer_test.go/TestPrepayBlock']);
 
-// Go tests that stay open: they need a real local chain. The live tests and T5/kora come near them.
-const GO_TESTS_ON_CHAIN = new Set([
-  'paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL',
-  'program/integration/TestClient_OpenNodeAndDiscover',
-  'tx/integration/TestSend_ConfirmsOverWebsocket',
-  'tx/integration/TestSend_WithFixedPriorityFee',
-]);
-
 // Single Go tests whose subject is not ported.
 const GO_TESTS_SKIPPED = new Map([
   ['api/chainbusy/TestAbort_ChainBusy', 'server half'],
@@ -224,6 +216,7 @@ const FIXED = {
     ['unknown-error-after-send', 'an error that nobody expected leaves the payment unclear, with its signature'],
     ['failed-with-unreadable-logs', 'a payment that failed on the chain is told as failed, whatever its logs hold'],
     ['longest-wait-between-tries', 'a wait that a timer cannot keep is cut, and not left out'],
+    ['side-by-side-sending', 'over a hundred scripted situations of a send, each with its end and its number of different payments'],
     ['stop-is-no-proof', 'a stop by the app is never proof that nothing was sent, whatever error it gives'],
     ['paymaster-says-nobody-has-it', 'only the promise of the paymaster itself lets the user pay after the signature'],
     ['record-changed-meanwhile', 'an app that changes its record changes neither settle nor the error'],
@@ -316,8 +309,13 @@ const FIXED = {
     ['live-filters', 'every filter finds an account of devnet by its own value'],
     ['live-chain-time', 'the time of the chain is the one of now, and goes on'],
     ['live-events', 'the events in landed transactions of devnet, each read by its own parser too'],
+    ['kora/grant', 'a wallet without SOL opens a grant, a real Kora pays, and the rent comes back to the wallet'],
+    ['local-send', 'the sender on a real RPC server: confirmed over the websocket alone, and a fixed fee'],
+    ['local-admin', 'the calls of the authority on a real RPC server, and a node from its start to its end'],
+    ['local-distributor', 'the distributor on a real RPC server, from its first setting to a claim'],
     ['kora/sign', 'a real Kora signs as the payer, changes no byte and sends nothing'],
     ['kora', 'a real Kora server on a local chain pays the fees and is paid back in tokens'],
+    ['side-by-side-sending', 'the same situations with the Go SDK: equal, or a row of the list of differences explains it'],
     ['key-files-with-go', 'each side reads the key files of the other: same address, and both take both signatures'],
   ],
   T6: [
@@ -489,8 +487,7 @@ function cases(tree) {
     const id = `${file.replace('_test.go', '')}/${test}`;
     const isKept = GO_TESTS_KEPT.has(`${file}/${test}`);
     if ((isKept || !GO_SKIPPED.has(file)) && !GO_TESTS_SKIPPED.has(id)) {
-      const rule = GO_TESTS_ON_CHAIN.has(id) ? 'open: needs a real local chain; the live tests and T5/kora come near' : 'same case, same result';
-      plan.T1.push([`go/${id}`, rule]);
+      plan.T1.push([`go/${id}`, 'same case, same result']);
     }
   }
 
@@ -558,7 +555,7 @@ for (const id of GO_TESTS_KEPT) {
   if (!allGoTests.some(({ file, test }) => `${file}/${test}` === id)) throw new Error(`there is no Go test ${id}`);
 }
 const goIds = allGoTests.map(({ file, test }) => `${file.replace('_test.go', '')}/${test}`);
-for (const id of [...GO_TESTS_SKIPPED.keys(), ...GO_TESTS_ON_CHAIN]) if (!goIds.includes(id)) throw new Error(`there is no Go test ${id}`);
+for (const id of GO_TESTS_SKIPPED.keys()) if (!goIds.includes(id)) throw new Error(`there is no Go test ${id}`);
 const ids = Object.entries(plan).flatMap(([layer, rows]) => rows.map(([id]) => `${layer}/${id}`));
 const doubles = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (doubles.length > 0) throw new Error(`case ids used twice: ${doubles.join(', ')}`);

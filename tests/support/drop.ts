@@ -4,7 +4,7 @@ import { describe, expect } from 'vitest';
 
 import { TxError } from '../../src/core/tx-error.js';
 import * as distributor from '../../src/generated/distributor/index.js';
-import { Chain, readProgram, type Landed } from './chain.js';
+import { Chain, readProgram, type Landed, type SendOptions } from './chain.js';
 import { DISTRIBUTOR_PARSERS, readTwice } from './events.js';
 import {
   buildLedger,
@@ -40,13 +40,20 @@ export interface ClaimOptions {
   readonly schedule?: Schedule;
 }
 
-export class Drop {
-  readonly chain: Chain;
+/** What the distributor needs of a chain. */
+export interface DropChain extends Pick<Chain, 'authority' | 'client' | 'fail' | 'mint'> {
+  send(instructions: readonly Instruction[], options: SendOptions): Promise<Logged>;
+}
+
+type Logged = Pick<Landed, 'logs'>;
+
+export class Drop<TChain extends DropChain = Chain> {
+  readonly chain: TChain;
   readonly programData: Address;
   readonly vault: Address;
   commitment: Uint8Array = new Uint8Array(32);
 
-  private constructor(chain: Chain, programData: Address, vault: Address) {
+  private constructor(chain: TChain, programData: Address, vault: Address) {
     this.chain = chain;
     this.programData = programData;
     this.vault = vault;
@@ -56,6 +63,11 @@ export class Drop {
   static async prepare(kind: MintKind = {}): Promise<Drop> {
     const chain = await Chain.prepare({ ...kind, isSealed: false });
     const programData = await chain.deploy(distributor.DISTRIBUTOR_PROGRAM_ADDRESS, readProgram(FIXTURE));
+    return Drop.on(chain, programData);
+  }
+
+  /** The same on a chain that has the program and the mint. */
+  static async on<TChain extends DropChain>(chain: TChain, programData: Address): Promise<Drop<TChain>> {
     const [vaultAuthority] = await distributor.findVaultAuthorityPda();
     const { signer } = chain.authority;
     await chain.send([await createTokenAccount(signer, vaultAuthority, chain.mint)], { payer: signer });
@@ -130,7 +142,7 @@ export class Drop {
     return distributor.findConfigPda().then(([address]) => this.read(address, distributor.getConfigDecoder()));
   }
 
-  events({ logs }: Landed): readonly distributor.ParsedDistributorEvent[] {
+  events({ logs }: Logged): readonly distributor.ParsedDistributorEvent[] {
     const { DISTRIBUTOR_PROGRAM_ADDRESS: programId } = distributor;
     const parse = (data: ReadonlyUint8Array): distributor.ParsedDistributorEvent | undefined =>
       distributor.parseDistributorEvent(data);
@@ -202,7 +214,7 @@ export class Drop {
   send(
     instructions: Instruction | readonly Instruction[],
     signers: readonly KeyPairSigner[] = [this.chain.authority.signer],
-  ): Promise<Landed> {
+  ): Promise<Logged> {
     const [payer = this.chain.authority.signer] = signers;
     return this.chain.send([instructions].flat(), { payer, signers: signers.slice(1) });
   }
