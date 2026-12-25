@@ -4,7 +4,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { playAnswers, readJsonCalls } from './api-side.js';
-import { answersLike, AREAS, inDigits, playArea, REFUSED, unequal } from './random-side.js';
+import { answersLike, AREAS, inDigits, longAsText, playArea, REFUSED, unequal } from './random-side.js';
 
 const COUNT = 300;
 const SEED = 1;
@@ -31,6 +31,16 @@ describe('T1/side-by-side-random-input', () => {
   it('writes whole numbers in digits, and nothing else', () => {
     const answer = '{"a":1e2,"b":[-12E+1,0e5,-0e1],"1e2":"\\"1e2","c":[1.5e1,1e-2,1.0,17]}';
     expect(inDigits(answer)).toBe('{"a":100,"b":[-120,0,0],"1e2":"\\"1e2","c":[1.5e1,1e-2,1.0,17]}');
+  });
+
+  it('makes a text of a whole number with more than 1000 digits, and of nothing else', () => {
+    const answer = `{"a":[1e999,-12E+998,0,1.5e2000,1e-2000],"1e2000":"\\"1e2000","b":${'9'.repeat(1000)}}`;
+    expect(longAsText(answer)).toBe(answer);
+    expect(longAsText('{"a":[1e1000,-12E+999,11E+29007199254740993]}')).toBe(
+      '{"a":["1e1000","-12E+999","11E+29007199254740993"]}',
+    );
+    const long = '9'.repeat(1001);
+    expect(longAsText(`[${long}]`)).toBe(`["${long}"]`);
   });
 
   it('tells which inputs end in two ways', () => {

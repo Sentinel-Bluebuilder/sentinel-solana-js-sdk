@@ -128,6 +128,7 @@ A difference without a row is a fault. Each row is also a finding to offer to th
 | D116 | the terms are a value, so the payer has its own | `Payer` copies them | in JS the app could change the price of a running session | T1/payer-keeps-its-price |
 | D117 | the clock of Go cannot be set back | a time more than 5 seconds before the last one begins the pace anew | an app that uses `Date.now()` would stop paying an honest node for as long as it was set back; at 50 MB/s and more the node can still end the session | T1/payer-clock-set-back |
 | D118 | the percent is a uint8 | `Payer` refuses what is no whole number from 0 to 255 | a fraction ended in an error only at the first `audit` | T1/payer-refuses-no-amount |
+| D119 | a whole number of any length is taken where its value is not read: under a name that is not known, in all 14 calls that answer with JSON, and in the payload of the two `getMetadata` | an answer with a whole number of more than 1,000 digits is refused, wherever it is | the JSON reader of Kit stops there, as such a number costs time and memory; no field of the API can hold one | T5/side-by-side-random |
 
 ## Stays Tested on purpose
 

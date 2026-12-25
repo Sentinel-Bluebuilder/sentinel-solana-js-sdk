@@ -20,7 +20,7 @@ go-tests: an unknown network is paid on|src/version/version.ts|s/if \(!NETWORK_N
 go-tests: a payment of a background job waits with the job|src/lane/lane.ts|s/\{ lane, \.\.\.request \}/{ ...request, lane }/|tests/tx/door.test.ts
 go-tests: a paymaster that is down leaves nobody to pay the rent|src/tx/tx.ts|s/      if \(!shouldFallBack\(paymaster, error, signal\)\) throw error;/      throw error;/|tests/paymaster/kora.test.ts
 go-tests: a payment is settled on the wrong network|src/tx/tx.ts|s/(would look like an expired payment\.\n)    await this\.#checkNetwork\(context\);\n/$1/|tests/tx/inflight.test.ts
-go-tests: a cut answer is not worth another try|src/tx/rpc-failure.ts|s/cause instanceof RpcLostError \x7c\x7c //|tests/tx/rpc-failure.test.ts
+go-tests: a cut answer is not worth another try|src/tx/rpc-failure.ts|s/cause instanceof RpcLostError \x7c\x7c cause instanceof TypeError \x7c\x7c //|tests/tx/rpc-failure.test.ts
 go-tests: a payment that failed in the simulation is sent|src/tx/prepare.ts|s/throw blamed \? markPaymasterFailed\(job\.paymaster, failed\) : failed;/if (blamed) throw failed;/|tests/tx/tx.test.ts
 go-tests: a payment has landed when one server has processed it|src/tx/confirm.ts|s/  if \(!isReached\(status\.confirmationStatus[^\n]+\n//|tests/tx/tx.test.ts
 go-tests: a notice without a result ends the wait|src/tx/confirm.ts|s/  return value\?\.err === null && [^\n]+/  return typeof context?.slot === 'bigint' ? context.slot : (value?.err as undefined) ?? 1n;/|tests/tx/tx.test.ts
@@ -34,6 +34,7 @@ go-tests: a server that does not know the question stops all payments|src/tx/net
 go-tests: a payment goes out on another network|src/tx/network.ts|s/  if \(genesisHash !== expected\)[^\n]+\n//|tests/tx/tx.test.ts
 go-tests: a node names a ticket of any form|src/nodeapi/api.ts|s/(ticket: \{ type: 'string'), pattern: [^}]+\{64\}[^}]+\}/$1 }/|tests/nodeapi/nodeapi.test.ts
 go-tests: a node names any number of tickets|src/nodeapi/api.ts|s/(tickets: \{ type: 'array', items: ticketUseSchema), maxItems: 20/$1/g|tests/nodeapi/nodeapi.test.ts
-go-tests: a provider gives a ticket of any length|src/providerapi/api.ts|s/maxLength: 512, //|tests/providerapi/providerapi.test.ts
+go-tests: a provider gives a ticket of any length|src/providerapi/api.ts|s/( ticket: \{ type: 'string'), maxLength: 512/$1/|tests/providerapi/providerapi.test.ts
+go-tests: a ticket request may have any length|src/providerapi/api.ts|s/(ticket_request: \{ type: 'string'), maxLength: 512/$1/|tests/providerapi/providerapi.test.ts
 go-tests: a ticket cannot have ended before 1970|src/auth/ticket.ts|s/\['expiresUnix', getI64Codec\(\)\]/['expiresUnix', getU64Codec()]/|tests/auth/fuzz.test.ts
 go-tests: nobody looks at the signature of the paymaster|src/tx/prepare.ts|s/    if \(!valid\) throw new PaymasterSignatureError\(address\);\n//|tests/tx/paymaster.test.ts

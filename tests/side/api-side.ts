@@ -23,7 +23,7 @@ import * as provider from '../../src/providerapi/api.js';
 import type { ProviderApi } from '../../src/providerapi/api.js';
 import { newInsecureClient as newProviderClient } from '../../src/providerapi/providerapi.js';
 import { addressOf } from '../support/fake-accounts.js';
-import { REFUSED } from './random-side.js';
+import { longAsText, REFUSED } from './random-side.js';
 import { askGo } from './side.js';
 
 const ADDRESS_SEED = 6;
@@ -194,7 +194,7 @@ export async function playAnswers(
     if (next !== answers.length) throw new Error(`${String(next)} requests for ${String(answers.length)} calls`);
     // An empty signature is none. One side leaves it out when it writes the ledger again, the other one keeps it.
     return values.map((value) =>
-      value === REFUSED ? value : sorted(value).replace('"signature":"","status"', '"status"'),
+      value === REFUSED ? value : sorted(longAsText(value)).replace('"signature":"","status"', '"status"'),
     );
   } finally {
     server.closeAllConnections();

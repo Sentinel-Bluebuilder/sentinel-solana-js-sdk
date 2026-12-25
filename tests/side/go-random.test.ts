@@ -7,7 +7,7 @@ import * as fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { playAnswers, readJsonCalls } from './api-side.js';
-import { answersLike, AREAS, inDigits, playArea, REFUSED, unequal } from './random-side.js';
+import { answersLike, AREAS, inDigits, longAsText, playArea, REFUSED, unequal } from './random-side.js';
 import { askGo } from './side.js';
 
 const COUNT = 10_000;
@@ -35,7 +35,42 @@ describe.skipIf(PROGRAM === undefined)('T5/side-by-side-random', { timeout: 300_
     const go = await playAnswers(operation, answers, PROGRAM);
     // The difference SPELLING: the same numbers in digits have to give what this SDK made of the answer.
     const inBoth = await playAnswers(operation, answers.map(inDigits), PROGRAM);
-    const explained = go.map((value, i) => (value === REFUSED ? (inBoth[i] ?? value) : value));
+    const explained = go.map((value, i) => {
+      // The difference LONG_NUMBER: this SDK has to refuse.
+      if (longAsText(answers[i] ?? '') !== answers[i]) return REFUSED;
+      return value === REFUSED ? (inBoth[i] ?? value) : value;
+    });
     expect(unequal(answers, js, explained)).toEqual([]);
+  });
+
+  // The difference LONG_NUMBER in fixed answers: Go takes such a number where it does not read the value.
+  describe.each([
+    ['a number that both can read', '1', false],
+    ['a number that is too long', '11E+29007199254740993', true],
+  ])('%s', (_, number, isLong) => {
+    const check = async (operation: (typeof calls)[number]['operation'], answers: readonly string[]): Promise<void> => {
+      const js = await playAnswers(operation, answers);
+      const go = await playAnswers(operation, answers, PROGRAM);
+      expect(go).not.toContain(REFUSED);
+      expect(js).toEqual(isLong ? answers.map(() => REFUSED) : go);
+    };
+
+    it.each(calls)('under a name that nobody knows: $operation.api $operation.call', async ({ goods, operation }) => {
+      await check(
+        operation,
+        goods.map((good) => `{"later":${number},${good.slice(1)}`),
+      );
+    });
+
+    it.each(calls.filter(({ operation }) => operation.call === 'getMetadata'))(
+      'in the payload: $operation.api $operation.call',
+      async ({ goods, operation }) => {
+        const answers = goods.map((good) =>
+          good.replace(/"payload":.*,"signature"/, `"payload":{"later":${number}},"signature"`),
+        );
+        for (const answer of answers) expect(answer).toContain(`{"later":${number}}`);
+        await check(operation, answers);
+      },
+    );
   });
 });

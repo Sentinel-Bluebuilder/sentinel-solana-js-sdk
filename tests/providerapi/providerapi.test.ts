@@ -164,6 +164,12 @@ describe('T1/go/providerapi/providerapi/TestGetSpec_Constraints', () => {
     ['metadata nodes', generated.metadataSchema, metadata, { nodes: Array<string>(4097).fill(key) }],
     ['negative metadata issued_at', generated.metadataSchema, metadata, { issued_at: -1 }],
     ['ticket length', generated.issueTicketResponseSchema, ticket, { ticket: 'A'.repeat(513) }],
+    [
+      'ticket request length',
+      generated.issueTicketRequestSchema,
+      { ticket_request: 'A'.repeat(512) },
+      { ticket_request: 'A'.repeat(513) },
+    ],
     ['negative probed_at', generated.rosterNodeSchema, roster, { probed_at: -1 }],
   ])('%s', (_, schema, value, change) => {
     const read = (json: object) => (): unknown =>

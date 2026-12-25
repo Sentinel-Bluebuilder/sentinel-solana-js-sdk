@@ -195,6 +195,10 @@ const PIECES = [
 /** This SDK reads whole numbers that are written with an exponent, and -0, everywhere. */
 export const SPELLING = 'any-spelling-of-a-whole-number';
 
+/** This SDK refuses an answer with a whole number of more digits, wherever it is, also in what nobody has read yet. */
+export const LONG_NUMBER = 'a-whole-number-of-more-than-1000-digits';
+const MOST_DIGITS = 1_000;
+
 /** Good answers of a call with up to three parts of them replaced, repeated or left out. */
 export function answersLike(goods: readonly string[]): fc.Arbitrary<string> {
   const change = fc.tuple(
@@ -221,6 +225,14 @@ export function inDigits(answer: string): string {
     if (units === undefined) return all;
     return /^-?0$/.test(units) ? '0' : units + '0'.repeat(Number(zeros));
   });
+}
+
+/** The same answer with each whole number that is too long as a text, so that it can be read at all. */
+export function longAsText(answer: string): string {
+  const wholeNumber = /"(?:[^"\\]|\\.)*"|(?<![\d.eE+-])-?(\d+)(?:[eE]\+?(\d+))?(?![\d.eE])/g;
+  return answer.replace(wholeNumber, (all: string, units: string | undefined, zeros = '0') =>
+    (units ?? '').length + Number(zeros) > MOST_DIGITS ? JSON.stringify(all) : all,
+  );
 }
 
 /** What this SDK makes of each input. */

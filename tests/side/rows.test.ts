@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 
 import { readApiCases } from './api-side.js';
 import rows from './rows.json' with { type: 'json' };
-import { SPELLING } from './random-side.js';
+import { LONG_NUMBER, SPELLING } from './random-side.js';
 import { readCases } from './side.js';
 
 it('T1/side-by-side-rows: each named difference has its row, and each row a situation', () => {
@@ -14,7 +14,7 @@ it('T1/side-by-side-rows: each named difference has its row, and each row a situ
       ({ differs = {} }) => Object.keys(differs),
     ),
   );
-  named.add(SPELLING); // only random answers have it
+  for (const name of [LONG_NUMBER, SPELLING]) named.add(name); // only random answers have them
   expect([...named].sort()).toEqual(Object.keys(rows).sort());
 
   const list = readFileSync('docs/DEVIATIONS.md', 'utf8');
