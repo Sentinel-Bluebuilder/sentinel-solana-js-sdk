@@ -2,8 +2,6 @@
 name: test
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -48,6 +46,7 @@ jobs:
 
   # T8/system-windows
   windows:
+    needs: linux
     runs-on: windows-latest
     timeout-minutes: 15
     steps:

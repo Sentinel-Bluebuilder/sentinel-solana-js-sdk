@@ -1,10 +1,8 @@
-# Asks once a week whether somebody has reported a fault in a part of the package. Runs only in the public test repository.
+# Asks, when somebody starts it, whether somebody has reported a fault in a part of the package. Runs only in the public test repository.
 # Red means a report without a written reason in tools/accepted-reports.json, or a database that did not answer.
 name: advisories
 
 on:
-  schedule:
-    - cron: '41 5 * * 3'
   workflow_dispatch:
 
 permissions:

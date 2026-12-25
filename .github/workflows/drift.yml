@@ -1,10 +1,8 @@
-# Looks once a week whether the originals that this SDK follows have changed. Runs only in the public test repository.
+# Looks, when somebody starts it, whether the originals that this SDK follows have changed. Runs only in the public test repository.
 # What could not be read is a warning and no fault; a run that could read nothing says so at its top.
 name: drift
 
 on:
-  schedule:
-    - cron: '23 5 * * 1'
   workflow_dispatch:
 
 permissions:
