@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Sentinel SDK: try your wallet on devnet</title>
+<style>
+  body {
+    font:
+      16px/1.5 system-ui,
+      sans-serif;
+    margin: 2rem auto;
+    max-width: 46rem;
+    padding: 0 1rem;
+  }
+  button {
+    font: inherit;
+    margin: 0 0.5rem 0.5rem 0;
+    padding: 0.4rem 0.8rem;
+  }
+  li {
+    overflow-wrap: anywhere;
+  }
+</style>
+<h1>Try your wallet on devnet</h1>
+<p>Play money only. Set your wallet to <b>devnet</b> first. It needs about 0.01 SOL of devnet for the fees.</p>
+<div id="wallets"></div>
+<p>
+  Then press 1, 2 and 3. After that press 1 again and reload the page at once while the wallet or the payment is
+  working: connect again and press 1. It must say "paid before", or pay only once.
+</p>
+<div id="steps"></div>
+<ul id="log"></ul>
+<p>Built on <a href="https://sentinel.co">Sentinel</a>.</p>
+<script type="module" src="./page.mjs"></script>
