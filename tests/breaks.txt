@@ -149,7 +149,6 @@
 122b898506ab|src/nodeapi/nodeapi.ts|s/  checkNames\(options, CLIENT_NAMES\);\n//|tests/nodeapi/nodeapi.test.ts
 123de719282c|src/generated/distributor/accounts/scheduleBuffer.ts|s/getBytesDecoder\(\), getU32Decoder\(\)/getBytesDecoder(), getU8Decoder()/|tests/generated/accounts.test.ts
 1256a4058b6f|src/tx/tx.ts|s/record\(beforeSend, inFlightOf\(prepared\)\)/record(beforeSend, { ...inFlightOf(prepared), raw: undefined } as never)/|tests/tx/killed-process.test.ts
-12a927403513|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) && paymaster === undefined\)/if (paymaster === undefined)/|tests/side/sending.test.ts
 12cf9e9b12e7|src/api/validated-transport.ts|s/if \(found !== wanted\)/if (found === '-')/|tests/side/api.test.ts
 1304449cb43b|src/generated/dvpn/filters/config.ts|s/(function configFeesAccruedFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 135b14d437f7|src/sdk/build.ts|s/remainingAccounts\(input\.subjects\)\)/[])/|tests/sdk/sdk.test.ts
@@ -258,6 +257,7 @@
 1d9b9626f5bb|src/program/client.ts|s/    if \(voucherSigner !== undefined\) checkAddress[^\n]*\n//|tests/program/client.test.ts
 1e1eb0270766|src/door/rpc-error.ts|s/name = 'RpcRefusedError'/name = ''/|tests/door/door.test.ts
 1e26a5d77ebd|src/generated/dvpn/filters/lease.ts|s/(function leaseOwnerFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
+1e28b5588b63|src/tx/tx.ts|s/if \(isNeverSent\(error, context\) /if (false /|tests/tx/faults.test.ts
 1e5100d7800c|src/tx/tx.ts|s/(would look like an expired payment\.\n\s+)await this\.#checkNetwork\(context\);/$1/|tests/tx/inflight.test.ts
 1ede89e12d76|src/sdk/check.ts|s/if \(existing\.owner === programId\)/if (price < 0n)/|tests/sdk/sdk.test.ts tests/chain/check-agrees.test.ts
 1f075679df10|src/generated/dvpn/filters/plan.ts|s/(function planReservedFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -276,6 +276,7 @@
 2071717e9db2|src/session/session.ts|s/1_000_000_000n/1_073_741_824n/|tests/session/session.test.ts tests/generated/vectors.test.ts
 2087037b6783|src/door/door-rest.ts|s/(caller\.deadline - now <= waitMs\) throw new RpcRefusedError\()'resting'/$1'queue'/|tests/door/door-rest.test.ts
 209d98f4327d|src/api/peer-dialer.ts|s/const errors: unknown\[\] = \[\];/const errors: unknown[] = ['x'];/|tests/api/node-transport.test.ts
+20bae7a21669|src/tx/tx.ts|s/if \(isNeverSent\(error, context\) && paymaster === undefined\)/if (paymaster === undefined)/|tests/side/sending.test.ts
 20d75ee33e82|src/auth/ticket.ts|s/sign\(signer, DOMAIN_TICKET_REQUEST/sign(signer, DOMAIN_TICKET/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
 21142a55b4f8|src/voucher/voucher.ts|s/0a34aa1e/0a34aa1f/|tests/voucher/voucher.test.ts tests/generated/vectors.test.ts tests/chain/channels.test.ts
 2122971cc4dc|src/tx/confirm.ts|s/ \x7c\x7c typeof height\.blockHeight !== 'bigint'//|tests/tx/inflight.test.ts
@@ -898,7 +899,6 @@
 6f9f5ae6543a|src/sdk/operator.ts|s/(    openLease: \w+\(client, (?:'\w+', )?dvpn\.)getOpenLeaseInstructionAsync\b/${1}getOpenNodeInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 6fa5383eb6e3|src/session/payer.ts|s/this\.#slowLimited = true;/this.#slowLimited = false;/|tests/session/payer-lead.test.ts
 6fde2159a01d|src/voucher/voucher.ts|s/CUMULATIVE_OFFSET = 72/CUMULATIVE_OFFSET = 64/; s/OPENED_AT_OFFSET = 64/OPENED_AT_OFFSET = 72/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
-6fe9e6ecc39e|src/tx/tx.ts|s/isNeverSent\(error, signal\) && paymaster === undefined/isNeverSent(error, signal)/|tests/tx/paymaster.test.ts
 6ffdfaf740b2|src/sdk/build.ts|s/dataCapGb\*/dataCapGb/|tests/sdk/fields.test.ts
 706795b31eb1|src/sdk/check.ts|s/grant\.value\.allowance < amount/false/|tests/sdk/sdk.test.ts
 70c0f1d701b0|src/sdk/user.ts|s/(    closeSubscription: \w+\(client, (?:'\w+', )?dvpn\.)getCloseSubscriptionInstruction\b/${1}getFundChannelsInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
@@ -1066,7 +1066,6 @@
 83ba2610e102|src/door/rpc-attempt.ts|s/clearTimeout\(timer\);//|tests/door/rpc-attempt.test.ts
 83cf327224a8|src/program/client.ts|s/    if \(query\.signer === query\.owner\) return undefined;\n//|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 83d3068022fc|src/tx/prepare.ts|s/const transaction = compileTransaction\(probe\);/const transaction = await partiallySignTransactionMessageWithSigners(probe);/|tests/tx/preview-without-key.test.ts
-83da85ac387f|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) /if (false /|tests/tx/faults.test.ts
 84353c28aab6|src/tx/used-messages.ts|s/used\[network\]/used.devnet/g|tests/tx/used-messages.test.ts
 843e51e93c6c|src/generated/daemon/daemon_pb.ts|s/messageDesc\(file_daemon, 1\)/messageDesc(file_daemon, 2)/|tests/daemon/messages.test.ts
 844c90a13361|src/generated/dvpn/events/grantOpened.ts|s/return getGrantOpenedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/grants.test.ts
@@ -1303,6 +1302,7 @@ a714f7b24537|src/core/logs.ts|s/Math\.min\(running/Math.max(running/|tests/core/
 a72997996c78|src/daemon/instance.ts|s/if \(await mayExist\(newer\)\) return/return/|tests/daemon/instance.test.ts
 a73978fc7a8d|src/tx/tx.ts|s/if \(signal\?\.aborted !== true\) return isRefused\(error\);/return isRefused(error);/|tests/tx/stop.test.ts
 a74772c17265|src/session/payer.ts|s/if \(issue && nowMs !== undefined\) this\.#lastIssueMs = nowMs;//|tests/session/payer-pace.test.ts
+a750ca772497|src/tx/tx.ts|s/isNeverSent\(error, context\) && paymaster === undefined/isNeverSent(error, context)/|tests/tx/paymaster.test.ts
 a7a4565dccfa|tests/support/soak.ts|s/ \x7c\x7c \(outcome\.state === 'expired' && \(await this\.#options\.isPaid\(bill, outcome\.slot\)\)\)//|tests/tx/soak.test.ts
 a7b49152cb6b|src/session/payer.ts|s/< this\.#owed\(minBlock\) \/ HALF/<= this.#owed(minBlock) \/ HALF/|tests/session/payer.test.ts
 a7b542382ebc|src/sdk/operator.ts|s/(    withdrawNodeRevenue: \w+\(client, (?:'\w+', )?dvpn\.)getWithdrawNodeRevenueInstructionAsync\b/${1}getWithdrawProviderBalanceInstructionAsync/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
@@ -1412,7 +1412,6 @@ b8088e4e5633|src/program/client.ts|s/(await this\.channels\.find\([^;]*)\);/${1}
 b80a9dd72730|src/core/logs.ts|s/  checkAddress\('programId', programId\);\n//|tests/core/logs.test.ts
 b80b7ea6e66a|src/nodeapi/nodeapi.ts|s/  checkNames\(options, PINNED_NAMES\);\n//|tests/nodeapi/nodeapi.test.ts
 b82c4c41c834|src/generated/dvpn/filters/provider.ts|s/(function providerOpenedAtFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
-b82f7790e7af|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) /if (true /|tests/tx/faults.test.ts
 b87abddb060f|src/door/door.ts|s/(    case RPC_CODE_BUSY:\n)      return 'busy';\n/$1/|tests/door/door-rest.test.ts
 b89c326f0376|src/program/batch.ts|s/free < 0 \? 0 : /free < 0 ? 1 : /|tests/program/batch.test.ts
 b8aa39b19e2b|src/session/payer.ts|s/MIN_PREPAY_PRICE = 2n/MIN_PREPAY_PRICE = 1n/|tests/session/payer.test.ts
@@ -1813,6 +1812,7 @@ ea77a1cc3427|src/sdk/check.ts|s/the price is \$\{String\(price\)\}, more/the pri
 eac1776f492c|src/tx/used-messages.ts|s/isOld && //|tests/tx/fresh-read.test.ts tests/tx/used-messages.test.ts
 eac7f76a26e1|src/paymaster/client.ts|s/'x-api-key': apiKey/'x-other': apiKey/|tests/paymaster/client.test.ts
 ead6459720ea|src/auth/ticket.ts|s/    signal,\n    signer,/    signer,/|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
+eaf6ebe1f9af|src/tx/tx.ts|s/if \(isNeverSent\(error, context\) /if (true /|tests/tx/faults.test.ts
 eba15fbcbfa3|src/voucher/voucher.ts|s/detail === undefined \? '' : `: \$\{detail\}`/`: \$\{detail\}`/|tests/voucher/voucher.test.ts
 ebbee69811e1|src/door/rpc-attempt.ts|s/cause, neverConnected: unsent/cause, neverConnected: true/|tests/property/fuzz.test.ts
 ebcd1d84ffd5|src/tx/prepare.ts|s/    if \(!valid\) throw/    if (signature === undefined \x7c\x7c signature === null) throw/|tests/tx/paymaster.test.ts

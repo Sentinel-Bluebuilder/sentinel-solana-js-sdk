@@ -8,7 +8,7 @@ a send does not ask for the network|src/tx/tx.ts|s/      await this\.#checkNetwo
 every send asks for the network|src/tx/tx.ts|s/if \(this\.#networkChecked\) return;//|tests/tx/tx.test.ts
 a refusal of the simulation is not looked at|src/tx/prepare.ts|s/if \(txError !== null && txError !== undefined\)/if (false)/|tests/tx/tx.test.ts
 a clear refusal is tried again|src/tx/tx.ts|s/const again = isTransient\(error\);/const again = true;/|tests/tx/faults.test.ts
-a clear refusal is followed|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) /if (false /|tests/tx/faults.test.ts
+a clear refusal is followed|src/tx/tx.ts|s/if \(isNeverSent\(error, context\) /if (false /|tests/tx/faults.test.ts
 the compute limit has no margin|src/tx/prepare.ts|s/const withMargin = [^;]+;/const withMargin = consumed;/|tests/tx/tx.test.ts
 version 1 has no limits|src/tx/prepare.ts|s/limited\(createTransactionMessage\(\{ version: 1 \}\)\)/createTransactionMessage({ version: 1 })/|tests/tx/tx.test.ts
 a send takes version 0|src/tx/tx.ts|s/options\.version \?\? 1/options.version ?? 0/|tests/tx/tx.test.ts
@@ -19,7 +19,7 @@ only the configured size counts|src/tx/prepare.ts|s/Math\.min\(config\.maxTransa
 nothing is recorded|src/tx/tx.ts|s/await record\(beforeSend, inFlightOf\(prepared\)\);/void record;/|tests/tx/inflight.test.ts
 a failed record is passed over|src/tx/tx.ts|s/  await inStep\('recording [^\n]+/  try { await beforeSend?.(sent); } catch (error) { void error; }/|tests/tx/inflight.test.ts
 the bytes go out once only|src/tx/confirm.ts|s/void rebroadcast\(wait\);/void rebroadcast;/|tests/tx/faults.test.ts
-a lost answer counts as a refusal|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) /if (true /|tests/tx/faults.test.ts
+a lost answer counts as a refusal|src/tx/tx.ts|s/if \(isNeverSent\(error, context\) /if (true /|tests/tx/faults.test.ts
 a rate limit inside a 200 counts as a refusal|src/door/rpc-error.ts|s/const REFUSED_CODES: readonly number\[\] = \[/const REFUSED_CODES: readonly number[] = [-32429,/|tests/tx/faults.test.ts
 the text of a refusal means expired|src/tx/tx.ts|s/const again = isTransient\(error\);/const again = isTransient(error) \x7c\x7c messageOf(error).toLowerCase().includes('blockhash');/|tests/tx/faults.test.ts
 nothing ever expires|src/tx/confirm.ts|s/height\.blockHeight > lastValidBlockHeight &&/false &&/|tests/tx/faults.test.ts

@@ -1,5 +1,5 @@
 side: code 429 inside a 200 no longer proves that nothing was sent|src/door/rpc-error.ts|s/  CODE_REFUSED,\n  RPC_INVALID_PARAMS,/  RPC_INVALID_PARAMS,/|tests/side/sending.test.ts
-side: a lost answer counts as not sent|src/tx/tx.ts|s/if \(isNeverSent\(error, signal\) && paymaster === undefined\)/if (paymaster === undefined)/|tests/side/sending.test.ts
+side: a lost answer counts as not sent|src/tx/tx.ts|s/if \(isNeverSent\(error, context\) && paymaster === undefined\)/if (paymaster === undefined)/|tests/side/sending.test.ts
 side: a payment is called expired by a server that is behind|src/tx/confirm.ts|s/ && status\.contextSlot >= height\.absoluteSlot//|tests/side/sending.test.ts
 side: another network is not noticed|src/tx/network.ts|s/  if \(genesisHash !== expected\)[^\n]+\n//|tests/side/sending.test.ts
 side: a sent payment is not sent again|src/tx/confirm.ts|s/      void rebroadcast\(wait\);\n//|tests/side/sending.test.ts

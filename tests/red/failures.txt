@@ -16,6 +16,6 @@ the signer pays while the paymaster has the transaction|src/tx/prepare.ts|s/cons
 no fallback without a connection|src/tx/prepare.ts|s/const hasNothing = [^;]+;/const hasNothing = false;/|tests/tx/paymaster.test.ts
 a failure at the paymaster is called unsent|src/tx/tx.ts|s/if \(!\(error instanceof HandedOverError\)\) \{/if (true) {/|tests/tx/paymaster.test.ts
 a failed record is called unsent with a paymaster|src/tx/tx.ts|s/if \(paymaster !== undefined\) \{/if (false) {/|tests/tx/paymaster.test.ts
-a refused payment is signed again with a paymaster|src/tx/tx.ts|s/isNeverSent\(error, signal\) && paymaster === undefined/isNeverSent(error, signal)/|tests/tx/paymaster.test.ts
+a refused payment is signed again with a paymaster|src/tx/tx.ts|s/isNeverSent\(error, context\) && paymaster === undefined/isNeverSent(error, context)/|tests/tx/paymaster.test.ts
 the paymaster gets it after the caller gave up|src/tx/prepare.ts|s/  signal\?\.throwIfAborted\(\);\n(  return signWithPaymaster)/$1/; s/untilAborted\(signal, \(\) =>\s+(partiallySign\w+\(message, abortable\(signal\)\)),?\s*\)/$1/; s/untilAborted\(signal, \(\) => (paymaster\.sign\(handed as unknown as Transaction, signal\))\)/$1/|tests/tx/paymaster.test.ts
 equal payments of a wallet count twice|src/tx/prepare.ts|s/if \(!texts\.every\([^\n]*\{/if (texts.length === 0) {/|tests/tx/prepare.test.ts
