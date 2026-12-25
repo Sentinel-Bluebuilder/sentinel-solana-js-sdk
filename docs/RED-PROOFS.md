@@ -1654,3 +1654,5 @@ Breaks of tests/red/gaps.txt (the files under 85 % of the mutation run), 2026-12
 | Z135 | the options of find are not looked at | src/core/fetch.ts | tests/core/fetch.test.ts |
 | Z136 | the options of accountInfos are not looked at | src/program/client.ts | tests/program/client.test.ts |
 | Z137 | a refusal of the door does not look unsent | src/door/rpc-error.ts | tests/door/door.test.ts |
+| Z138 | findEndpoint takes a missing place for one without rights (public run 51750241695) | src/daemon/instance.ts | tests/daemon/instance.test.ts |
+| Z139 | findEndpoint does not know the newer place (public run 51750241695) | src/daemon/instance.ts | tests/daemon/instance.test.ts |

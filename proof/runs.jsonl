@@ -84,3 +84,10 @@
 {"date":"2026-12-25","case":"T5/key-files-with-go","run":"public run 51741480995","result":"4 of 4 with the real Go SDK of 044ee2c on a507a01, 4 of 4 breaks noticed"}
 {"date":"2026-12-25","case":"T6/local-node","run":"public run 51741817943, a node of 044ee2c on a local chain","result":"2 of 2 with a real node on a507a01, 7 of 7 breaks noticed"}
 {"date":"2026-12-25","case":"suite","run":"public run 51746513193","result":"6d2cfbe: Linux 3907, macOS 3907, Windows 3722 passed, 0 failed"}
+{"date":"2026-12-25","case":"suite","run":"public run 51748908809","result":"831e811: Linux 3907, macOS 3907, Windows 3722 passed, 0 failed"}
+{"date":"2026-12-25","case":"T7/local-session","run":"public run 51749492340, a client and a node of 044ee2c on a local chain, sealed from the net; traffic through the tunnel is not proven","result":"2 of 2 with a real client and node on 831e811, 5 of 5 breaks noticed"}
+{"date":"2026-12-25","case":"T6/local-node","run":"public run 51747996645, a node of 044ee2c on a local chain","result":"2 of 2 with a real node on 6d2cfbe, 7 of 7 breaks noticed"}
+{"date":"2026-12-25","case":"T8/environments, T13/release-dry-run","run":"public run 51750216758","result":"success on 831e811: packed twice, equal, 296923 bytes; 11 of 11 entry points installed, types strict; without T8/two-tabs"}
+{"date":"2026-12-25","case":"T13/advisories","run":"public run 51748805378","result":"53 parts, 0 accepted reports, 0 problems on 6d2cfbe"}
+{"date":"2026-12-25","case":"T9/breaks","run":"public run 51750241695","result":"1554 of 1557 noticed on 831e811; two hidden by a longer time limit of T9/fuzz-json, one seen only by luck in T4/killed-process, all three repaired after it"}
+{"date":"2026-12-25","case":"T8/two-tabs","run":"laptop, Edge 159","result":"8 of 8"}

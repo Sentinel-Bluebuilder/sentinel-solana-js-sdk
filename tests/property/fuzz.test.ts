@@ -22,6 +22,8 @@ import { failure, setUp, transfer } from '../support/sender.js';
 const MAX_EVENT_BYTES = 65_536;
 const MAX_LINE_BYTES = 16_384;
 const MOST_GROWTH = 10;
+/** Far more than it takes on a slow computer: this finds work that is slow for each letter, and does not grow. */
+const MOST_MS = 1_000;
 const QUARTER = 4;
 const ROUNDS = 4;
 const SPARE_MS = 100;
@@ -286,7 +288,10 @@ describe('T9/fuzz-json', () => {
       // that really grows too fast is over the limit each time.
       let over = Infinity;
       for (let round = 0; round < ROUNDS && over >= 0; round += 1) {
-        const limit = MOST_GROWTH * fastestMs(text.slice(0, text.length / QUARTER)) + SPARE_MS;
+        const quarter = fastestMs(text.slice(0, text.length / QUARTER));
+        // The whole text could then take minutes, and nothing can stop it.
+        if (quarter > MOST_MS) break;
+        const limit = Math.min(MOST_GROWTH * quarter + SPARE_MS, MOST_MS);
         over = Math.min(over, fastestMs(text) - limit);
       }
       expect(over).toBeLessThan(0);

@@ -68,6 +68,19 @@ async function pay(end: () => Promise<Receipt>, isPaid = no, bill = 'bill 7'): P
   return new FileJournal({ ...(await newOptions()), folder, lockPort }).pay({ bill, instructions, isPaid, signer });
 }
 
+/** Whether another one could not have the lock now. */
+async function isLocked(): Promise<boolean> {
+  const other = createServer().listen(lockPort, '127.0.0.1');
+  try {
+    await once(other, 'listening');
+  } catch (error) {
+    expect(error).toMatchObject({ code: 'EADDRINUSE' });
+    return true;
+  }
+  await new Promise((resolve) => other.close(resolve));
+  return false;
+}
+
 const payWith = async (error: Error): Promise<Error> => failure(pay(() => Promise.reject(error)));
 
 /** Pays where an earlier payment has left a record, of which the chain says this, one after the other. */
@@ -142,6 +155,37 @@ describe('T12/pay-once', () => {
     }
     expect(sends).toBe(4);
     expect(states()).toHaveLength(4);
+  });
+
+  it('has the lock from the look at the record until the send has ended, and never longer', async () => {
+    const locked: [string, boolean][] = [];
+    const look = async (when: string): Promise<void> => {
+      locked.push([when, await isLocked()]);
+    };
+    const isPaid = async (): Promise<boolean> => {
+      await look('account');
+      return false;
+    };
+    const send = async (): Promise<Receipt> => {
+      await look('send');
+      throw UNCLEAR;
+    };
+    expect(await failure(pay(send, isPaid))).toBe(UNCLEAR);
+    await look('after a failure');
+
+    vi.spyOn(Sender.prototype, 'settle').mockImplementation(async () => {
+      await look('settle');
+      return { slot: 350n, state: 'landed' };
+    });
+    expect(await pay(send, isPaid)).toBe('paid before');
+    await look('after the end');
+    expect(locked).toEqual([
+      ['account', true],
+      ['send', true],
+      ['after a failure', false],
+      ['settle', true],
+      ['after the end', false],
+    ]);
   });
 
   it('pays nothing while another one has the lock', async () => {

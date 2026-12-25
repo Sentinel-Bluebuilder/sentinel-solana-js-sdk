@@ -1031,6 +1031,7 @@ a8c606e619bc|src/generated/dvpn/filters/provider.ts|s/(function providerOpenLeas
 a908c1dbbf69|src/daemon/instance.ts|s/=== 'ENOENT'/=== 'X'/|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
 a972aee14a91|src/generated/dvpn/instructions/withdrawUserBalance.ts|s/new Uint8Array\(\s*\[\s*(\d+)/new Uint8Array([(1 + $1) % 256/|tests/chain/channels.test.ts tests/chain/grants.test.ts
 a980280547f5|src/auth/ed25519.ts|s/isSmallOrder\(getAddressEncoder\(\)\.encode\(signer\)\) \x7c\x7c //|tests/auth/auth.test.ts
+a9c9d1269511|examples/pay-once.ts|s/(    const lock = await this\.#lock\(\);\n    try \{\n)  (    if \(await this\.#isSettled\(payment\)\) return 'paid before';\n)/$2$1/|tests/tx/pay-once.test.ts
 aa17320fed4b|src/daemon/daemon.ts|s/    \.\.\.options,\n//|tests/daemon/keepalive.test.ts
 aa29c44372fe|src/tx/inflight.ts|s/finalHeight\(rpc, signal\)/finalHeight({ getEpochInfo: () => rpc.getEpochInfo({ commitment }) } as never, signal)/|tests/tx/inflight.test.ts
 aa9af55ac399|src/generated/dvpn/filters/nodeUnbonding.ts|s/(function nodeUnbondingBondFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
@@ -1042,7 +1043,6 @@ ab542e63aa90|src/program/client.ts|s/return inStep\(`fetching the rent[^;]+;/ret
 ab9a15cd4c62|src/generated/distributor/filters/config.ts|s/(function configMintFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 aba92b5cf526|src/tx/inflight.ts|s/BASE58 = \/\^/BASE58 = \//|tests/tx/inflight.test.ts
 abd1a974fc13|src/tx/preview.ts|s/if \(!shouldFallBack\([^)]+\)\) throw error;//|tests/tx/preview.test.ts tests/chain/sending.test.ts
-ac0f529029a8|examples/pay-once.ts|s/      await this\.#send\(payment\);/      await new Promise((resolve) => lock.close(resolve));\n      await this.#send(payment);/|tests/tx/killed-process.test.ts
 ac549ddecaba|src/sdk/build.ts|s/associatedTokenAddress\(owner\)/associatedTokenAddress(payer?.address ?? owner)/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 acab816155dc|src/daemon/instance.ts|s/if \(await mayExist\(newer\)\)/if (!(await mayExist(root + known)) && (await mayExist(newer)))/|tests/daemon/instance.test.ts
 acbfe499e0ee|tests/support/originals.ts|s/response\.ok \?/response.status > 0 ?/|tests/drift/originals.test.ts
@@ -1313,6 +1313,7 @@ ddfbb3c8780d|src/sdk/check.ts|s/if \(escrow <= 0n\)/if (false)/|tests/sdk/sdk.te
 de30d3b6d6fe|src/sdk/check.ts|s/if \(query\.allowAnother !== true\)/if (terms.kind === 'voucher' && query.allowAnother !== true)/|tests/sdk/sdk.test.ts
 de571784df9e|tests/support/server-limits.ts|s/\? 'not known'/? 'too many'/|tests/drift/limits.test.ts
 de5e6d03c07c|src/program/client.ts|s/value\.voucherSigner === voucherSigner\) &&/voucherSigner.length > 0) \&\&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+de7e2ffda6a0|examples/pay-once.ts|s/ {6}await new Promise\(\(resolve\) => lock\.close\(resolve\)\);\n/      void lock;\n/|tests/tx/pay-once.test.ts
 de85053c23f8|src/auth/ticket.ts|s/exactBytes\(bytes, size\)/bytes/|tests/property/money.test.ts tests/property/signatures.test.ts tests/property/codecs.test.ts tests/property/untrusted.test.ts
 de862af95481|src/daemon/instance.ts|s/if \(!isTag\(text\)\) throw/if (false) throw/|tests/daemon/daemon.test.ts tests/daemon/instance.test.ts
 de9844559b94|src/door/rpc-attempt.ts|s/if \(Array\.isArray\(payload\)\) return `a batch[^\n]*//|tests/door/rpc-attempt.test.ts
@@ -1385,6 +1386,7 @@ e5d1a880cedc|src/sdk/operator.ts|s/(    listProvider: \w+\(client, (?:'\w+', )?d
 e5d4dbb7adcd|src/program/client.ts|s/, channelNodeFilter\(node\)\]/]/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 e5de2e49ff24|src/generated/dvpn/filters/lease.ts|s/(function leaseRatePerHourFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 e5f6e9ea5574|src/door/rpc-attempt.ts|s/error\.errors\.length > 0 && //|tests/door/rpc-attempt.test.ts
+e60b090450c0|examples/pay-once.ts|s/      await this\.#send\(payment\);/      await new Promise((resolve) => lock.close(resolve));\n      await this.#send(payment);/|tests/tx/pay-once.test.ts
 e6813bd2f95a|src/auth/ed25519.ts|s/ & WITHOUT_SIGN//|tests/auth/small-order.test.ts
 e6b4616d4a7b|src/tx/prepare.ts|s/'quoting fee transfer'/''/|tests/tx/prepare.test.ts
 e6e6351ffd01|src/generated/dvpn/events/grantClosed.ts|s/return getGrantClosedEventDecoder\(\)\.decode\(data\);/return {} as never;/|tests/chain/grants.test.ts

@@ -96,6 +96,14 @@ jobs:
       - run: node browser.mjs firefox dist-vite dist-webpack dist-next
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         working-directory: ../pages
+      # T8/two-tabs bundles the example of the repository, so it runs here and borrows only the browsers from pages.
+      - run: ln -s "$(cd ../pages && pwd)/node_modules/playwright" node_modules/playwright
+        id: tabs
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+      - run: node tests/environments/two-tabs.mjs chromium
+        if: ${{ !cancelled() && steps.tabs.outcome == 'success' }}
+      - run: node tests/environments/two-tabs.mjs firefox
+        if: ${{ !cancelled() && steps.tabs.outcome == 'success' }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ !cancelled() }}
@@ -156,3 +164,9 @@ jobs:
       - run: node browser.mjs webkit dist-vite dist-webpack dist-next
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         working-directory: ../pages
+      # T8/two-tabs, as in the linux job.
+      - run: ln -s "$(cd ../pages && pwd)/node_modules/playwright" node_modules/playwright
+        id: tabs
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+      - run: node tests/environments/two-tabs.mjs webkit
+        if: ${{ !cancelled() && steps.tabs.outcome == 'success' }}

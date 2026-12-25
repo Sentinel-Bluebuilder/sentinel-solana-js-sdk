@@ -6,7 +6,9 @@ killed: a payment that the chain does not show counts as expired|src/tx/inflight
 killed: an expired payment stays unclear|src/tx/inflight.ts|s/if \(isExpired\(height, lastValidBlockHeight, status\)\) [^\n]+\n//|tests/tx/killed-process.test.ts
 pay-once: an expiry is believed without a look at the account|examples/pay-once.ts|s/ && !\(await isPaid\(outcome\.slot\)\)//|tests/tx/killed-process.test.ts
 pay-once: two processes may pay at the same time|examples/pay-once.ts|s/port: this\.#lockPort/port: 0/|tests/tx/killed-process.test.ts
-pay-once: the lock is open again before the send|examples/pay-once.ts|s/      await this\.#send\(payment\);/      await new Promise((resolve) => lock.close(resolve));\n      await this.#send(payment);/|tests/tx/killed-process.test.ts
+pay-once: the lock is open again before the send|examples/pay-once.ts|s/      await this\.#send\(payment\);/      await new Promise((resolve) => lock.close(resolve));\n      await this.#send(payment);/|tests/tx/pay-once.test.ts
+pay-once: the lock is taken only after the look at the record|examples/pay-once.ts|s/(    const lock = await this\.#lock\(\);\n    try \{\n)  (    if \(await this\.#isSettled\(payment\)\) return 'paid before';\n)/$2$1/|tests/tx/pay-once.test.ts
+pay-once: the lock is never given back|examples/pay-once.ts|s/ {6}await new Promise\(\(resolve\) => lock\.close\(resolve\)\);\n/      void lock;\n/|tests/tx/pay-once.test.ts
 pay-once: an open record is not settled|examples/pay-once.ts|s/    if \(record\.state === 'paid'\) return true;/    if (record.state !== 'paid') return isPaid(0n);\n    if (record.state === 'paid') return true;/|tests/tx/killed-process.test.ts
 pay-once: an expired payment counts as paid|examples/pay-once.ts|s/ \x7c\x7c \(outcome\.state === 'expired' && !\(await isPaid\(outcome\.slot\)\)\)//|tests/tx/pay-once.test.ts
 pay-once: a failed payment counts as paid|examples/pay-once.ts|s/outcome\.state === 'failed' \x7c\x7c //|tests/tx/pay-once.test.ts
