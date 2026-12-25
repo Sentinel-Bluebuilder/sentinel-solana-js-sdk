@@ -1,6 +1,12 @@
 // Whose fault a failed simulation is, and what the signer pays when the paymaster does not. A wrong answer here makes
 // the user pay for a mistake of their own instruction, or stops a payment that they could have made themselves.
-import { AccountRole, address, createSolanaRpcFromTransport, generateKeyPairSigner } from '@solana/kit';
+import {
+  AccountRole,
+  address,
+  createSolanaRpcFromTransport,
+  generateKeyPairSigner,
+  getAddressEncoder,
+} from '@solana/kit';
 import type { AccountMeta, Instruction, RpcTransport } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
@@ -132,6 +138,29 @@ describe('toSelfPaid', () => {
   });
 });
 
+describe('T4/fallback-pays-the-rent: the data', () => {
+  const bytes = (...of: readonly AccountMeta['address'][]): readonly number[] =>
+    of.flatMap((one) => [...getAddressEncoder().encode(one)]);
+
+  it('names the user wherever it named the rent payer, at any place, and stays as it was otherwise', async () => {
+    const signer = await generateKeyPairSigner();
+    const data = Uint8Array.from([5, ...bytes(RENT_PAYER, OTHER), 6, 7, ...bytes(RENT_PAYER)]);
+    const before = [...data];
+    const [paid] = toSelfPaid([{ ...naming(signs(RENT_PAYER)), data }], [signer], RENT_PAYER);
+    const { address: user } = signer;
+    expect([...(paid?.data ?? [])]).toEqual([5, ...bytes(user, OTHER), 6, 7, ...bytes(user)]);
+    // The instruction of the app is still its own.
+    expect([...data]).toEqual(before);
+  });
+
+  it('is left alone where the rent payer signs nothing, and where the app holds the key', async () => {
+    const [signer, key] = await Promise.all([generateKeyPairSigner(), generateKeyPairSigner()]);
+    const silent = { ...naming(written(RENT_PAYER), signs(signer.address)), data: Uint8Array.from(bytes(RENT_PAYER)) };
+    expect(toSelfPaid([silent], [signer], RENT_PAYER)).toEqual([silent]);
+    const held = { ...naming(signs(key.address)), data: Uint8Array.from(bytes(key.address)) };
+    expect(toSelfPaid([held], [signer, key], key.address)).toEqual([held]);
+  });
+});
 describe('the errors of a paymaster', () => {
   it.each([
     [

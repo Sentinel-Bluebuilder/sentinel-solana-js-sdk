@@ -13,7 +13,6 @@ const NO_PROOF = /^tools\/(?:break-names|mirror|plan-names|red-proofs|status|tes
 
 /** Cases that nothing names, and why that may be. `*` stands for one part. An entry that is not needed is a find too. */
 export const ALLOWED = {
-  'T2/paid-seconds-edges': 'open: the Go original is not public yet',
 };
 
 /** Tools that find these files by themselves: a command on a line of a workflow that starts them. */

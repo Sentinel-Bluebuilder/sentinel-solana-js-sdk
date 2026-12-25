@@ -107,7 +107,8 @@ the signed metadata, from `discover` of `…/nodeapi`, before you open one. For 
 [`open-session.ts`](examples/open-session.ts) goes from finding a node to a session,
 [`sell-a-plan.ts`](examples/sell-a-plan.ts) sells a plan,
 [`ask-another-server.ts`](examples/ask-another-server.ts) asks a second server about an unclear payment,
-[`find-channel.ts`](examples/find-channel.ts) finds a channel whose address was lost, and
+[`find-channel.ts`](examples/find-channel.ts) finds a channel whose address was lost,
+[`get-deposits-back.ts`](examples/get-deposits-back.ts) brings what is left in your channels back into the wallet, and
 [`approve.ts`](examples/approve.ts) lets another key pay with the tokens of an owner, up to a limit.
 [`docs/api.md`](docs/api.md) has every function and type, by the alphabet: begin with `User`, `Sender` and `SendOptions`.
 
@@ -163,7 +164,9 @@ extensions speak, and makes a signer of one:
 A session that is paid by vouchers needs a new one before the last is used up, or the node ends it. `Payer` of `…/payer`
 decides when, and for how much; it sends nothing itself:
 
-- `opening` gives the amount of the first voucher. After each one that the node took, call `recordIssued`.
+- `opening` gives the amount of the first voucher. It believes the amount that you name as owed already. When that comes
+  from the node, compare it with `paid` first: more than you have signed cannot be owed. After each voucher that the node
+  took, call `recordIssued`.
 - `nextAt` says whether a voucher is due now. Ask it several times a second, with your own count of the usage.
 - `audit` compares what the node says with your own count, and throws when the node wants more than two honest counts can
   differ. Then sign no more.
@@ -200,6 +203,7 @@ for one of them: an `IndeterminateError` can have an `UnsentError` of another pa
 When something fails after a channel was opened, for example the call to the node, **the escrow is locked and comes back**,
 except for what the node may redeem. Use the channel with this node again, or get the rest back: `startCloseChannel`, and
 after the waiting time, `channelCloseGraceSeconds` of `read.config()`, `closeChannel` and `withdrawBalance`.
+[`get-deposits-back.ts`](examples/get-deposits-back.ts) does all of it.
 
 A paymaster gets the transaction after the user has signed it. If it fails from then on, the error is an
 `IndeterminateError` too, sometimes without `inFlight` and `signature`: look at the account that the payment changes.

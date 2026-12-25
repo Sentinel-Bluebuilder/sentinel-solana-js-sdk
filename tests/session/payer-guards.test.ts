@@ -69,8 +69,26 @@ describe('T1/payer-refuses-no-amount', () => {
     expect(newPayer({ escrow: 0n }).escrow).toBe(0n);
   });
 
-  it.each<unknown>([Number.NaN, Infinity, undefined])('%s is no tolerance', (value) => {
-    expect(() => newPayer({ tolerancePercent: value as number })).toThrow('no tolerancePercent');
+  it.each<unknown>([Number.NaN, Infinity, undefined, 12.5, -1, -10, 256])('%s is no tolerance', (value) => {
+    expect(() => newPayer({ tolerancePercent: value as number })).toThrow('tolerancePercent is not a whole number');
+  });
+
+  it.each([0, 255])('%i is a tolerance', (tolerancePercent) => {
+    expect(() => {
+      newPayer({ tolerancePercent }).audit(NONE, { owed: 0n, settled: 0n, usage: NONE });
+    }).not.toThrow();
+  });
+
+  it('a node that names no rate for vouchers is one with a rate of 0', () => {
+    const [none, zero] = [newPayer(), newPayer()];
+    none.setVoucherRate(undefined);
+    zero.setVoucherRate(0n);
+    for (const payer of [none, zero]) payer.capLead(BLOCK, 0n);
+    expect(none.lead).toBe(zero.lead);
+    expect(none.nextAt(used(1n), NONE, 1_000)).toEqual(zero.nextAt(used(1n), NONE, 1_000));
+    expect(() => {
+      none.setVoucherRate(2 as unknown as bigint);
+    }).toThrow('perSecond is not');
   });
 });
 

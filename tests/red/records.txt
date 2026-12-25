@@ -9,7 +9,7 @@ settle asks the server before it looks at the record|src/tx/tx.ts|s/    const co
 a height without a slot proves an expiry to a send|src/tx/confirm.ts|s/await finalHeight\(rpc, signal\)/present(await rpc.getEpochInfo({ commitment: 'finalized' }).send())/|tests/tx/confirm.test.ts
 a height without a slot proves an expiry to settle|src/tx/inflight.ts|s/finalHeight\(rpc, signal\)/rpc.getEpochInfo({ commitment: 'finalized' }).send()/|tests/tx/inflight.test.ts
 only the height is looked at, not its slot|src/tx/confirm.ts|s/!isAboveZero\(height\.absoluteSlot\) \x7c\x7c //|tests/tx/confirm.test.ts tests/tx/inflight.test.ts
-only the slot of a height is looked at|src/tx/confirm.ts|s/ \x7c\x7c typeof height\.blockHeight !== 'bigint'//|tests/tx/confirm.test.ts
+only the slot of a height is looked at|src/tx/confirm.ts|s/ \x7c\x7c typeof height\.blockHeight !== 'bigint'//|tests/tx/inflight.test.ts
 a blockhash without a last height is signed|src/tx/prepare.ts|s/    if \(!isAboveZero\(lastValidBlockHeight\)\) [^\n]+\n//|tests/tx/prepare.test.ts
 the order of the wallet is taken|src/tx/prepare.ts|s/return \{ \.\.\.given, signatures: orderSignatures\(given\) \};/return given;/|tests/tx/prepare.test.ts
 the order of the paymaster is taken|src/tx/prepare.ts|s/signatures: orderSignatures\(\{ \.\.\.transaction, signatures: signed\.signatures \}\)/signatures: signed.signatures/|tests/tx/prepare.test.ts
@@ -20,7 +20,7 @@ any failed read is tried again|src/tx/prepare.ts|s/this\.again = cause !== error
 a failed record is tried again|src/tx/tx.ts|s/return \{ again: false, error, sent: false \};/return { again: true, error, sent: false };/|tests/tx/sender.test.ts
 a busy server is not asked again when the signer pays|src/tx/tx.ts|s/again: result\.again/again: false/|tests/tx/sender.test.ts
 the messages of a local chain are never forgotten|src/tx/used-messages.ts|s/    forgetOldest\(\);\n//|tests/tx/used-messages.test.ts
-new messages of a local chain are forgotten too|src/tx/used-messages.ts|s/ \x7c\x7c now - claimedAt <= LOCAL_KEPT_MS//|tests/tx/used-messages.test.ts
+new messages of a local chain are forgotten too|src/tx/used-messages.ts|s/ \x7c\x7c now - claimedAt <= KEPT_MS//|tests/tx/used-messages.test.ts
 few old messages of a local chain are forgotten|src/tx/used-messages.ts|s/used\.localnet\.size <= LOCAL_KEPT_COUNT \x7c\x7c //|tests/tx/used-messages.test.ts
 the order of the accounts makes another fee|src/tx/tx.ts|s/\[\.\.\.accounts\]\.sort\(\)/[...accounts]/|tests/tx/sender.test.ts
 a fee is kept for ever|src/tx/tx.ts|s/ && known\.until > now//|tests/tx/sender.test.ts

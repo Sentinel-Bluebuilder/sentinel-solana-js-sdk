@@ -48,6 +48,24 @@ describe('T4/label-is-no-text', () => {
     },
   };
 
+  it.each<[string, unknown]>([
+    ['a text', 'abc'],
+    ['a number', 5],
+    ['null', null],
+    ['a list', [1, 2]],
+  ])('data that is %s is refused before anything is asked (T4/data-is-bytes)', async (_, data) => {
+    const { fake, newSender, signer } = await setUp();
+    const pay = [{ ...transfer(signer.address, signer.address), data: data as never }];
+    for (const error of [
+      await failure(newSender().send(signer, pay)),
+      await failure(newSender().preview(signer, pay)),
+    ]) {
+      expect(error).toBeInstanceOf(UnsentError);
+      expect(error.message).toContain('instruction data is not bytes');
+    }
+    expect(fake.methods).toEqual([]);
+  });
+
   it.each([
     ['a number', 5],
     ['null', null],

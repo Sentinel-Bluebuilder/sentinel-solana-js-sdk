@@ -364,6 +364,8 @@ function checkLabel(label: unknown): void {
 
 /** The same instruction in objects of its own. A signer stays the one that it is. */
 function copyOf({ accounts, data, programAddress }: Instruction): Instruction {
+  // Of a text or a number the copy would be empty, or zeros, without a word.
+  if (data !== undefined && !ArrayBuffer.isView(data)) throw new InvalidConfigError('instruction data is not bytes');
   return {
     programAddress,
     ...(accounts && { accounts: accounts.map((account) => ({ ...account })) }),

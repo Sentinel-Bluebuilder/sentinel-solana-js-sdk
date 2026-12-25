@@ -116,7 +116,7 @@ A difference without a row is a fault. Each row is also a finding to offer to th
 | D104 | tx/confirm.go: an expiry with proof always lets the next try sign | only while every server still has to remember the payment, about 130 slots after the last valid height; later the send ends unclear | after a sleep of the computer the server may have forgotten a payment that landed | T4/sleep-while-following |
 | D105 | a slice is given by reference, and the caller owns it | `send` and `preview` copy instructions, accounts, data, signers and options before they first wait | in JS an app uses its list again without a second thought, and the wrong one would be paid | T4/list-changed-meanwhile |
 | D106 | compares no messages, see D89 | a used message is kept for ten minutes at least, also when it can no longer land | of several servers behind one address, one may stand still and give an old blockhash again | T1/used-messages |
-| D107 | tx/paymaster.go: when the user pays after all, the accounts change | the address of the rent payer in the data of the same instruction changes too, and a rent payer with a signer of its own is replaced | who pays the rent gets it back | T4/rent-goes-back |
+| D107 | tx/paymaster.go: when the user pays after all, the accounts change | the address of the rent payer in the data of the same instruction changes too, and a rent payer with a signer of its own is replaced | the program refuses a rent recipient that is neither the signer nor the rent payer, so without it the user could not pay instead | T4/fallback-pays-the-rent |
 | D108 | tx/confirm.go: a status without a slot gives the slot 0 | the slot of the server's answer takes its place | what is read from the slot of a receipt on has to show the payment | T4/unknown-error-after-send |
 | D109 | tx: an error inside a 200 answer has only its code | the HTTP status is kept beside the code | an app sees both; the code still decides first | T5/side-by-side-sending |
 | D110 | tx.go: an empty body is a transient error, and the send tries again | an answer with a good status that is not JSON-RPC ends the send before anything is signed; the door has asked twice by then | nothing is in flight, so it is safe | T5/side-by-side-sending |
@@ -126,7 +126,8 @@ A difference without a row is a fault. Each row is also a finding to offer to th
 | D114 | text after the answer, or a 204 in place of JSON, ends in an error of the JSON reader | `InvalidResponseError` and `UnexpectedStatusError` | an app can tell them by their class | T5/side-by-side-api |
 | D115 | the type of an amount makes a wrong one impossible | `Payer` refuses what is no bigint from 0 to 2^64 - 1 | plain JS can pass undefined as the deposit, and then every limit was off | T1/payer-refuses-no-amount |
 | D116 | the terms are a value, so the payer has its own | `Payer` copies them | in JS the app could change the price of a running session | T1/payer-keeps-its-price |
-| D117 | the clock of Go cannot be set back | a time more than 5 seconds before the last one begins the pace anew | an app that uses `Date.now()` would stop paying an honest node | T1/payer-clock-set-back |
+| D117 | the clock of Go cannot be set back | a time more than 5 seconds before the last one begins the pace anew | an app that uses `Date.now()` would stop paying an honest node for as long as it was set back; at 50 MB/s and more the node can still end the session | T1/payer-clock-set-back |
+| D118 | the percent is a uint8 | `Payer` refuses what is no whole number from 0 to 255 | a fraction ended in an error only at the first `audit` | T1/payer-refuses-no-amount |
 
 ## Stays Tested on purpose
 

@@ -1,0 +1,22 @@
+a forgotten payment counts as expired|src/tx/confirm.ts|s/isRemembered \? 'expired' : 'unclear'/'expired'/|tests/tx/fresh-read.test.ts tests/tx/confirm.test.ts
+an expiry never leads to a new signature|src/tx/confirm.ts|s/isRemembered \? 'expired' : 'unclear'/'unclear'/|tests/tx/confirm.test.ts
+a sleep between the height and the status is not seen|src/tx/confirm.ts|s/pastValid \+ \(status\.contextSlot - height\.absoluteSlot\)/pastValid/|tests/tx/fresh-read.test.ts tests/tx/confirm.test.ts
+a payment is remembered one block less|src/tx/confirm.ts|s/<= REMEMBERED_SLOTS/< REMEMBERED_SLOTS/|tests/tx/confirm.test.ts
+a payment is remembered one block more|src/tx/confirm.ts|s/REMEMBERED_SLOTS = 130n/REMEMBERED_SLOTS = 131n/|tests/tx/confirm.test.ts
+the list of the app is used, not a copy|src/tx/tx.ts|s/instructions: instructions\.map\(copyOf\)/instructions/|tests/tx/fresh-read.test.ts
+the accounts of the app are used, not a copy|src/tx/tx.ts|s/accounts\.map\(\(account\) => \(\{ \.\.\.account \}\)\)/accounts/|tests/tx/fresh-read.test.ts
+the data of the app are used, not a copy|src/tx/tx.ts|s/data: new Uint8Array\(data\)/data/|tests/tx/fresh-read.test.ts
+a send looks at the list and the options after the first wait|src/tx/tx.ts|s/(      job = this\.#job\([^\n]+\n)(      await this\.#checkNetwork\(context\);\n)/$2$1/|tests/tx/fresh-read.test.ts
+a preview looks at the list after the first wait|src/tx/tx.ts|s/(      const job = this\.#job\([^\n]+\n)(      await this\.#checkNetwork\(context\);\n)/$2$1/|tests/tx/fresh-read.test.ts
+the record goes to a function that was given after the call|src/tx/tx.ts|s/sendWithRetries\(job, beforeSend\);/sendWithRetries(job, options.beforeSend);/|tests/tx/fresh-read.test.ts
+a young message is forgotten because of a height|src/tx/used-messages.ts|s/isOld && //|tests/tx/fresh-read.test.ts tests/tx/used-messages.test.ts
+a message is kept for ever|src/tx/used-messages.ts|s/if \(isOld && /if (false && /|tests/tx/used-messages.test.ts
+a rent payer with a signer of its own stays|src/tx/paymaster.ts|s/    if \(isRentPayer\(account\)\) return \{/    if (isRentPayer(account) && !('signer' in account)) return {/|tests/tx/fresh-read.test.ts
+the paymaster gets back the rent that the user paid|src/tx/paymaster.ts|s/data: replaceAddress\(data, rentPayer, signer\.address\)/data/|tests/tx/fresh-read.test.ts tests/tx/blame.test.ts
+the data change also where the rent payer signs nothing|src/tx/paymaster.ts|s/ \x7c\x7c !paysRent\)/)/|tests/tx/blame.test.ts
+a rent payer whose key the app holds is replaced|src/tx/paymaster.ts|s/ && !held\.has\(address\);/;/|tests/tx/blame.test.ts
+the data of the app are changed in place|src/tx/paymaster.ts|s/const changed = new Uint8Array\(data\);/const changed = data as Uint8Array;/|tests/tx/blame.test.ts
+the address at the end of the data stays|src/tx/paymaster.ts|s/at \+ wanted\.length <= changed\.length/at + wanted.length < changed.length/|tests/tx/blame.test.ts
+only the first address in the data changes|src/tx/paymaster.ts|s/changed\[at \+ i\] === byte\)\) changed\.set\(other, at\);/changed[at + i] === byte)) { changed.set(other, at); break; }/|tests/tx/blame.test.ts
+a missing slot stays missing|src/tx/confirm.ts|s/\[status\.slot, contextSlot\]\.find\(isAboveZero\)/status.slot/|tests/tx/log.test.ts
+the slot of the server hides that of the payment|src/tx/confirm.ts|s/\[status\.slot, contextSlot\]/[contextSlot, status.slot]/|tests/tx/confirm.test.ts

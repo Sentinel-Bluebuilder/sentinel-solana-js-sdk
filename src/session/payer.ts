@@ -1,3 +1,4 @@
+import { EscrowExhaustedError, OwedMismatchError, SettledChangedError, UsageMismatchError } from './payer-errors.js';
 import { amountOf, headroom, owed, PrepayTooSmallError, PrepayZeroError, tolerance } from './session.js';
 import type { Terms, Usage } from './session.js';
 
@@ -7,6 +8,7 @@ const ONE_IN = 2;
 const LEAD_FACTOR = 1.5;
 const LEAD_HALF_LIFE_MS = 2_000;
 const LEFT_AFTER_HALF_LIFE = 0.5;
+const MAX_TOLERANCE_PERCENT = 255;
 const MAX_U64 = 0xffff_ffff_ffff_ffffn;
 const MIB = 1_048_576n;
 const NS_PER_MS = 1e6;
@@ -64,95 +66,6 @@ export const LEAD_REACTION_MS = VOUCHER_INTERVAL_MS + VOUCHER_RTT_MS;
 export const CREDIT_GRACE_BYTES = 88_000_000n;
 export const CREDIT_GRACE_MS = 2_000;
 
-/** The deposit does not reach for what the node wants ahead. */
-export class EscrowExhaustedError extends Error {
-  override readonly name = 'EscrowExhaustedError';
-  /** The most that can still be signed. */
-  readonly cumulative: bigint | undefined;
-
-  constructor(cumulative?: bigint, options?: ErrorOptions) {
-    super('escrow exhausted', options);
-    this.cumulative = cumulative;
-  }
-}
-
-/** The record of a node is not signed by the key of this channel. */
-export class InvalidLedgerError extends Error {
-  override readonly name = 'InvalidLedgerError';
-
-  constructor(options?: ErrorOptions) {
-    super('node ledger is not signed by this operator key', options);
-  }
-}
-
-/** The record of a node does not fit what the chain says. */
-export class LedgerMismatchError extends Error {
-  override readonly name = 'LedgerMismatchError';
-
-  constructor(options?: ErrorOptions) {
-    super('node ledger disagrees with the chain', options);
-  }
-}
-
-/** The node asks for another price than it has on the chain. */
-export class NodePriceChangedError extends Error {
-  override readonly name = 'NodePriceChangedError';
-
-  constructor(options?: ErrorOptions) {
-    super('node price differs from the listing', options);
-  }
-}
-
-/** The node says that more was used than was paid. */
-export class OwedExceedsPaidError extends Error {
-  override readonly name = 'OwedExceedsPaidError';
-
-  constructor(options?: ErrorOptions) {
-    super('node claims unpaid usage', options);
-  }
-}
-
-/** What the node wants does not follow from the usage that it names. */
-export class OwedMismatchError extends Error {
-  override readonly name = 'OwedMismatchError';
-
-  constructor(found: bigint, expected: bigint) {
-    super(`node owed does not match its usage (node owed ${found.toString()}, expected ${expected.toString()})`);
-  }
-}
-
-/** The part of the channel that was settled before this session has changed. */
-export class SettledChangedError extends Error {
-  override readonly name = 'SettledChangedError';
-
-  constructor(found: bigint, recorded: bigint) {
-    super(
-      `node settled changed during the session (node settled ${found.toString()}, recorded ${recorded.toString()})`,
-    );
-  }
-}
-
-/** The node wants more for earlier sessions than their records allow. */
-export class SettledExceedsBoundError extends Error {
-  override readonly name = 'SettledExceedsBoundError';
-
-  constructor(options?: ErrorOptions) {
-    super('node settled exceeds the recorded sessions', options);
-  }
-}
-
-/** The node counts more usage than the client, by more than two honest counts can differ. */
-export class UsageMismatchError extends Error {
-  override readonly name = 'UsageMismatchError';
-
-  constructor(node: bigint, local: bigint, allowed: bigint) {
-    super(
-      `node usage exceeds local usage beyond tolerance (node ${node.toString()}, local ${local.toString()}, ` +
-        `tolerance ${allowed.toString()})`,
-    );
-  }
-}
-
 /** What the node says about a session. */
 export interface NodeClaim {
   /** All that it wants from the channel, in base units. */
@@ -168,7 +81,7 @@ export interface PayerOptions {
   readonly block: bigint;
   /** The deposit of the channel, in base units, as the chain says. Nothing above it is ever signed. */
   readonly escrow: bigint;
-  /** By how many percent the count of the node may be above the own one. */
+  /** By how many percent the count of the node may be above the own one: a whole number. */
   readonly tolerancePercent: number;
   readonly terms: Terms;
 }
@@ -212,7 +125,9 @@ export class Payer {
 
   constructor({ block, escrow, terms, tolerancePercent }: PayerOptions) {
     checkAmounts({ block, escrow, price: terms.price });
-    if (!Number.isFinite(tolerancePercent)) throw new RangeError(`no tolerancePercent: ${String(tolerancePercent)}`);
+    if (!Number.isInteger(tolerancePercent) || tolerancePercent < 0 || tolerancePercent > MAX_TOLERANCE_PERCENT) {
+      throw new RangeError('tolerancePercent is not a whole number from 0 to 255');
+    }
     this.#block = block;
     this.#escrow = escrow;
     // A copy: the price of a running session is agreed, whatever the app does with its own object.
@@ -254,7 +169,8 @@ export class Payer {
 
   /**
    * Signs ahead by a small lead that follows the own speed, in place of a whole block. Only for payment by the GB.
-   * `minBlock` is the smallest block of the node, `ceiling` the most that the user allows ahead.
+   * `minBlock` is the smallest block of the node. `ceiling` limits the lead in bytes, but never below `LEAD_FLOOR_BYTES`;
+   * 0 is no limit of its own.
    */
   capLead(minBlock: bigint, ceiling: bigint): void {
     checkAmounts({ ceiling, minBlock });
@@ -301,7 +217,13 @@ export class Payer {
     if (ms > 0) this.#roundTripsMs = [...this.#roundTripsMs, ms].slice(-ACCEPT_SAMPLES);
   }
 
-  /** The first voucher of a session. `owedNow` is what the channel owes already, `minBlock` the smallest block of the node. */
+  /**
+   * The first voucher of a session. `owedNow` is what the channel owes already, `minBlock` the smallest block of the node.
+   *
+   * It believes `owedNow`, up to the whole deposit. When the number comes from the node, refuse it first if it is above
+   * `paid`: an honest node is never owed more than what you have signed. With a capped lead, an `EscrowExhaustedError` can
+   * also mean that the smallest block is more than twice the lead.
+   */
   opening(owedNow: bigint, minBlock: bigint): bigint {
     checkAmounts({ minBlock, owedNow });
     if (this.#block === 0n) throw new PrepayZeroError();
@@ -335,10 +257,11 @@ export class Payer {
     this.#settled = settled;
   }
 
-  /** The vouchers per second that the node takes; 0 when it names none. A voucher goes at half of that pace. */
-  setVoucherRate(perSecond: bigint): void {
+  /** The vouchers per second that the node takes; 0 or undefined when it names none. One goes at half of that pace. */
+  setVoucherRate(perSecond: bigint | undefined): void {
+    checkAmounts({ perSecond: perSecond ?? 0n });
     this.#intervalMs = VOUCHER_INTERVAL_MS;
-    if (perSecond <= 1n) return;
+    if (perSecond === undefined || perSecond <= 1n) return;
     const intervalMs = Math.trunc((ONE_IN * NS_PER_SECOND) / Number(perSecond)) / NS_PER_MS;
     this.#intervalMs = Math.min(VOUCHER_INTERVAL_MS, Math.max(RATE_MIN_SPAN_MS, intervalMs));
   }

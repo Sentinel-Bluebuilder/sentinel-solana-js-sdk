@@ -268,6 +268,23 @@ describe('T2/confirm/what-ends-it', () => {
   });
 
   it.each([
+    [130, 0, BlockhashExpiredError],
+    [131, 0, IndeterminateError],
+    [30, 100, BlockhashExpiredError],
+    [30, 101, IndeterminateError],
+  ])(
+    '%i blocks after the last valid height, and %i slots until the status is read: %o (T4/server-forgets-the-payment)',
+    async (blocks, slots, type) => {
+      const { context } = serve({
+        answers: { getEpochInfo: () => height(LAST_VALID + blocks), getSignatureStatuses: () => unknown(SLOT + slots) },
+      });
+      const { at, end } = await follow(context);
+      expect(end).toBeInstanceOf(type);
+      // Neither waits for the end of the time: nothing that comes later can tell more.
+      expect(at).toBe(1_000);
+    },
+  );
+  it.each([
     ['confirmed', LAST_VALID, false],
     ['confirmed', LAST_VALID + 1, true],
     ['finalized', LAST_VALID, false],
@@ -293,7 +310,10 @@ describe('T2/confirm/what-ends-it', () => {
     ['a height as a text', { absoluteSlot: SLOT, blockHeight: '900' }],
   ])('a server that gives %s proves no expiry (T4/height-half-answered)', async (_, answer) => {
     const { context } = serve({ answers: { getEpochInfo: () => answer } });
-    expect((await follow(context)).end).toBeInstanceOf(IndeterminateError);
+    const { at, end } = await follow(context);
+    expect(end).toBeInstanceOf(IndeterminateError);
+    // It is no answer, so the wait goes on.
+    expect(at).toBe(TIMEOUT_MS);
   });
 
   it('a transaction that only the history knows is landed, not expired', async () => {

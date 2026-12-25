@@ -4,7 +4,7 @@ no status is called expired|src/tx/confirm.ts|s/throw new IndeterminateError\(in
 another network passes the check of a send|src/tx/network.ts|s/if \(genesisHash !== expected\)/if (false)/|tests/tx/tx.test.ts
 a refused network is not asked again|src/tx/tx.ts|s/(await checkNetwork\(context\.rpc[^\n]+)\n    this\.#networkChecked = true;/this.#networkChecked = true;\n    $1/|tests/tx/tx.test.ts
 a failed question about the network passes|src/tx/network.ts|s/if \(isMethodNotFound\(error\)\) return;/return;/|tests/tx/rpc-failure.test.ts
-a send does not ask for the network|src/tx/tx.ts|s/(      checkNames\(options, SEND_NAMES\);\n)      await this\.#checkNetwork\(context\);/$1/|tests/tx/tx.test.ts
+a send does not ask for the network|src/tx/tx.ts|s/      await this\.#checkNetwork\(context\);\n(    \} catch)/$1/|tests/tx/tx.test.ts
 every send asks for the network|src/tx/tx.ts|s/if \(this\.#networkChecked\) return;//|tests/tx/tx.test.ts
 a refusal of the simulation is not looked at|src/tx/prepare.ts|s/if \(txError !== null && txError !== undefined\)/if (false)/|tests/tx/tx.test.ts
 a clear refusal is tried again|src/tx/tx.ts|s/const again = isTransient\(error\);/const again = true;/|tests/tx/faults.test.ts

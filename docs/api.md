@@ -5883,7 +5883,7 @@ class Payer {
   raiseEscrow(escrow: bigint): boolean;
   recordIssued(cumulative: bigint): void;
   resume(paid: bigint, settled: bigint): void;
-  setVoucherRate(perSecond: bigint): void;
+  setVoucherRate(perSecond: bigint | undefined): void;
   slowNode(): {
     readonly limited: boolean;
     readonly p95Ms: number;
@@ -5902,7 +5902,7 @@ interface PayerOptions {
   readonly block: bigint;
   /** The deposit of the channel, in base units, as the chain says. Nothing above it is ever signed. */
   readonly escrow: bigint;
-  /** By how many percent the count of the node may be above the own one. */
+  /** By how many percent the count of the node may be above the own one: a whole number. */
   readonly tolerancePercent: number;
   readonly terms: Terms;
 }

@@ -14,6 +14,7 @@ const PASSED = /^selftest passed$/m;
 const TOOLS: Readonly<Record<string, readonly [good: RegExp, canRun: boolean, ...args: string[]]>> = {
   'chat-scan.mjs': [/^all controls hold$/m, true],
   'done.mjs': [/^selftest passed: \d+$/m, true],
+  'go-tests.mjs': [/^ok /m, hasGoTree],
   'improvements.mjs': [PASSED, hasGoTree],
   'mirror.mjs': [PASSED, true],
   'parity.mjs': [PASSED, hasGoTree],

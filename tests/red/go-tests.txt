@@ -1,0 +1,19 @@
+# The checks that were added while the tests named after Go were read beside the Go tests.
+go-tests: a control character in a message of a node is shown|src/api/error.ts|s/ && MESSAGE_PATTERN\.test\(text\)//|tests/api/error.test.ts
+go-tests: a code of any letters is taken|src/api/error.ts|s/ \x7c\x7c !CODE_PATTERN\.test\(code\)//|tests/api/error.test.ts
+go-tests: an event that is too long is taken|src/api/event.ts|s/if \(this\.#size > MAX_EVENT_BYTES\)/if (false)/|tests/api/event.test.ts
+go-tests: a line end of Windows stays in the data|src/api/event.ts|s/line\.at\(-1\) === CARRIAGE_RETURN/false/|tests/api/event.test.ts
+go-tests: a stream that ends inside an event ends well|src/api/event.ts|s/  if \(!frame\.isEmpty[^\n]+\n//|tests/api/event.test.ts
+go-tests: a user name in the address of a node passes|src/api/peer-url.ts|s/!authority\.includes\('\x40'\)/!authority.includes(':')/|tests/api/peer-url.test.ts
+go-tests: port 0 passes|src/api/peer-url.ts|s/port === 0 \x7c\x7c port > MAX_PORT/port > MAX_PORT/|tests/api/peer-url.test.ts
+go-tests: a wait of more digits than 64 bits hold is not cut|src/api/transport.ts|s/seconds < MAX_SECONDS \? seconds : MAX_SECONDS/seconds/|tests/api/transport.test.ts
+go-tests: a ticket of the next version is read|src/auth/ticket.ts|s/  if \(signed\.ticket\.version !== TICKET_VERSION\)[^\n]+\n//|tests/auth/fuzz.test.ts
+go-tests: an error without logs names no program|src/core/tx-error.ts|s/return new TxError\(raw, \{ code, program: name \}\)/return new TxError(raw, { code })/|tests/core/tx-error.test.ts
+go-tests: the message of an error has another name|src/api/error.ts|s/const \{ code, message \} = readError\(body\)/const { code, detail: message } = readError(body) as { code?: unknown; detail?: unknown }/|tests/nodeapi/nodeapi.test.ts
+go-tests: the message of an error of a provider has another name|src/api/error.ts|s/const \{ code, message \} = readError\(body\)/const { code, detail: message } = readError(body) as { code?: unknown; detail?: unknown }/|tests/providerapi/providerapi.test.ts
+go-tests: the logs do not say why a landed error has no name|src/tx/confirm.ts|s/'reading the failed transaction'/'reading'/|tests/tx/tx.test.ts
+go-tests: the subscription waits for another commitment|src/tx/confirm.ts|s/signatureNotifications\(signed\.signature, \{ commitment: config\.commitment \}\)/signatureNotifications(signed.signature, { commitment: 'confirmed' })/|tests/tx/confirm.test.ts
+go-tests: nobody hears that the subscription has ended|src/tx/confirm.ts|s/'the subscription ended, asking for the status goes on'/'ended'/|tests/tx/tx.test.ts
+go-tests: a line of the log does not name its payment|src/tx/tx.ts|s/this\.#log\(`\$\{label\}: \$\{message\}`\)/this.#log(message)/|tests/tx/paymaster.test.ts
+go-tests: a limit of the app for the size does nothing|src/tx/prepare.ts|s/Math\.min\(config\.maxTransactionBytes, getTransactionMessageSizeLimit\(message\)\)/getTransactionMessageSizeLimit(message)/|tests/tx/tx.test.ts
+go-tests: an unknown network is paid on|src/version/version.ts|s/if \(!NETWORK_NAMES/if (false && !NETWORK_NAMES/|tests/tx/tx.test.ts

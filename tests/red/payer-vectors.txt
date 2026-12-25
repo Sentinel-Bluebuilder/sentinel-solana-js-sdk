@@ -1,0 +1,2 @@
+the half-life of the lead is not that of Go|src/session/payer.ts|s/LEAD_HALF_LIFE_MS = 2_000/LEAD_HALF_LIFE_MS = 2_100/|tests/session/payer-vectors.test.ts
+the seconds at the edge of two clocks are not those of Go|src/session/paidseconds.ts|s/elapsed > node/elapsed >= wall/|tests/session/payer-vectors.test.ts

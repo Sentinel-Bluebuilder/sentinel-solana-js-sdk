@@ -4,8 +4,8 @@ an error without an instruction is the fault of the paymaster|src/tx/paymaster.t
 an instruction that is not there is the fault of the paymaster|src/tx/paymaster.ts|s/if \(instruction === undefined\) return false;/if (instruction === undefined) return true;/|tests/tx/blame.test.ts
 the transfer to the paymaster is the fault of the user|src/tx/paymaster.ts|s/index >= probe\.firstFeeTransfer/index > probe.firstFeeTransfer/|tests/tx/blame.test.ts
 any instruction is the fault of the rent payer|src/tx/paymaster.ts|s/return names && \(signs/return true \x7c\x7c (signs/|tests/tx/blame.test.ts
-a rent payer who signs nothing counts|src/tx/paymaster.ts|s/address === rentPayer && isSignerRole\(role\)/address === rentPayer/|tests/tx/blame.test.ts
-somebody else's signature counts as that of the rent payer|src/tx/paymaster.ts|s/address === rentPayer && isSignerRole\(role\)/isSignerRole(role)/|tests/tx/blame.test.ts
+a rent payer who signs nothing counts|src/tx/paymaster.ts|s/(some\(\(\{ address, role \}\) => )address === rentPayer && isSignerRole\(role\)/$1address === rentPayer/|tests/tx/blame.test.ts
+somebody else's signature counts as that of the rent payer|src/tx/paymaster.ts|s/(some\(\(\{ address, role \}\) => )address === rentPayer && isSignerRole\(role\)/$1isSignerRole(role)/|tests/tx/blame.test.ts
 a rent payer who pays the fee does not count|src/tx/paymaster.ts|s/signs \x7c\x7c payer === rentPayer/signs/|tests/tx/blame.test.ts
 every error is one of size|src/tx/paymaster.ts|s/findCause\(error, TransactionTooLargeError\) === undefined \? error : //|tests/tx/blame.test.ts
 the size is nobody's fault|src/tx/paymaster.ts|s/return findCause\(error, TransactionTooLargeError\) === undefined[^;]+;/return error;/|tests/tx/blame.test.ts

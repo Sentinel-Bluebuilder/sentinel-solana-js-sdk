@@ -192,7 +192,10 @@ export async function playAnswers(
       ? repeatWithJs(operation, answers.length, url)
       : repeatWithGo({ ...jobOf(operation, url), count: answers.length }, program));
     if (next !== answers.length) throw new Error(`${String(next)} requests for ${String(answers.length)} calls`);
-    return values.map((value) => (value === REFUSED ? value : sorted(value)));
+    // An empty signature is none. One side leaves it out when it writes the ledger again, the other one keeps it.
+    return values.map((value) =>
+      value === REFUSED ? value : sorted(value).replace('"signature":"","status"', '"status"'),
+    );
   } finally {
     server.closeAllConnections();
     server.close();
