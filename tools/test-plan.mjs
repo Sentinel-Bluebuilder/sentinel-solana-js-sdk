@@ -230,6 +230,7 @@ const FIXED = {
     ['simulation-half-answered', 'without logs the error of the program is still named; without an error it is a good one'],
     ['blockhash-at-the-commitment', 'the blockhash is read at the commitment of the sender'],
     ['error-keeps-its-name', 'every public error has its own name also in an app that is made small'],
+    ['stream-open-already', 'a second stream to a node is not opened while the first one still costs'],
     ['record-from-a-store', 'a record that a store has changed is refused before anything is asked'],
     ['height-half-answered', 'a height without its numbers proves no expiry, and is not signed'],
     ['signatures-in-another-order', 'the signatures stand in the order of the message, whoever gives them'],

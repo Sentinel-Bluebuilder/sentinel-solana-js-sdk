@@ -51,11 +51,11 @@ the owner needs a grant|src/program/client.ts|s/    if \(query\.signer === query
 a failed grant read is "none"|src/program/client.ts|s/const infos = await fetchAccountInfos\(this\.#source, addresses, query\);/const infos = await fetchAccountInfos(this.#source, addresses, query).catch(() => []);/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 a failed search is "none"|src/program/client.ts|s/(await this\.channels\.find\([^;]*)\);/${1}).catch(() => []);/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 a closing channel is offered|src/program/client.ts|s/value\.status === dvpn\.POSITION_STATUS_OPEN &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
-a stream is offered|src/program/client.ts|s/value\.mode === dvpn\.POSITION_MODE_VOUCHER &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
-another voucher signer is offered|src/program/client.ts|s/value\.voucherSigner === voucherSigner &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a stream is offered|src/program/client.ts|s/value\.mode === \(voucherSigner[^)]+\) &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+another voucher signer is offered|src/program/client.ts|s/\(voucherSigner === undefined \x7c\x7c value\.voucherSigner === voucherSigner\) &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 a channel to the node before is offered|src/program/client.ts|s/value\.nodeOpenedAt === nodeOpenedAt &&/true &&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 a used-up channel is offered|src/program/client.ts|s/minRoom = 1n/minRoom = 0n/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
-the redeemed part counts as room|src/program/client.ts|s/value\.escrow - value\.redeemed >= minRoom/value.escrow >= minRoom/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+the redeemed part counts as room|src/program/client.ts|s/value\.escrow - used\(value, now\) >= minRoom/value.escrow >= minRoom/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 the subjects are read-only|src/program/client.ts|s/AccountRole\.WRITABLE/AccountRole.READONLY/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 plans are read as nodes|src/program/client.ts|s/dvpn\.PLAN_DISCRIMINATOR/dvpn.NODE_DISCRIMINATOR/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 the owner is no filter|src/program/client.ts|s/channelOwnerFilter\(owner\), //|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
@@ -64,7 +64,7 @@ the end of a listing counts as live|src/program/program.ts|s/now < node\.listedA
 a right that is missing passes|src/program/client.ts|s/\(grant\.permissions & permission\) === permission/permission > 0n/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 a stream runs in minutes|src/program/program.ts|s/SECONDS_PER_HOUR = \d[\d_]*n/SECONDS_PER_HOUR = 60n/|tests/program/program.test.ts tests/generated/vectors.test.ts
 a closing channel is offered (2)|src/program/client.ts|s/value\.status === dvpn\.POSITION_STATUS_OPEN &&/value.status >= 0 \&\&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
-a channel of another key is offered|src/program/client.ts|s/value\.voucherSigner === voucherSigner &&/voucherSigner.length > 0 \&\&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
+a channel of another key is offered|src/program/client.ts|s/value\.voucherSigner === voucherSigner\) &&/voucherSigner.length > 0) \&\&/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 the batch accounts are left out|src/program/client.ts|s/(export function remainingAccounts\([^{]*\{)/$1 return [];/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 a token account is created with the other instruction|src/program/client.ts|s/CREATE_IDEMPOTENT = Uint8Array\.of\(1\)/CREATE_IDEMPOTENT = Uint8Array.of(0)/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 the token account belongs to the payer|src/program/client.ts|s/address: await this\.associatedTokenAddress\(owner\), role/address: await this.associatedTokenAddress(rentPayer.address), role/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts

@@ -99,7 +99,7 @@ The channel that somebody wants to open.
 
 ```typescript
 interface ChannelQuery extends FetchOptions, Payer {
-  /** Open one more although another one can still pay this node. */
+  /** Open one more although another one, paid in the same way, can still pay this node. */
   readonly allowAnother?: boolean;
   /** What to pay in, in base units. */
   readonly escrow: bigint;
@@ -355,6 +355,19 @@ interface FetchOptions {
 }
 ```
 
+### FindGrantQuery
+
+Who acts for whom, and with which permission.
+
+```typescript
+interface FindGrantQuery extends FetchOptions, Omit<GrantQuery, 'signal' | 'subjects'> {
+  /** The time that decides about an expiry, in Unix seconds, normally that of the chain. Else the local clock. */
+  readonly now?: bigint | undefined;
+  /** A grant for one of these is enough; so is one for every subject. */
+  readonly subjects?: readonly Address[];
+}
+```
+
 ### InFlight
 
 A signed transaction whose outcome may be asked for later, also by another process: what a caller keeps before the send, so that a crash cannot make it pay twice.
@@ -496,6 +509,25 @@ The promise of a paymaster that nobody has the transaction, for example because 
 class NotHandedOverError extends Error {
   override readonly name: "NotHandedOverError";
   constructor(cause: unknown);
+}
+```
+
+### OpenChannelQuery
+
+What a channel must be like to be used again.
+
+```typescript
+interface OpenChannelQuery extends FetchOptions {
+  /** The least that must be left, in base units: 1 when it is not given. */
+  readonly minRoom?: bigint | undefined;
+  readonly node: Address;
+  /** `openedAt` of the node. A channel from before the node was closed and opened again cannot be redeemed. */
+  readonly nodeOpenedAt: bigint;
+  /** The time that decides what a stream has run up, in Unix seconds, normally that of the chain. Else the local clock. */
+  readonly now?: bigint | undefined;
+  readonly owner: Address;
+  /** The key that signs the vouchers; `undefined` finds the channels that are paid by time. */
+  readonly voucherSigner: Address | undefined;
 }
 ```
 

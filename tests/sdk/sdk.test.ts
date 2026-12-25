@@ -354,7 +354,7 @@ describe('T4/check-before-channel', () => {
     expect(await reasonOf(sdk.user.checkChannel(stream(39n)))).toBe('priceTooHigh');
   });
 
-  it('finds the channel that is open already', async () => {
+  it('finds the channel that is open already, of the same kind (T4/stream-open-already)', async () => {
     const value = {
       bump: 0,
       channelId: zeros(32),
@@ -381,6 +381,17 @@ describe('T4/check-before-channel', () => {
       reason: 'channelExists',
     });
     await expect(sdk.user.checkChannel(channel({ allowAnother: true }))).resolves.toBeDefined();
+    // One by vouchers does not stand in the way of a stream, and the other way round.
+    const terms = { kind: 'stream', maxRatePerHour: 40n } as const;
+    await expect(sdk.user.checkChannel(channel({ terms }))).resolves.toBeDefined();
+    const started = { ...value, mode: dvpn.POSITION_MODE_STREAM, ratePerHour: 40n, streamStartedAt: NOW };
+    fake.set(addressOf(50), PROGRAM, dvpn.getChannelEncoder().encode(started));
+    await expect(sdk.user.checkChannel(channel({ terms }))).rejects.toMatchObject({
+      channels: [{ address: addressOf(50) }],
+      reason: 'channelExists',
+    });
+    await expect(sdk.user.checkChannel(channel({ allowAnother: true, terms }))).resolves.toBeDefined();
+    await expect(sdk.user.checkChannel(channel())).resolves.toBeDefined();
   });
 
   it('a failed search is an error and no permission to pay', async () => {

@@ -112,6 +112,7 @@ A difference without a row is a fault. Each row is also a finding to offer to th
 | D100 | tx/inflight.go: `Settle` gets the record by value, and so does the callback before the send | `settle` copies the record before it asks anything, and an error has a record of its own | in JS both sides hold the same object, and the app may change it meanwhile | T4/record-changed-meanwhile |
 | D101 | tx/paymaster.go: any error of `Sign` lets the user pay | only a `NotHandedOverError`, exported beside `Paymaster`; Kora throws it when its one request never connected | a paymaster can make more than one request, so its other errors do not tell whether somebody has the transaction | T4/paymaster-says-nobody-has-it |
 | D102 | no option in Go for the oldest slot of an answer | with `minContextSlot`, an answer whose slot is missing or no number of the chain is refused like one that is too old | in JS a comparison with a missing value is false, so such an answer would pass as new enough | T4/answer-without-a-slot |
+| D103 | no finder for open channels, see D16 | `findOpenChannels` with `voucherSigner: undefined` finds the ones that are paid by time, and the check before a channel is opened refuses a second stream to the same node like a second channel by vouchers, unless `allowAnother` | a stream costs until it is closed or empty, so one that is forgotten after an unclear opening would be paid beside the new one; NET:MONEY-02 | T4/stream-open-already |
 
 ## Stays Tested on purpose
 

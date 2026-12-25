@@ -9,7 +9,7 @@ import type {
   TransactionSigner,
 } from '@solana/kit';
 
-import type { GrantQuery, GrantSource } from '../auth/auth.js';
+import { unixSeconds, type GrantQuery, type GrantSource } from '../auth/auth.js';
 import { AccountReader, checkFetchOptions, decodeAccount, fetchAccountInfos } from '../core/fetch.js';
 import type { AccountInfo, AccountSource, AccountType, FetchOptions, Keyed } from '../core/fetch.js';
 import { ASSOCIATED_TOKEN_PROGRAM, findAssociatedTokenAddress } from '../core/pda.js';
@@ -20,10 +20,9 @@ import { channelNodeFilter, channelOwnerFilter } from '../generated/dvpn/filters
 import * as dvpn from '../generated/dvpn/index.js';
 import { validateNetwork, type Network } from '../version/version.js';
 import { checkNames } from '../validate/validate.js';
+import { streamAccrued } from './program.js';
 
 const NAMES: Readonly<Record<keyof ClientOptions, true>> = { commitment: true, network: true, rpc: true };
-
-const MS_PER_SECOND = 1000;
 
 /** The account in which the chain keeps its time. */
 // eslint-disable-next-line sentinel/no-address -- the same on every network
@@ -76,9 +75,11 @@ export interface OpenChannelQuery extends FetchOptions {
   readonly node: Address;
   /** `openedAt` of the node. A channel from before the node was closed and opened again cannot be redeemed. */
   readonly nodeOpenedAt: bigint;
+  /** The time that decides what a stream has run up, in Unix seconds, normally that of the chain. Else the local clock. */
+  readonly now?: bigint | undefined;
   readonly owner: Address;
-  /** The key that signs the vouchers. */
-  readonly voucherSigner: Address;
+  /** The key that signs the vouchers; `undefined` finds the channels that are paid by time. */
+  readonly voucherSigner: Address | undefined;
 }
 
 /** Reads the state of the program. */
@@ -241,7 +242,7 @@ export class Client implements GrantSource {
     const addresses = found.map(([address]) => address);
     const infos = await fetchAccountInfos(this.#source, addresses, query);
 
-    const now = query.now ?? BigInt(Math.floor(Date.now() / MS_PER_SECOND));
+    const now = query.now ?? unixSeconds(new Date());
     for (const { address, data, owner: holder, slot } of infos) {
       if (data === undefined || holder !== programId) continue;
       const value = decodeAccount(GRANT_TYPE, address, data);
@@ -251,21 +252,22 @@ export class Client implements GrantSource {
   }
 
   /**
-   * Finds the channels that can still pay the node: open, with room, and with vouchers of the given key. Ask before a
-   * channel is opened. An empty list means that there is none; a failed search is an error. The room counts only what the
-   * node has redeemed, so take off the vouchers that were signed since.
+   * Finds the channels that can still pay the node: open, with room, and by time or with vouchers of the given key. Ask
+   * before a channel is opened. An empty list means that there is none; a failed search is an error. The room of vouchers
+   * counts only what the node has redeemed, so take off those that were signed since.
    */
   async findOpenChannels(query: OpenChannelQuery): Promise<readonly Keyed<dvpn.Channel>[]> {
     const { minContextSlot, minRoom = 1n, node, nodeOpenedAt, owner, signal, voucherSigner } = query;
+    const now = query.now ?? unixSeconds(new Date());
     const filters = [channelOwnerFilter(owner), channelNodeFilter(node)];
     const channels = await this.channels.find(filters, { minContextSlot, signal });
     return channels.filter(
       ({ value }) =>
         value.status === dvpn.POSITION_STATUS_OPEN &&
-        value.mode === dvpn.POSITION_MODE_VOUCHER &&
-        value.voucherSigner === voucherSigner &&
+        value.mode === (voucherSigner === undefined ? dvpn.POSITION_MODE_STREAM : dvpn.POSITION_MODE_VOUCHER) &&
+        (voucherSigner === undefined || value.voucherSigner === voucherSigner) &&
         value.nodeOpenedAt === nodeOpenedAt &&
-        value.escrow - value.redeemed >= minRoom,
+        value.escrow - used(value, now) >= minRoom,
     );
   }
 
@@ -312,4 +314,10 @@ function grantCovers(grant: dvpn.Grant, { owner, permission, signer }: FindGrant
     (grant.permissions & permission) === permission &&
     (grant.expiresAt === 0n || now < grant.expiresAt)
   );
+}
+
+/** What the node can take already. A stream runs on also when nothing is redeemed. */
+function used(channel: dvpn.Channel, now: bigint): bigint {
+  if (channel.mode !== dvpn.POSITION_MODE_STREAM) return channel.redeemed;
+  return streamAccrued({ ...channel, startedAt: channel.streamStartedAt }, now);
 }

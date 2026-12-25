@@ -1,0 +1,6 @@
+an open stream is not looked for before another one is opened|src/sdk/check.ts|s/if \(query\.allowAnother !== true\)/if (terms.kind === 'voucher' && query.allowAnother !== true)/|tests/sdk/sdk.test.ts
+a stream is looked for as if it had vouchers|src/sdk/check.ts|s/terms\.kind === 'voucher' \? terms\.voucherSigner : undefined/terms.kind === 'voucher' ? terms.voucherSigner : nodeAddress/|tests/sdk/sdk.test.ts
+the time of the chain does not decide what a stream has left|src/sdk/check.ts|s/nodeOpenedAt: node\.openedAt, now, owner/nodeOpenedAt: node.openedAt, now: now + 1_000_000n, owner/|tests/sdk/sdk.test.ts
+a search for streams gives channels by vouchers|src/program/client.ts|s/voucherSigner === undefined \? dvpn\.POSITION_MODE_STREAM : dvpn/voucherSigner === undefined ? dvpn.POSITION_MODE_VOUCHER : dvpn/|tests/program/client.test.ts
+the room of a stream counts only what is redeemed|src/program/client.ts|s/if \(channel\.mode !== dvpn\.POSITION_MODE_STREAM\) return/if (channel.mode >= 0) return/|tests/program/client.test.ts
+the search does not take the time that is given|src/program/client.ts|s/escrow - used\(value, now\)/escrow - used(value, unixSeconds(new Date()))/|tests/program/client.test.ts

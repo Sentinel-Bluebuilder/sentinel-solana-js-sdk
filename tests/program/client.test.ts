@@ -317,6 +317,30 @@ describe('T1/find-open-channels', () => {
     expect(await client.findOpenChannels(channelQuery)).toEqual([]);
   });
 
+  it('finds a stream only when streams are asked for, as long as its time leaves something', async () => {
+    // 100 in all, 10 before second 1000, then 60 an hour: 90 are left at 1000, 30 an hour later, none after 1.5 hours.
+    const mode = dvpn.POSITION_MODE_STREAM;
+    const running = {
+      mode,
+      ratePerHour: 60n,
+      streamBase: 10n,
+      streamStartedAt: 1_000n,
+      voucherSigner: address('11111111111111111111111111111111'),
+    };
+    fake.set(addressOf(20), PROGRAM, channel());
+    fake.set(addressOf(21), PROGRAM, channel(running));
+    const at = (now: bigint, minRoom?: bigint) =>
+      client.findOpenChannels({ ...channelQuery, minRoom, now, voucherSigner: undefined });
+    expect(await at(1_000n, 90n)).toMatchObject([{ address: addressOf(21) }]);
+    expect(await at(4_600n, 30n)).toHaveLength(1);
+    expect(await at(4_600n, 31n)).toHaveLength(0);
+    expect(await at(6_399n)).toHaveLength(1);
+    expect(await at(6_400n)).toHaveLength(0);
+    // The clock of this computer, when no time is given: long after the end.
+    expect(await client.findOpenChannels({ ...channelQuery, voucherSigner: undefined })).toEqual([]);
+    expect(await client.findOpenChannels(channelQuery)).toMatchObject([{ address: addressOf(20) }]);
+  });
+
   it('counts the room that is asked for', async () => {
     fake.set(addressOf(20), PROGRAM, channel());
     expect(await client.findOpenChannels({ ...channelQuery, minRoom: 60n })).toHaveLength(1);

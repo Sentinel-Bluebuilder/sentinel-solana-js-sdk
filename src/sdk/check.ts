@@ -81,7 +81,7 @@ export type ChannelTerms =
 
 /** The channel that somebody wants to open. */
 export interface ChannelQuery extends FetchOptions, Payer {
-  /** Open one more although another one can still pay this node. */
+  /** Open one more although another one, paid in the same way, can still pay this node. */
   readonly allowAnother?: boolean;
   /** What to pay in, in base units. */
   readonly escrow: bigint;
@@ -190,9 +190,9 @@ export async function checkChannel(client: Client, query: ChannelQuery): Promise
   checkFunds({ amount: escrow, credit, grant }, configAddress, tokenAccount(client, token));
 
   const wireTerms = checkTerms(terms, node);
-  if (terms.kind === 'voucher' && query.allowAnother !== true) {
-    const { voucherSigner } = terms;
-    const same = { node: nodeAddress, nodeOpenedAt: node.openedAt, owner, voucherSigner };
+  if (query.allowAnother !== true) {
+    const voucherSigner = terms.kind === 'voucher' ? terms.voucherSigner : undefined;
+    const same = { node: nodeAddress, nodeOpenedAt: node.openedAt, now, owner, voucherSigner };
     const channels = await client.findOpenChannels({ ...same, ...fetchOptions(query) });
     if (channels.length > 0) throw new CheckError('channelExists', 'a channel is open already', { channels });
   }

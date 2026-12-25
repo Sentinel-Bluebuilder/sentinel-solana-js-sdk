@@ -500,8 +500,9 @@ describeChain('T3/find-channels', () => {
     // A stream pays nobody by voucher.
     await market.send(await opening(node, 4), user);
     const nodeOpenedAt = (await chain.client.nodes.fetch(node)).value.openedAt;
-    const find = async (voucherSigner: Address): Promise<readonly Address[]> => {
-      const found = await chain.client.findOpenChannels({ node, nodeOpenedAt, owner: user.address, voucherSigner });
+    const find = async (voucherSigner: Address | undefined): Promise<readonly Address[]> => {
+      const same = { node, nodeOpenedAt, now: chain.now, owner: user.address };
+      const found = await chain.client.findOpenChannels({ ...same, voucherSigner });
       return found.map(({ address }) => address).sort();
     };
     const [first, second, third] = [
@@ -511,6 +512,7 @@ describeChain('T3/find-channels', () => {
     ];
     expect(await find(key.address)).toEqual([first, second].sort());
     expect(await find(other.address)).toEqual([third]);
+    expect(await find(undefined)).toEqual([await market.channelOf(user.address, 4)]);
 
     await market.send(await chain.sdk.user.startCloseChannel({ channel: first, signer: user.signer }), user);
     expect(await find(key.address)).toEqual([second]);

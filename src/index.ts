@@ -33,7 +33,8 @@ export {
   splitPairs,
   type PairBatch,
 } from './program/batch.js';
-export { Client, MintMismatchError, type ClientOptions } from './program/client.js';
+export { Client, MintMismatchError } from './program/client.js';
+export type { ClientOptions, FindGrantQuery, OpenChannelQuery } from './program/client.js';
 export * from './program/program.js';
 export { newAdmin, type Admin } from './sdk/admin.js';
 export { CheckError } from './sdk/check.js';
