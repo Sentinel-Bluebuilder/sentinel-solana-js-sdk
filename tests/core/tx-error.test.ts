@@ -359,4 +359,63 @@ describe('whom the logs blame', () => {
       program,
     });
   });
+
+  // Each line stands before the name that OUTER gives its error. A line that is taken for a call would get the name.
+  it.each([
+    ['a call without a depth', `Program ${INNER} invoke`],
+    ['a call with words after its depth', `Program ${INNER} invoke [2] again`],
+    ['another word before a depth', `Program ${INNER} waits [2]`],
+    ['output that looks like a call', 'Program log: invoke [2] of the plan'],
+    ['a failure with a reason of one word', `Program ${INNER} failed: aborted`],
+  ])('%s is no call', (_, line) => {
+    const logs = [invoked(OUTER, 1), line, NAMED, failed(OUTER)];
+    expect(decodeTxError(instructionError(0, { Custom: 1 }), logs, [OUTER])).toMatchObject({
+      errorName: 'Named',
+      program: OUTER,
+    });
+  });
+
+  it('a call inside a call ends with its success', () => {
+    const logs = [
+      invoked(OUTER, 1),
+      invoked(INNER, 2),
+      invoked(TOKEN_2022, 3),
+      succeeded(TOKEN_2022),
+      NAMED,
+      failed(INNER),
+      failed(OUTER),
+    ];
+    expect(decodeTxError(instructionError(0, { Custom: 1 }), logs, [OUTER])).toMatchObject({
+      errorName: 'Named',
+      program: INNER,
+    });
+  });
+
+  it('the caller that names its own error after a caught one with the same code is blamed', () => {
+    const logs = [invoked(OUTER, 1), invoked(TOKEN_2022, 2), failed(TOKEN_2022), NAMED, failed(OUTER)];
+    expect(decodeTxError(instructionError(0, { Custom: 1 }), logs, [OUTER])).toMatchObject({
+      errorName: 'Named',
+      program: OUTER,
+    });
+  });
+
+  it.each([
+    [
+      'a number that no code can have',
+      'Program log: AnchorError. Error Code: Big. Error Number: 4294967296. Error Message: x',
+    ],
+    [
+      'a quote in another output',
+      'Program log: x Program log: AnchorError. Error Code: Q. Error Number: 1. Error Message: x',
+    ],
+    ['a text of two lines', 'Program log: AnchorError. Error Code: Two. Error Number: 1. Error Message: x\ny'],
+  ])('%s does not take the place of the name before', (_, line) => {
+    const logs = [invoked(OUTER, 1), NAMED, line, failed(OUTER)];
+    expect(decodeTxError(instructionError(0, { Custom: 1 }), logs, [OUTER]).errorName).toBe('Named');
+  });
+
+  it('nobody is blamed for an instruction that the transaction does not have', () => {
+    const error = decodeTxError(instructionError(3, 'InvalidArgument'), [], [OUTER]);
+    expect(error).toMatchObject({ errorName: undefined, program: undefined });
+  });
 });
