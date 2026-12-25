@@ -13,6 +13,7 @@ import {
 } from '@solana/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { causesOf } from '../../src/core/wrap-error.js';
 import * as dvpn from '../../src/generated/dvpn/index.js';
 import { BatchNotSortedError } from '../../src/program/batch.js';
 import { MintMismatchError } from '../../src/program/client.js';
@@ -463,6 +464,28 @@ describe('the text of a check', () => {
     ['the grant allows 999 of 1000', () => setGrant(dvpn.PERM_OPEN_CHANNEL, 999n, NODE), byOther],
     ['the owner lets the program take 0 of 1000', () => setGrant(dvpn.PERM_OPEN_CHANNEL, 1000n, NODE), byOther],
     ['the price is 40, more than 39', () => undefined, { terms: { kind: 'stream', maxRatePerHour: 39n } }],
+    ['the escrow must be more than zero', () => undefined, { escrow: 0n }],
+    ['the program has paused this operation', () => setConfig({ pausedMask: dvpn.PAUSE_CHANNEL_OPENS }), {}],
+    ['the signer has no right to do this', () => undefined, byOther],
+    [
+      'the node is not listed',
+      () => {
+        setNode({ status: dvpn.LISTING_STATUS_DELISTED });
+      },
+      {},
+    ],
+    [
+      'the listing of the node has run out',
+      () => {
+        setNode({ listedAt: NOW - 100n });
+      },
+      {},
+    ],
+    [
+      'the key for the vouchers is no usable public key',
+      () => undefined,
+      { terms: { kind: 'voucher', voucherSigner: addressOf(0) } },
+    ],
   ])('%s; and it names no channel', async (message, change, query) => {
     await change();
     await expect(sdk.user.checkChannel(channel(query))).rejects.toMatchObject({
@@ -560,6 +583,27 @@ describe('T4/check-before-subscription', () => {
   });
 });
 
+describe('the text of a check of a plan', () => {
+  it.each<[string, () => unknown]>([
+    [
+      'the plan is not listed',
+      () => {
+        setPlan({ status: dvpn.LISTING_STATUS_DELISTED });
+      },
+    ],
+    [
+      'the provider is not listed',
+      () => {
+        setProvider({ status: dvpn.LISTING_STATUS_DELISTED });
+      },
+    ],
+  ])('%s', async (message, change) => {
+    await change();
+    const check = sdk.user.checkSubscription({ maxPrice: 500n, plan: PLAN, signer: OWNER });
+    await expect(check).rejects.toMatchObject({ message, name: 'CheckError' });
+  });
+});
+
 describe('T4/subscription-that-exists', () => {
   const END = '2027-01-15T08:00:00.000Z';
   const query = { maxPrice: 500n, plan: PLAN, signer: OWNER };
@@ -626,6 +670,77 @@ describe('T4/close-a-running-subscription', () => {
   it('takes no answer that is older than the caller allows', async () => {
     await expect(closing({ minContextSlot: 101n })).rejects.toMatchObject({ name: 'ServerBehindError' });
     await expect(closing({ signal: AbortSignal.abort(new Error('stopped')) })).rejects.toThrow('stopped');
+  });
+});
+
+/** Each check of a payment by somebody else, so that a grant is read too. */
+describe('T4/check-passes-on-stop-and-slot', () => {
+  const byOther = { owner: OWNER.address, signer: OTHER };
+
+  async function readyForOther(): Promise<readonly [string, number, (options: object) => Promise<unknown>][]> {
+    const config = await setConfig();
+    await setWallet({ amount: 1000n, delegate: config, delegated: 1000n });
+    await setGrant(dvpn.PERM_OPEN_CHANNEL | dvpn.PERM_OPEN_SUBSCRIPTION, 1000n, NODE);
+    await setGrant(dvpn.PERM_OPEN_SUBSCRIPTION, 1000n, PLAN);
+    const plan = { ...byOther, maxPrice: 500n, plan: PLAN };
+    return [
+      ['a channel', 3, (options) => sdk.user.checkChannel(channel({ ...byOther, ...options }))],
+      ['a subscription', 3, (options) => sdk.user.checkSubscription({ ...plan, ...options })],
+    ];
+  }
+
+  it('each read of a check asks for the slot of the caller', async () => {
+    for (const [what, reads, check] of await readyForOther()) {
+      fake.requests.length = 0;
+      await check({ minContextSlot: 77n });
+      const slots = fake.requests.map(({ config }) => config.minContextSlot);
+      expect([what, slots]).toEqual([what, Array.from({ length: reads }, () => 77)]);
+    }
+  });
+
+  it('a stop during any read ends the check before the next one', async () => {
+    for (const [what, reads, check] of await readyForOther()) {
+      for (let last = 1; last < reads; last += 1) {
+        const stop = new AbortController();
+        const reason = new Error('enough');
+        fake.requests.length = 0;
+        fake.fault = () => {
+          if (fake.requests.length === last) stop.abort(reason);
+          return undefined;
+        };
+        const error = await check({ signal: stop.signal }).then(
+          () => undefined,
+          (found: unknown) => found,
+        );
+        expect([what, last, fake.requests.length]).toEqual([what, last, last]);
+        expect(causesOf(error)).toContain(reason);
+      }
+    }
+  });
+
+  it('closing a subscription asks for the slot too, and stops', async () => {
+    const subscription = await setSubscription({ expiresAt: NOW });
+    const input = { rentRecipient: ANY, signer: OWNER, subscription };
+    await sdk.user.closeSubscription({ ...input, minContextSlot: 77n });
+    expect(fake.requests.map(({ config }) => config.minContextSlot)).toEqual([77]);
+    const signal = AbortSignal.abort(new Error('enough'));
+    await expect(sdk.user.closeSubscription({ ...input, signal })).rejects.toThrow('enough');
+  });
+});
+
+describe('T4/delegation-taken-back', () => {
+  it('counts for nothing, although the account still names the program', async () => {
+    const config = await setConfig();
+    await setGrant(dvpn.PERM_OPEN_CHANNEL, 1000n, NODE);
+    await setWallet({ amount: 1000n, delegate: config, delegated: 1000n });
+    const account = await sdk.read.associatedTokenAddress(OWNER.address);
+    const data = new Uint8Array(fake.accounts.get(account)?.data ?? []);
+    const byOther = channel({ owner: OWNER.address, signer: OTHER });
+    await expect(sdk.user.checkChannel(byOther)).resolves.toBeDefined();
+    // The mark that says whether there is a delegate.
+    data[72] = 0;
+    fake.set(account, TOKEN_2022, data);
+    expect(await reasonOf(sdk.user.checkChannel(byOther))).toBe('delegationTooLow');
   });
 });
 

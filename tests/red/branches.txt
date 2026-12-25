@@ -1,0 +1,69 @@
+a paymaster that announces too much costs the payment|src/tx/prepare.ts|s/throw markOversizeFailed\(job\.paymaster, error\)/throw error/|tests/tx/branches.test.ts
+a paymaster that quotes too much costs the payment|src/tx/prepare.ts|s/throw markOversizeFailed\(paymaster, error\)/throw error/|tests/tx/branches.test.ts
+no pause before the next blockhash|src/tx/prepare.ts|s/    await sleep\(FRESH_BLOCKHASH_INTERVAL_MS, signal\);\n//|tests/tx/branches.test.ts
+a stop does not end the pause before the next blockhash|src/tx/prepare.ts|s/sleep\(FRESH_BLOCKHASH_INTERVAL_MS, signal\)/sleep(FRESH_BLOCKHASH_INTERVAL_MS)/|tests/tx/branches.test.ts
+nobody hears why a payment waits for a blockhash|src/tx/prepare.ts|s/    context\.log\('an equal[^\n]+\n//|tests/tx/branches.test.ts
+a stop before the call has the error of the simulation|src/tx/prepare.ts|s/(= context;\n)  signal\?\.throwIfAborted\(\);\n\n  const \[signer\]/$1\n  const [signer]/|tests/tx/branches.test.ts
+a stop while the fees are read has the error of the blockhash|src/tx/prepare.ts|s/    signal\?\.throwIfAborted\(\);\n    const lifetime/    const lifetime/|tests/tx/branches.test.ts
+a stop does not reach the simulation|src/tx/prepare.ts|s/options\)\.send\(abortable\(signal\)\)/options).send()/|tests/tx/branches.test.ts
+a stop does not reach the read of the blockhash|src/tx/prepare.ts|s/commitment \}\)\.send\(abortable\(signal\)\)/commitment }).send()/|tests/tx/branches.test.ts
+a stop does not reach the read of the fees|src/tx/tx.ts|s/getRecentPrioritizationFees\(accounts\)\.send\(abortable\(signal\)\)/getRecentPrioritizationFees(accounts).send()/|tests/tx/branches.test.ts
+the wallet does not hear of a stop|src/tx/prepare.ts|s/WithSigners\(message, abortable\(signal\)\)/WithSigners(message)/|tests/tx/branches.test.ts
+the paymaster that signs does not hear of a stop|src/tx/prepare.ts|s/paymaster\.sign\(transaction, signal\)/paymaster.sign(transaction)/|tests/tx/branches.test.ts
+the paymaster that quotes does not hear of a stop|src/tx/prepare.ts|s/compileTransaction\(message\), signal\)/compileTransaction(message))/|tests/tx/branches.test.ts
+the paymaster that is asked for its address does not hear of a stop|src/tx/prepare.ts|s/resolvePayer\(paymaster, signer\.address, signal\)/resolvePayer(paymaster, signer.address, undefined)/|tests/tx/branches.test.ts
+the paymaster that is asked for its fee does not hear of a stop|src/tx/prepare.ts|s/resolveFeeTransfer\(paymaster, signer\.address, signal\)/resolveFeeTransfer(paymaster, signer.address, undefined)/|tests/tx/branches.test.ts
+nobody hears that the fees cannot be read|src/tx/prepare.ts|s/        log\(\x60no priority fee[^\n]+\n//|tests/tx/branches.test.ts
+a bad signature of the paymaster is no unclear end|src/tx/prepare.ts|s/    throw new HandedOverError\(error\);/    throw error;/|tests/tx/branches.test.ts
+another number of quoted instructions passes|src/tx/prepare.ts|s/quote\.instructions\.length !== placeholders/false/|tests/tx/branches.test.ts
+another number of quoted instructions is not the fault of the paymaster|src/tx/prepare.ts|s/new PaymasterFailedError\((new FeeTransferMismatchError\([^)]+\))\)/$1/|tests/tx/branches.test.ts
+a failed payment to the paymaster is not its fault|src/tx/prepare.ts|s/throw blamed \? markPaymasterFailed\(job\.paymaster, failed\) : failed/throw failed/|tests/tx/branches.test.ts
+a failed instruction of the app is the fault of the paymaster|src/tx/prepare.ts|s/throw blamed \? markPaymasterFailed\(job\.paymaster, failed\) : failed/throw markPaymasterFailed(job.paymaster, failed)/|tests/tx/branches.test.ts
+the limits of version 0 are not counted|src/tx/prepare.ts|s/added \+ job\.instructions/job.instructions/|tests/tx/branches.test.ts
+a simulation without a value is an error of the language|src/tx/prepare.ts|s/present\((present\(await rpc\.simulateTransaction[^\n]+\))\.value\);/$1.value;/|tests/tx/branches.test.ts
+a blockhash without a value is an error of the language|src/tx/prepare.ts|s/return present\(present\(answer\)\.value\)/return present(answer).value/|tests/tx/branches.test.ts
+the cause of a failed read is lost|src/tx/prepare.ts|s/(\{messageOf\(cause\)\}\x60), \{ cause \}\);\n    this\.again/$1);\n    this.again/|tests/tx/branches.test.ts
+an instruction without accounts counts as one more|src/tx/prepare.ts|s/accounts: named = \[\]/accounts: named = [{ address: 'x' as Address }]/|tests/tx/branches.test.ts
+a simulation without logs has one|src/tx/prepare.ts|s/result\.logs \?\? \[\]/result.logs ?? ['x']/|tests/tx/branches.test.ts
+a preview goes on after a stop|src/tx/preview.ts|s/error, context\.signal\)/error, undefined)/|tests/tx/branches.test.ts
+a preview keeps the paymaster in the instructions|src/tx/preview.ts|s/toSelfPaid\([^\n]+\);/job.instructions;/|tests/tx/branches.test.ts
+a preview does not say that the fee is missing|src/tx/preview.ts|s/'no fee'/''/|tests/tx/branches.test.ts
+a preview does not say that the balances are missing|src/tx/preview.ts|s/'no balances'/''/|tests/tx/branches.test.ts
+a preview does not say that the balances are of others|src/tx/preview.ts|s/'balances of other accounts'/''/|tests/tx/branches.test.ts
+a stop does not reach the send of settle|src/tx/inflight.ts|s/send\(abortable\(signal\)\)/send()/|tests/tx/branches.test.ts
+a stop does not reach the height of settle|src/tx/inflight.ts|s/finalHeight\(rpc, signal\)/finalHeight(rpc, undefined)/|tests/tx/branches.test.ts
+a stop does not reach the status of settle|src/tx/inflight.ts|s/searchHistory: true, signal \}/searchHistory: true, signal: undefined }/|tests/tx/branches.test.ts
+settle does not say that it read the height|src/tx/inflight.ts|s/reading the block height for/x/|tests/tx/branches.test.ts
+settle does not say that it read the status|src/tx/inflight.ts|s/reading the status of/x/|tests/tx/branches.test.ts
+settle does not say that it sent the bytes|src/tx/inflight.ts|s/\x60sending \S+ again\x60/''/|tests/tx/branches.test.ts
+settle sends what the chain has already|src/tx/inflight.ts|s/status\.state === 'pending' \x7c\x7c //|tests/tx/branches.test.ts
+settle lets the server try the bytes first|src/tx/inflight.ts|s/skipPreflight: true/skipPreflight: false/|tests/tx/branches.test.ts
+bytes that are no text are not named|src/tx/inflight.ts|s/  if \(typeof raw !== 'string'\)[^\n]+\n//|tests/tx/branches.test.ts
+the cause of broken bytes is lost|src/tx/inflight.ts|s/signed transaction', \{ cause: error \}/signed transaction'/|tests/tx/branches.test.ts
+nobody hears that the network was asked for|src/tx/network.ts|s/wrapError\('asking the rpc server for its network', error\)/error/|tests/tx/branches.test.ts
+a check does not hear of a stop|src/sdk/check.ts|s/return \{ minContextSlot, signal \}/return { minContextSlot }/|tests/sdk/sdk.test.ts
+a check reads at any slot|src/sdk/check.ts|s/return \{ minContextSlot, signal \}/return { signal }/|tests/sdk/sdk.test.ts
+the plan is read at any slot|src/sdk/check.ts|s/fetch\(query\.plan, fetchOptions\(query\)\)/fetch(query.plan)/|tests/sdk/sdk.test.ts
+the open channels are read at any slot|src/sdk/check.ts|s/\{ \.\.\.same, \.\.\.fetchOptions\(query\) \}/same/|tests/sdk/sdk.test.ts
+the grant for a channel is read at any slot|src/sdk/check.ts|s/checkGrant\(client, \{ \.\.\.query, now/checkGrant(client, { signer, now/|tests/sdk/sdk.test.ts
+the grant for a plan is read at any slot|src/sdk/check.ts|s/    \.\.\.fetchOptions\(query\),\n    now/    now/|tests/sdk/sdk.test.ts
+the end of a subscription is read at any slot|src/sdk/check.ts|s/readAll\(client, \[CLOCK, address\], options\)/readAll(client, [CLOCK, address], {})/|tests/sdk/sdk.test.ts
+only a clock that is behind is refused|src/sdk/check.ts|s/Math\.abs\((Math\.floor\([^\n]+Number\(now\))\)/($1)/|tests/sdk/sdk.test.ts
+a delegation that was taken back counts|src/sdk/check.ts|s/ TOKEN_DELEGATE_TAG_OFFSET\) === 1/ TOKEN_DELEGATE_TAG_OFFSET) >= 0/|tests/sdk/sdk.test.ts
+the text of a zero escrow is gone|src/sdk/check.ts|s/'the escrow must be more than zero'/''/|tests/sdk/sdk.test.ts
+the text of a pause is gone|src/sdk/check.ts|s/'the program has paused this operation'/''/|tests/sdk/sdk.test.ts
+the text of a missing right is gone|src/sdk/check.ts|s/'the signer has no right to do this'/''/|tests/sdk/sdk.test.ts
+the text of a node off the list is gone|src/sdk/check.ts|s/'the node is not listed'/''/|tests/sdk/sdk.test.ts
+the text of a listing that has run out is gone|src/sdk/check.ts|s/'the listing of the node has run out'/''/|tests/sdk/sdk.test.ts
+the text of a weak voucher key is gone|src/sdk/check.ts|s/'the key for the vouchers is no usable public key'/''/|tests/sdk/sdk.test.ts
+the text of a plan off the list is gone|src/sdk/check.ts|s/'the plan is not listed'/''/|tests/sdk/sdk.test.ts
+the text of a provider off the list is gone|src/sdk/check.ts|s/'the provider is not listed'/''/|tests/sdk/sdk.test.ts
+an instruction that is not there has an error name|src/core/tx-error.ts|s/  if \(top === undefined\) return new TxError\(raw\);\n//|tests/core/tx-error.test.ts
+a caught failure keeps the blame after a named error|src/core/tx-error.ts|s/(if \(anchor\) \{\n)      clearCause\(stack\);\n/$1/|tests/core/tx-error.test.ts
+any word before a depth is a call|src/core/tx-error.ts|s/action === 'invoke' && depth/depth/|tests/core/tx-error.test.ts
+a call needs no depth|src/core/tx-error.ts|s/action === 'invoke' && depth !== undefined\) \{\n(\s+stack = invoke\(stack, \{) depth,/action === 'invoke') {\n$1 depth: depth ?? '',/|tests/core/tx-error.test.ts
+only the second call can end with a success|src/core/tx-error.ts|s/action === 'success' && stack\.at\(-1\)/action === 'success' && stack.at(1)/|tests/core/tx-error.test.ts
+a number that no code can have gives a name|src/core/tx-error.ts|s/ \x7c\x7c code === undefined\) return undefined;\n  return \{ code,/) return undefined;\n  return { code: code ?? 1,/|tests/core/tx-error.test.ts
+words after a depth do not matter|src/core/tx-error.ts|s/ \x7c\x7c rest\.length > 0 \?/ ?/|tests/core/tx-error.test.ts
+a named error may stand inside a line|src/core/tx-error.ts|s/\/\^Program log: AnchorError/\/Program log: AnchorError/|tests/core/tx-error.test.ts
+a named error may go on in the next line|src/core/tx-error.ts|s/Error Message: \(\.\*\)\$\/;/Error Message: (.*)\/;/|tests/core/tx-error.test.ts

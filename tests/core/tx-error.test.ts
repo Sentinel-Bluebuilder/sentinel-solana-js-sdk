@@ -402,13 +402,13 @@ describe('whom the logs blame', () => {
   it.each([
     [
       'a number that no code can have',
-      'Program log: AnchorError. Error Code: Big. Error Number: 4294967296. Error Message: x',
+      'Program log: AnchorError occurred. Error Code: Big. Error Number: 4294967296. Error Message: x',
     ],
     [
       'a quote in another output',
-      'Program log: x Program log: AnchorError. Error Code: Q. Error Number: 1. Error Message: x',
+      'Program log: x Program log: AnchorError occurred. Error Code: Q. Error Number: 1. Error Message: x',
     ],
-    ['a text of two lines', 'Program log: AnchorError. Error Code: Two. Error Number: 1. Error Message: x\ny'],
+    ['a text of two lines', 'Program log: AnchorError occurred. Error Code: Two. Error Number: 1. Error Message: x\ny'],
   ])('%s does not take the place of the name before', (_, line) => {
     const logs = [invoked(OUTER, 1), NAMED, line, failed(OUTER)];
     expect(decodeTxError(instructionError(0, { Custom: 1 }), logs, [OUTER]).errorName).toBe('Named');
