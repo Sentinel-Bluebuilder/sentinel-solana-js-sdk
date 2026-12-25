@@ -183,6 +183,13 @@ describe.each(PROGRAMS)('T2/%s/instruction', (name, client) => {
   });
 });
 
+/** `dvpn.FindNodeAddress` as the plan names it: the program and the account, then the name and its finder. */
+const named = <T>(finders: Readonly<Record<string, T>>): (readonly [string, string, string, T])[] =>
+  Object.entries(finders).map(([name, finder]) => {
+    const [, program = '', account = ''] = /^(\w+)\.Find(\w+)Address$/.exec(name) ?? [];
+    return [program, account, name, finder];
+  });
+
 describe('T2 addresses', () => {
   const vectors = readVectors<AddressVector>('addresses');
 
@@ -191,7 +198,7 @@ describe('T2 addresses', () => {
     expect([...functions].sort()).toEqual([...Object.keys(FINDERS), ...Object.keys(CORE_FINDERS)].sort());
   });
 
-  it.each(Object.entries(FINDERS))('T2/%s/address', async (name, [finder, ...seeds]) => {
+  it.each(named(FINDERS))('T2/%s/address/%s', async (_, __, name, [finder, ...seeds]) => {
     const own = vectors.filter((vector) => vector.function === name);
     expect(own).toHaveLength(20);
     for (const { address: want, args, bump } of own) {
@@ -203,7 +210,7 @@ describe('T2 addresses', () => {
     }
   });
 
-  it.each(Object.entries(CORE_FINDERS))('T2/%s/address', async (name, find) => {
+  it.each(named(CORE_FINDERS))('T2/%s/address/%s', async (_, __, name, find) => {
     const own = vectors.filter((vector) => vector.function === name);
     expect(own).toHaveLength(20);
     for (const { address: want, args, bump } of own) {

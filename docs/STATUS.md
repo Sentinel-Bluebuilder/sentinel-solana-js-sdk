@@ -39,21 +39,29 @@ Nothing.
 
 ## Ids of the test plan
 
-1092 ids, 91 open: no test file has them. 460 are there only as a pattern, such as `T3/$name`.
+1093 ids. 21 have no test, workflow or tool that names them, for a reason in `tools/plan-names.mjs`:
 
-- T1: 4: `T1/go/paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL`, `T1/go/program/integration/TestClient_OpenNodeAndDiscover`, `T1/go/tx/integration/TestSend_ConfirmsOverWebsocket`, `T1/go/tx/integration/TestSend_WithFixedPriorityFee`
-- T2: 35: `T2/dvpn/account/Channel`, `T2/dvpn/address/Channel`, `T2/dvpn/account/Config`, `T2/dvpn/address/Config`, `T2/dvpn/account/Grant`, `T2/dvpn/address/Grant`, `T2/dvpn/account/Lease`, `T2/dvpn/address/Lease`, `T2/dvpn/account/Node`, `T2/dvpn/address/Node`, `T2/dvpn/account/NodeUnbonding`, `T2/dvpn/address/NodeUnbonding`, `T2/dvpn/account/Plan`, `T2/dvpn/address/Plan`, `T2/dvpn/account/Provider`, `T2/dvpn/address/Provider`, `T2/dvpn/account/ProviderUnbonding`, `T2/dvpn/address/ProviderUnbonding`, `T2/dvpn/account/Subscription`, `T2/dvpn/address/Subscription`, `T2/dvpn/account/User`, `T2/dvpn/address/User`, `T2/distributor/account/ClaimBitmap`, `T2/distributor/address/ClaimBitmap`, `T2/distributor/account/Config`, `T2/distributor/address/Config`, `T2/distributor/account/Roots`, `T2/distributor/address/Roots`, `T2/distributor/account/ScheduleBuffer`, `T2/distributor/address/ScheduleBuffer`, `T2/distributor/account/VestingState`, `T2/distributor/address/VestingState`, `T2/paid-seconds-edges`, `T2/priority-fee-edges`, `T2/transaction-v1-message`
-- T4: 1: `T4/server-behind`
-- T5: 8: `T5/dvpn/close_grant`, `T5/dvpn/close_node`, `T5/dvpn/delist_node`, `T5/dvpn/open_grant`, `T5/dvpn/update_grant`, `T5/dvpn/withdraw_node_bond`, `T5/transaction/v1`, `T5/transaction/v0`
-- T6: 1: `T6/local-session`
-- T7: 13: `T7/ListNodeSessions`, `T7/GetNodeSession`, `T7/CloseNodeSession`, `T7/ListPositions`, `T7/ListRedemptions`, `T7/RedeemNow`, `T7/ListRosterNodes`, `T7/AddRosterNodes`, `T7/RemoveRosterNodes`, `T7/ListLeases`, `T7/ListIssuedTickets`, `T7/ProbeNow`, `T7/KeepNow`
-- T8: 14: `T8/node-22`, `T8/node-24`, `T8/node-26`, `T8/bun`, `T8/chromium`, `T8/firefox`, `T8/webkit`, `T8/bundle-vite`, `T8/bundle-next`, `T8/bundle-webpack`, `T8/system-windows`, `T8/system-macos`, `T8/system-linux`, `T8/two-tabs`
-- T9: 1: `T9/mutation`
-- T10: 1: `T10/no-rent-number`
-- T12: 2: `T12/no-airdrop-call`, `T12/no-browser-storage`
-- T13: 3: `T13/audit`, `T13/secret-scan`, `T13/fuzz-parsers`
-- T14: 5: `T14/unknown-change`, `T14/wrong-unit`, `T14/unchecked-payment`, `T14/wrong-audience`, `T14/bigint-only`
-- T15: 3: `T15/openapi-drift`, `T15/proto-drift`, `T15/go-drift`
+- `T1/go/paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL`
+- `T1/go/program/integration/TestClient_OpenNodeAndDiscover`
+- `T1/go/tx/integration/TestSend_ConfirmsOverWebsocket`
+- `T1/go/tx/integration/TestSend_WithFixedPriorityFee`
+- `T2/dvpn/account/Channel`
+- `T2/dvpn/account/Config`
+- `T2/dvpn/account/Grant`
+- `T2/dvpn/account/Lease`
+- `T2/dvpn/account/Node`
+- `T2/dvpn/account/NodeUnbonding`
+- `T2/dvpn/account/Plan`
+- `T2/dvpn/account/Provider`
+- `T2/dvpn/account/ProviderUnbonding`
+- `T2/dvpn/account/Subscription`
+- `T2/dvpn/account/User`
+- `T2/distributor/account/ClaimBitmap`
+- `T2/distributor/account/Config`
+- `T2/distributor/account/Roots`
+- `T2/distributor/account/ScheduleBuffer`
+- `T2/distributor/account/VestingState`
+- `T2/paid-seconds-edges`
 
 ## auth
 

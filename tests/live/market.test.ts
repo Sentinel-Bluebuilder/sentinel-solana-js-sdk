@@ -60,7 +60,7 @@ describe.skipIf(KEY_FILE === undefined)('T5/dvpn/market', { timeout: 240_000 }, 
     await live.sendWith({ label: 'close the token account' }, Promise.resolve({ ...close, accounts }));
   });
 
-  it('opens a node and a provider, and changes them', async () => {
+  it('T5/dvpn/open_node, T5/dvpn/list_node, T5/dvpn/update_node, T5/dvpn/open_provider, T5/dvpn/list_provider, T5/dvpn/update_provider: opens a node and a provider, and changes them', async () => {
     const { owner, sdk, signer } = live;
     const { minNodeBond, minProviderBond } = await sdk.read.config();
     const nodeId = randomBytes(32);
@@ -94,7 +94,7 @@ describe.skipIf(KEY_FILE === undefined)('T5/dvpn/market', { timeout: 240_000 }, 
     await live.send('update_provider', sdk.operator.updateProvider({ provider, signer, uri }));
   });
 
-  it('sells a plan, and takes what it earned', async () => {
+  it('T5/dvpn/open_plan, T5/dvpn/list_plan, T5/dvpn/update_plan, T5/dvpn/open_subscription, T5/dvpn/withdraw_provider_revenue, T5/dvpn/sweep_provider_fees: sells a plan, and takes what it earned', async () => {
     const { owner, sdk, signer } = live;
     const planId = randomBytes(32);
     const [plan] = await dvpn.findPlanPda({ planId, provider }, AT);
@@ -120,7 +120,7 @@ describe.skipIf(KEY_FILE === undefined)('T5/dvpn/market', { timeout: 240_000 }, 
     await live.send('sweep_provider_fees', sdk.operator.sweepProviderFees({ signer, subjects: [provider], treasury }));
   });
 
-  it('pays a node by voucher and by time', async () => {
+  it('T5/dvpn/open_channel, T5/dvpn/fund_channels, T5/dvpn/redeem_channel_vouchers, T5/dvpn/start_close_channel, T5/dvpn/redeem_channel_streams: pays a node by voucher and by time', async () => {
     const { owner, sdk, signer } = live;
     const query = { escrow: ESCROW, node, signer };
     const byVoucher = await sdk.user.checkChannel({ ...query, terms: { kind: 'voucher', voucherSigner: owner } });
@@ -156,7 +156,7 @@ describe.skipIf(KEY_FILE === undefined)('T5/dvpn/market', { timeout: 240_000 }, 
     }
   });
 
-  it('leases a node by voucher and by time', async () => {
+  it('T5/dvpn/open_lease, T5/dvpn/fund_leases, T5/dvpn/redeem_lease_vouchers, T5/dvpn/redeem_lease_streams, T5/dvpn/close_lease, T5/dvpn/withdraw_provider_balance: leases a node by voucher and by time', async () => {
     const { owner, sdk, signer } = live;
     const ids = [randomBytes(32), randomBytes(32)] as const;
     const [lease] = await dvpn.findLeasePda({ leaseId: ids[0], provider }, AT);
@@ -183,7 +183,7 @@ describe.skipIf(KEY_FILE === undefined)('T5/dvpn/market', { timeout: 240_000 }, 
     await live.send('withdraw_provider_balance', sdk.operator.withdrawProviderBalance({ owner, provider, signer }));
   });
 
-  it('takes what the node earned', async () => {
+  it('T5/dvpn/withdraw_node_revenue, T5/dvpn/sweep_node_fees: takes what the node earned', async () => {
     const { owner, sdk, signer } = live;
     const { feesAccrued, revenue } = (await sdk.read.nodes.fetch(node)).value;
     expect(feesAccrued).toBeGreaterThan(0n);

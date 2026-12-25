@@ -169,7 +169,7 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     expect(value).toMatchObject({ ...PRICES, status: dvpn.LISTING_STATUS_LISTED });
   });
 
-  it('T6/nodeapi/*/live: a session by vouchers, which the node redeems', async () => {
+  it('T6/nodeapi/*/live, T7/ListNodeSessions, T7/GetNodeSession, T7/CloseNodeSession, T7/ListPositions, T7/ListRedemptions, T7/RedeemNow: a session by vouchers, which the node redeems', async () => {
     const { owner, sdk, signer } = live;
     const { api, metadata } = await nodeClient();
     const { settlement } = metadata;
@@ -219,7 +219,7 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     expect((await node.listRedemptions({})).redemptions.flatMap(({ subjects }) => subjects)).toContain(channel);
   });
 
-  it('T6/providerapi/*/live: a plan, its nodes, a ticket, and a session for it', async () => {
+  it('T6/providerapi/*/live, T7/AddRosterNodes, T7/ListRosterNodes, T7/RemoveRosterNodes, T7/ListLeases, T7/ListIssuedTickets, T7/ProbeNow, T7/KeepNow: a plan, its nodes, a ticket, and a session for it', async () => {
     const { owner, sdk, signer } = live;
     const { provider } = providerDaemon.api;
     await provider.addRosterNodes({ nodes: [nodeAddress], plan });

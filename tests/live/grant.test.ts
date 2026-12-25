@@ -69,7 +69,7 @@ describe.skipIf(KEY_FILE === undefined)('T5/grant-life-cycle', { timeout: 120_00
 
   afterAll(closeAll, 120_000);
 
-  it('opens with version 1, and the event comes over the websocket', async () => {
+  it('T5/dvpn/open_grant, T5/transaction/v1: opens with version 1, and the event comes over the websocket', async () => {
     const stop = new AbortController();
     const target = { parse: dvpn.parseDvpnEvent, programId: PROGRAM };
     const events = streamEvents(client.rpcSubscriptions, target, { signal: stop.signal });
@@ -101,14 +101,14 @@ describe.skipIf(KEY_FILE === undefined)('T5/grant-life-cycle', { timeout: 120_00
     await expect(sender.send(owner, [open])).rejects.toThrow(UnsentError);
   });
 
-  it('changes it with version 0', async () => {
+  it('T5/dvpn/update_grant, T5/transaction/v0: changes it with version 0', async () => {
     const change = { ...TERMS, allowance: 6n, grant: await grantAddress(), signer: owner };
     const receipt = await send(await sdk.user.updateGrant(change), { label: 'update', version: 0 });
     const grant = await sdk.read.grants.fetch(await grantAddress(), { minContextSlot: receipt.slot });
     expect(grant.value.allowance).toBe(6n);
   });
 
-  it('closes it and gets the rent back', async () => {
+  it('T5/dvpn/close_grant: closes it and gets the rent back', async () => {
     const close = { grant: await grantAddress(), rentRecipient: owner.address, signer: owner };
     const { slot } = await send(await sdk.user.closeGrant(close), { label: 'close' });
     await expect(sdk.read.grants.fetch(await grantAddress(), { minContextSlot: slot })).rejects.toThrow(

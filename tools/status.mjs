@@ -1,7 +1,8 @@
 // Writes docs/STATUS.md: what of the public API is proven, from the sources, the tests, the red proofs and the runs.
 //
 //   node tools/status.mjs              write it
-//   node tools/status.mjs --check      exit 1 when it is old, or when README.md or an example calls what is not Verified
+//   node tools/status.mjs --check      exit 1 when it is old, when README.md or an example calls what is not Verified, or
+//                                      when tools/plan-names.mjs finds a case or a file that never runs
 //   node tools/status.mjs --missing    print what is not Verified, and what each one needs
 //   node tools/status.mjs --selftest   the rules refuse what they have to refuse
 //
@@ -18,6 +19,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 
 import ts from 'typescript';
+
+import { findIdle, problemsOf, selfTests } from './plan-names.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const OUT = join(ROOT, 'docs', 'STATUS.md');
@@ -546,10 +549,7 @@ function build() {
   }));
   return {
     parts,
-    plan: planned(
-      tests.flatMap(({ titles }) => titles),
-      runs,
-    ),
+    plan: findIdle(tests.flatMap(({ titles }) => titles)),
     rows,
     usedBy,
   };
@@ -564,23 +564,6 @@ function isListed({ instructions }, files) {
 function instructionOf(files) {
   const file = files.find((path) => path.includes('/generated/dvpn/instructions/'));
   return file && basename(file, '.ts').replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
-}
-
-/** The ids of the plan that no test file has. */
-function planned(titles, runs) {
-  const ids = [...read('docs/TEST-PLAN.md').matchAll(/^\| (T\d+\/[^|]+?) \|/gm)].map(([, id]) => id);
-  const exact = new Set(titles);
-  // A pattern has to say its layer, or it would fit everything.
-  const patterns = [...exact].filter((title) => /^T\d+\/.*(?:\$|%|\*)/.test(title)).map(patternOf);
-  const onDevnet = new Set(runs.flatMap(({ instructions = [] }) => instructions.map((name) => `T5/dvpn/${name}`)));
-  const open = [];
-  let byPattern = 0;
-  for (const id of ids) {
-    if (exact.has(id) || onDevnet.has(id)) continue;
-    if (patterns.some((pattern) => pattern.test(id))) byPattern += 1;
-    else open.push(id);
-  }
-  return { byPattern, ids: ids.length, open };
 }
 
 const lowest = (states) => STATES.findLast((state) => states.includes(state));
@@ -622,11 +605,9 @@ function textFor({ parts, plan, rows, usedBy }) {
     '',
     '## Ids of the test plan',
     '',
-    `${plan.ids} ids, ${plan.open.length} open: no test file has them. ${plan.byPattern} are there only as a pattern, such as \`T3/$name\`.`,
+    `${plan.ids} ids. ${plan.allowed.length} have no test, workflow or tool that names them, for a reason in \`tools/plan-names.mjs\`:`,
     '',
-    ...[...Map.groupBy(plan.open, (id) => id.split('/')[0])].map(
-      ([layer, ids]) => `- ${layer}: ${ids.length}: ${ids.map((id) => `\`${id}\``).join(', ')}`,
-    ),
+    ...plan.allowed.map((id) => `- \`${id}\``),
   ];
   for (const [area, list] of areas) {
     lines.push(
@@ -659,8 +640,9 @@ const unverified = (usedBy) =>
   );
 
 /** What is wrong with a STATUS.md and its use; nothing when it may stay. */
-export function problems(written, expected, usedBy) {
+export function problems(written, expected, usedBy, plan = []) {
   return [
+    ...plan,
     ...(written === expected ? [] : ['docs/STATUS.md is old, or was changed by hand: run node tools/status.mjs']),
     ...unverified(usedBy),
   ];
@@ -751,6 +733,8 @@ function selftest() {
     ),
     'a red proof without a test does not': !isRedFor({ ...red, seenBy: [] }, mine),
     'a row changed by hand is refused': problems(page.replace('Tested', 'Verified'), page, []).length === 1,
+    'a case that nothing names is refused': problems(page, page, [], ['no test names T1/a']).length === 1,
+    ...selfTests(),
     'the right page is not refused': problems(page, page, []).length === 0,
     'an example with a Tested name is refused':
       problems(page, page, [
@@ -772,7 +756,12 @@ if (flag === '--selftest') process.exit(selftest() ? 0 : 1);
 const status = build();
 const text = textFor(status);
 if (flag === '--check') {
-  const found = problems(existsSync(OUT) ? readFileSync(OUT, 'utf8').replaceAll('\r', '') : '', text, status.usedBy);
+  const found = problems(
+    existsSync(OUT) ? readFileSync(OUT, 'utf8').replaceAll('\r', '') : '',
+    text,
+    status.usedBy,
+    problemsOf(status.plan),
+  );
   console.log(found.length === 0 ? 'docs/STATUS.md: up to date' : found.join('\n'));
   process.exit(found.length === 0 ? 0 : 1);
 }

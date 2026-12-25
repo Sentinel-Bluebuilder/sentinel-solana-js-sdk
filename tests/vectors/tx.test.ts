@@ -30,7 +30,7 @@ function roleOf(signs: boolean, writable: boolean): AccountRole {
   return writable ? AccountRole.WRITABLE : AccountRole.READONLY;
 }
 
-describe('priority fee', () => {
+describe('priority fee (T2/priority-fee-edges)', () => {
   it.each(priorityFees.vectors)('$name', ({ maxFee, result, samples, units }) => {
     const given = samples.map(({ prioritizationFee, slot }) => ({
       prioritizationFee: BigInt(prioritizationFee),
@@ -40,7 +40,7 @@ describe('priority fee', () => {
   });
 });
 
-describe('version 1 transactions', () => {
+describe('version 1 transactions (T2/transaction-v1-message)', () => {
   it.each(transactions.vectors)('$name', async (vector) => {
     const { fake, newSender } = await setUp();
     const signer = await createKeyPairSignerFromPrivateKeyBytes(hex(vector.seed));

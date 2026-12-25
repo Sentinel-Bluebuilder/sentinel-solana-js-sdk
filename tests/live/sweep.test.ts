@@ -43,7 +43,8 @@ async function sayWaiting({ owner, sdk }: Live): Promise<void> {
 }
 
 describe.skipIf(KEY_FILE === undefined)('T5/sweep', { timeout: 300_000 }, () => {
-  it('leaves nothing open', async () => {
+  // These it sends for what it finds. A bond comes back only when its wait is over.
+  it('T5/dvpn/close_channel, T5/dvpn/start_close_channel, T5/dvpn/withdraw_user_balance, T5/dvpn/close_lease, T5/dvpn/start_close_lease, T5/dvpn/delist_node, T5/dvpn/close_node, T5/dvpn/delist_plan, T5/dvpn/close_plan, T5/dvpn/delist_provider, T5/dvpn/close_provider, T5/dvpn/close_subscription, T5/dvpn/withdraw_node_bond, T5/dvpn/withdraw_provider_bond: leaves nothing open', async () => {
     const live = await Live.start();
     await sayBalance(live, 'before');
     await live.sweep();

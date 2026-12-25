@@ -46,12 +46,12 @@ const SAMPLES = [
   ['empty catch', 'no-empty', 'export function a(b: () => void): void {\n  try {\n    b();\n  } catch {}\n}\n'],
   ['plain JSON.parse', 'no-restricted-properties',
     'export function a(b: string): unknown {\n  return JSON.parse(b);\n}\n'],
-  ['airdrop call', 'no-restricted-syntax',
+  ['airdrop call (T12/no-airdrop-call)', 'no-restricted-syntax',
     'export function a(rpc: { requestAirdrop: () => string }): string {\n  return rpc.requestAirdrop();\n}\n', /faucet/],
-  ['browser storage', 'no-restricted-syntax',
+  ['browser storage (T12/no-browser-storage)', 'no-restricted-syntax',
     'export function a(): string | null {\n  return globalThis.localStorage.getItem("a");\n}\n', /IndexedDB/],
-  ['cookie', 'no-restricted-syntax', 'export function a(): string {\n  return document.cookie;\n}\n', /IndexedDB/],
-  ['rent number', 'no-restricted-syntax', 'export const RENT = 2_039_280n;\n', /rent changes/],
+  ['cookie (T12/no-browser-storage)', 'no-restricted-syntax', 'export function a(): string {\n  return document.cookie;\n}\n', /IndexedDB/],
+  ['rent number (T10/no-rent-number)', 'no-restricted-syntax', 'export const RENT = 2_039_280n;\n', /rent changes/],
 ];
 
 mkdirSync(FOLDER, { recursive: true });

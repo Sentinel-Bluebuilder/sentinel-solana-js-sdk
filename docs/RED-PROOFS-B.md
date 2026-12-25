@@ -2,6 +2,8 @@
 
 505 of these rows come from public run 51629201688 (workflow `breaks`, 2026-12-24), taken with `--take`.
 62 more come from public run 51639489935, taken the same way.
+The 14 rows of `tools/plan-names.mjs` and `tools/status.mjs` come from copies on Windows: the number is that of the
+self-test cases that failed, which `T10/self-tests` runs.
 
 Each change was made to a copy in Ubuntu, one at a time; the tests named failed, and the change was undone. The control run
 without a change is subtracted. The runner checks that the test files still load, so a syntax error does not count as red.
@@ -1221,3 +1223,17 @@ without a change is subtracted. The runner checks that the test files still load
 | 2026-12-24 | api/transport.ts | something after a date is not seen | 1 | the date of a Retry-After |
 | 2026-12-24 | api/transport.ts | the year 69 is 2069 | 1 | the date of a Retry-After |
 | 2026-12-24 | api/transport.ts | June has another name | 1 | the date of a Retry-After |
+| 2026-12-25 | tools/plan-names.mjs | no case is ever unnamed | 4 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | the beginning of a name is enough | 1 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | only the first id of a title counts | 2 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | a pattern goes over a slash | 1 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | a reason does not allow | 1 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | a needless entry is not told | 1 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | one proof of several is enough | 1 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | what a file loads is not followed | 1 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | a comment starts a file | 2 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | a comment over lines counts | 1 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | a longer file name counts | 1 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | a tool is not asked whether it runs | 1 | T10/self-tests |
+| 2026-12-25 | tools/plan-names.mjs | idle files are not told | 1 | T10/self-tests |
+| 2026-12-25 | tools/status.mjs | the finds of the plan are left out of --check | 1 | T10/self-tests |
