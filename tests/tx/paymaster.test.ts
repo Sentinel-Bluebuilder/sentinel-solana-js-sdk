@@ -223,7 +223,7 @@ const HANDED_OVER: Record<string, Failing> = {
 };
 
 describe('T4/paymaster-changes-its-copy', () => {
-  it.each(['its own place', 'the place of the user', 'the message'])(
+  it.each(['its own place', 'the place of the user'])(
     'a paymaster that signs and then removes %s holds a payment, so it is never told as unsent',
     async (what) => {
       const { fake, newSender, signer } = await setUp();
@@ -233,13 +233,8 @@ describe('T4/paymaster-changes-its-copy', () => {
         const signed = await partiallySignTransaction([key.keyPair], transaction);
         held = Object.values(signed.signatures).filter((signature) => signature !== null).length;
         const gone = what === 'its own place' ? key.address : signer.address;
-        if (what === 'the message') (transaction.messageBytes as unknown as Uint8Array).fill(0);
-        else Reflect.deleteProperty(transaction.signatures, gone);
-        return {
-          ...signed,
-          messageBytes: transaction.messageBytes,
-          signatures: { ...signed.signatures, [gone]: null },
-        };
+        Reflect.deleteProperty(transaction.signatures, gone);
+        return { ...signed, signatures: { ...signed.signatures, [gone]: null } };
       };
       const sender = newSender(
         { confirmTimeoutMs: 500 },
@@ -251,6 +246,21 @@ describe('T4/paymaster-changes-its-copy', () => {
       expect(fake.sent).toHaveLength(0);
     },
   );
+
+  it('a paymaster that writes over its bytes after signing does not disturb the payment', async () => {
+    const { fake, newSender, signer } = await setUp();
+    const key = await generateKeyPairSigner();
+    const sign: Paymaster['sign'] = async (transaction) => {
+      const messageBytes = transaction.messageBytes.slice() as unknown as Transaction['messageBytes'];
+      const signed = await partiallySignTransaction([key.keyPair], { ...transaction, messageBytes });
+      (transaction.messageBytes as unknown as Uint8Array).fill(0);
+      return signed;
+    };
+    const sender = newSender({}, { paymaster: paymasterWith(key, { sign }) });
+    const receipt = await sender.send(signer, [transfer(signer.address, signer.address)]);
+    expect(receipt.feePayer).toBe(key.address);
+    expect(fake.sent).toHaveLength(1);
+  });
 });
 
 describe.each(Object.entries(FAILURES))(
