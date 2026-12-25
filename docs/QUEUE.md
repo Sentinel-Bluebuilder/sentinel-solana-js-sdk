@@ -32,6 +32,6 @@ Every task of the plan. A row is never deleted. States: queued / in work / done 
 | Q26 | Release candidate; two green days; owner's go | 7 | - | queued |
 | Q27 | Licence: upstream text, attribution in README and docs, `package.json` `license` = `SEE LICENSE IN LICENSE` | 0 | lead | in work |
 | B01 | Mainnet profile | later | - | set aside: no mainnet deployment |
-| B02 | `session/payer.go` | later | - | set aside: runs only inside a tunnel session |
+| B02 | `session/payer.go` | connect-a3 (tests) | bcd2447 | ported 2026-12-25 (owner: full client, with Payer); open: its tests, and a first run against a real node |
 | B03 | App toolkit package | later | - | set aside: not part of the Go SDK |
 | B04 | Generated `clients/js` offered upstream | later | - | set aside: after G7 |
