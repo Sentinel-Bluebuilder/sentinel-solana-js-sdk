@@ -82,3 +82,4 @@
 {"date":"2026-12-25","case":"T9/mutation","run":"public run 51714729543","result":"success on f6ccd3d: 94.6 %, 6072 of 6418 in 64 files, lowest core/guard-log 85.7"}
 {"date":"2026-12-25","case":"T7/daemon-found","run":"public run 51741174672, a client daemon of 044ee2c for devnet, without money","result":"3 of 3 on a507a01, 6 of 6 breaks noticed"}
 {"date":"2026-12-25","case":"T5/key-files-with-go","run":"public run 51741480995","result":"4 of 4 with the real Go SDK of 044ee2c on a507a01, 4 of 4 breaks noticed"}
+{"date":"2026-12-25","case":"T6/local-node","run":"public run 51741817943, a node of 044ee2c on a local chain","result":"2 of 2 with a real node on a507a01, 7 of 7 breaks noticed"}
