@@ -96,3 +96,15 @@
 {"date":"2026-12-25","case":"T9/breaks","run":"public run 51761917096","result":"1559 of 1559 noticed on de51b8c"}
 {"date":"2026-12-25","case":"suite","run":"public run 51764050047","result":"ce3370f: Linux 3927, macOS 3927, Windows 3742 passed, 0 failed"}
 {"date":"2026-12-25","case":"T9/breaks","run":"public run 51766181366","result":"1595 of 1596 noticed on ce3370f, the 37 of the accounts among them; one was so slow that the tests came to no end, made cheaper after it"}
+{"date":"2026-12-25","case":"suite","run":"public run 51773070471","result":"0e2769e: Linux 3927, macOS 3927, Windows 3742 passed, 0 failed"}
+{"date":"2026-12-25","case":"T2/vectors, T5/key-files-with-go","run":"public run 51773159152","result":"17 files written by Go have the checksums of those here, both accounts files among them; 4 of 4 with the real Go SDK, 4 of 4 breaks noticed, on 0e2769e"}
+{"date":"2026-12-25","case":"T9/breaks","run":"public run 51776385203","result":"1596 of 1596 noticed on 0e2769e"}
+{"date":"2026-12-25","case":"T5/reads","run":"public run 51776388553","result":"19 of 19 on 0e2769e"}
+{"date":"2026-12-25","case":"T5/kora","run":"public run 51776391667","result":"6 of 6 with a real Kora on a local chain, on 0e2769e"}
+{"date":"2026-12-25","case":"T8/environments, T8/two-tabs, T13/release-dry-run","run":"public run 51776394547","result":"success on 0e2769e"}
+{"date":"2026-12-25","case":"T15/drift","run":"public run 51776397494","result":"29 of 29 on 0e2769e"}
+{"date":"2026-12-25","case":"T13/advisories","run":"public run 51776400523","result":"53 parts, 0 accepted reports, 0 problems on 0e2769e"}
+{"date":"2026-12-25","case":"T7/local-session","run":"public run 51773165341, sealed from the net; traffic through the tunnel is not proven","result":"2 of 2 with a real client and node on 0e2769e, 5 of 5 breaks noticed"}
+{"date":"2026-12-25","case":"T6/local-node","run":"public run 51773168794","result":"2 of 2 with a real node on 0e2769e, 7 of 7 breaks noticed"}
+{"date":"2026-12-25","case":"T7/daemon-found","run":"public run 51773171664, a client daemon of 044ee2c for devnet, without money","result":"3 of 3 on 0e2769e, 6 of 6 breaks noticed"}
+{"date":"2026-12-25","case":"T8/webpack-versions","run":"public run 51773174940","result":"success on 0e2769e: each version behaves as the README says"}
