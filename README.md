@@ -24,6 +24,9 @@ on npm yet.
 `…/daemon` also needs `@bufbuild/protobuf`, `@connectrpc/connect` and `@connectrpc/connect-node`. Everything else needs
 only Kit. A browser cannot check the certificate of a node, so a web page needs a server of its own in between.
 
+When you read an instruction with a `parse…` function of `…/dvpn`, an account that was left out can come back as the address
+of the program: these functions know only the address that they were made with. Compare it with the one of your network.
+
 ## First result
 
 You need Node 22.12 or later. There is no package yet, so build it from a copy of this repository:

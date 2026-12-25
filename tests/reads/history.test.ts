@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as dvpn from '../../src/generated/dvpn/index.js';
 import { defaultRpcConfig, newClient } from '../../src/index.js';
+import { addressOf } from '../support/fake-accounts.js';
 
 // eslint-disable-next-line sentinel/no-address -- the public devnet program that tests/fixtures/SOURCE.md names
 const PROGRAM = 'J52dyXW3a6mkatvrQct3fo6dA9vqUtcsdBt5gGqrTBXs' as Address;
@@ -46,7 +47,9 @@ function again({ accounts, data }: Raw): { readonly kind: string; readonly wrong
   const build = (dvpn as unknown as Record<string, Build>)[`get${kind}Instruction`];
   if (build === undefined) return { kind, wrong: ['it has no builder'] };
   const input = Object.entries(parsed.accounts).map(([name, meta]): [string, unknown] => {
-    if (meta === undefined) return [name, undefined];
+    // The program itself stands for an account that is left out. The generated reader knows only the address that it was made
+    // with, and nobody can write to a program, so the transaction shows the account as read-only.
+    if (meta === undefined || meta.address === PROGRAM) return [name, undefined];
     return [name, isSignerRole(meta.role) ? createNoopSigner(meta.address) : meta.address];
   });
   const written = build({ ...parsed.data, ...Object.fromEntries<unknown>(input) }, { programAddress: PROGRAM });
@@ -104,12 +107,24 @@ function instructionsOf({ accountKeys, header, instructions }: Message, loaded?:
 }
 
 describe('T1/history-reader', () => {
-  const [node, signer] = [PROGRAM, createNoopSigner(PROGRAM)];
+  const [node, signer] = [addressOf(7), createNoopSigner(addressOf(7))];
   const made = dvpn.getDelistNodeInstruction({ node, signer }, { programAddress: PROGRAM });
   const raw: Raw = { accounts: made.accounts, data: Uint8Array.from(made.data) };
 
   it('finds nothing wrong with an instruction of the SDK', () => {
     expect(again(raw)).toEqual({ kind: 'DelistNode', wrong: [] });
+  });
+
+  it('takes an account that is left out for one, and still sees a wrong one beside it', () => {
+    const [channel, user, rentRecipient] = [2, 3, 4].map((last) => addressOf(last)) as [Address, Address, Address];
+    const own = createNoopSigner(addressOf(5));
+    const input = { channel, config: addressOf(6), rentRecipient, signer: own, user };
+    const { accounts, data } = dvpn.getCloseChannelInstruction(input, { programAddress: PROGRAM });
+    const closing = { accounts, data: Uint8Array.from(data) };
+    expect(accounts.filter(({ address }) => address === PROGRAM)).toHaveLength(2);
+    expect(again(closing)).toEqual({ kind: 'CloseChannel', wrong: [] });
+    const weak = accounts.map((meta) => (meta.address === user ? { ...meta, role: AccountRole.READONLY } : meta));
+    expect(again({ ...closing, accounts: weak }).wrong).toEqual(['account 3 is not writable']);
   });
 
   it('notices data behind the end, an account without its rights, and a missing one', () => {
