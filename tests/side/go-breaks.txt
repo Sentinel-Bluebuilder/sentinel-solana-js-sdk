@@ -1,4 +1,4 @@
 # Breaks that the test side by side with the Go SDK has to notice; .github/workflows/side.yml runs them.
-1|src/tx/rpc-failure.ts|s/  HTTP_TOO_MANY_REQUESTS,\n  RPC_INVALID_PARAMS,/  RPC_INVALID_PARAMS,/|tests/side/go-sending.test.ts
+1|src/door/rpc-error.ts|s/  CODE_REFUSED,\n  RPC_INVALID_PARAMS,/  RPC_INVALID_PARAMS,/|tests/side/go-sending.test.ts
 2|src/api/schema.ts|s/  if \(repeated !== undefined\)[^\n]+\n//|tests/side/go-api.test.ts
 3|src/session/session.ts|s/value \+ divisor - 1n/value + divisor - 2n/|tests/side/go-random.test.ts
