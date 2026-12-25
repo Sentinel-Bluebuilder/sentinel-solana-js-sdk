@@ -433,10 +433,12 @@ async function sign(message: Message, draft: Draft): Promise<Transaction> {
     const missing = new Error(`signing: signer key ${address} not found`);
     throw address === rentPayer ? markPaymasterFailed(paymaster, missing) : missing;
   }
-  // A wallet may have put the same blockhash into two equal payments.
+  // A wallet may have put the same blockhash into two equal payments, or give the signature of the one before: the end of
+  // that one would be told as the end of this one. The signatures beside a paymaster are checked below.
   const lastValidBlockHeight = lastValidHeight(signed, message);
-  const signedMessage = getBase64Decoder().decode(signed.messageBytes);
-  if (!claimMessage({ id, lastValidBlockHeight, message: signedMessage, network })) {
+  const texts = [getBase64Decoder().decode(signed.messageBytes)];
+  if (paymaster === undefined) texts.push(getSignatureFromTransaction(signed));
+  if (!texts.every((message) => claimMessage({ id, lastValidBlockHeight, message, network }))) {
     throw new Error('signing: the wallet gave back a transaction that another send has used');
   }
   if (paymaster === undefined) return signed;
@@ -476,13 +478,15 @@ async function verifySigned(transaction: Transaction, signed: Transaction): Prom
   if (decoder.decode(signed.messageBytes) !== decoder.decode(transaction.messageBytes)) {
     throw new PaymasterMessageChangedError();
   }
+  // A copy: the paymaster may use its buffers again while we wait for a check.
+  const signatures = structuredClone(signed.signatures);
   for (const address of Object.keys(transaction.signatures) as Address[]) {
-    const signature = signed.signatures[address];
+    const signature = signatures[address];
     const valid =
       signature !== undefined &&
       signature !== null &&
-      (await verifySignature(await getPublicKeyFromAddress(address), signature, signed.messageBytes));
+      (await verifySignature(await getPublicKeyFromAddress(address), signature, transaction.messageBytes));
     if (!valid) throw new PaymasterSignatureError(address);
   }
-  return { ...transaction, signatures: orderSignatures({ ...transaction, signatures: signed.signatures }) };
+  return { ...transaction, signatures: orderSignatures({ ...transaction, signatures }) };
 }

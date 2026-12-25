@@ -2,11 +2,12 @@ import {
   address,
   generateKeyPairSigner,
   getPublicKeyFromAddress,
+  getSignatureFromTransaction,
   partiallySignTransaction,
   signBytes,
   verifySignature,
 } from '@solana/kit';
-import type { Address, KeyPairSigner, Transaction } from '@solana/kit';
+import type { Address, KeyPairSigner, SignatureBytes, Transaction } from '@solana/kit';
 import { describe, expect, it, vi } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
@@ -246,6 +247,34 @@ describe('T4/paymaster-changes-its-copy', () => {
       expect(fake.sent).toHaveLength(0);
     },
   );
+
+  it('a paymaster that uses the buffer of its answer again cannot make one payment into two', async () => {
+    // It sends the payment itself, and it lands. The buffer changes later and later, so also while we check it.
+    for (const steps of [0, 2, 4, 8, 12, 16, 20]) {
+      const { fake, newSender, signer } = await setUp();
+      const key = await generateKeyPairSigner();
+      const landed: string[] = [];
+      const sign: Paymaster['sign'] = async (transaction) => {
+        const signed = await partiallySignTransaction([key.keyPair], transaction);
+        const name = getSignatureFromTransaction(signed);
+        landed.push(name);
+        fake.statuses.set(name, 'confirmed');
+        const own = new Uint8Array(signed.signatures[key.address] ?? []);
+        void (async (): Promise<void> => {
+          for (let step = 0; step < steps; step += 1) await new Promise(setImmediate);
+          own.fill(9);
+        })();
+        return { ...signed, signatures: { ...signed.signatures, [key.address]: own as SignatureBytes } };
+      };
+      const sender = newSender({ confirmTimeoutMs: 500, retries: 1 }, { paymaster: paymasterWith(key, { sign }) });
+      const sent = await Promise.allSettled([sender.send(signer, [transfer(signer.address, signer.address)])]);
+      expect(landed).toHaveLength(1);
+      // What we send is what we checked.
+      for (const { signature } of fake.sent) expect(signature).toBe(landed[0]);
+      if (sent[0].status === 'rejected') expect(sent[0].reason).toBeInstanceOf(IndeterminateError);
+      else expect(sent[0].value.signature).toBe(landed[0]);
+    }
+  });
 
   it('a paymaster that writes over its bytes after signing does not disturb the payment', async () => {
     const { fake, newSender, signer } = await setUp();

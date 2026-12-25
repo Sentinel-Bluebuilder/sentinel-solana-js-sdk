@@ -15,3 +15,5 @@ any kind of terms is a stream|src/sdk/check.ts|s/  if \(!\['stream', 'voucher'\]
 a key for the vouchers can be anything|src/program/client.ts|s/    if \(voucherSigner !== undefined\) checkAddress[^\n]*\n//|tests/program/client.test.ts
 the paymaster gets our own list of signatures|src/tx/prepare.ts|s/signatures: \{ \.\.\.signatures \} \};/signatures };/|tests/tx/paymaster.test.ts
 the paymaster gets our own bytes|src/tx/prepare.ts|s/messageBytes: new Uint8Array\(messageBytes\)/messageBytes/|tests/tx/paymaster.test.ts
+the answer of the paymaster is read again after the check|src/tx/prepare.ts|s/structuredClone\(signed\.signatures\)/signed.signatures/|tests/tx/paymaster.test.ts
+an old signature of a wallet is taken|src/tx/prepare.ts|s/  if \(paymaster === undefined\) texts\.push[^\n]*\n//|tests/tx/used-messages.test.ts

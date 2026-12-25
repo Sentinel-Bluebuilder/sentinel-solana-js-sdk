@@ -1,11 +1,14 @@
 // Equal bytes have one signature and pay once. Whoever sends in this process, no two payments may share them.
+import { generateKeyPairSigner, partiallySignTransaction } from '@solana/kit';
+import type { SignatureBytes, TransactionPartialSigner } from '@solana/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DVPN_PROGRAM_ADDRESS } from '../../src/generated/dvpn/index.js';
+import { UnsentError } from '../../src/tx/errors.js';
 import { claimMessage, forgetExpired } from '../../src/tx/used-messages.js';
 import type { UsedMessage } from '../../src/tx/used-messages.js';
 import { blockhashOf } from '../support/fake-rpc.js';
-import { setUp, SYSTEM, transfer } from '../support/sender.js';
+import { failure, setUp, SYSTEM, transfer } from '../support/sender.js';
 
 // eslint-disable-next-line sentinel/no-address -- names the network
 const DEVNET = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
@@ -50,6 +53,28 @@ describe('T4/two-equal-payments-of-two-senders', () => {
     await pay();
     expect(fake.calls('getLatestBlockhash')).toBe(2);
     expect(logs.join('\n')).not.toContain('an equal transaction was sent');
+  });
+});
+
+describe('T4/signature-of-the-payment-before', () => {
+  it('a wallet that gives an old signature is refused, and the first payment is not told as the second', async () => {
+    const { fake, newSender, signer } = await setUp();
+    const key = await generateKeyPairSigner();
+    let old: SignatureBytes | undefined;
+    const wallet: TransactionPartialSigner = {
+      address: key.address,
+      signTransactions: async ([transaction]) => {
+        if (transaction === undefined) return [];
+        old ??= (await partiallySignTransaction([key.keyPair], transaction)).signatures[key.address] ?? undefined;
+        return old === undefined ? [] : [{ [key.address]: old }];
+      },
+    };
+    const sender = newSender({ retries: 0 });
+    const first = await sender.send(wallet, [transfer(key.address, key.address)]);
+    const error = await failure(sender.send(wallet, [transfer(key.address, signer.address)]));
+    expect(error).toBeInstanceOf(UnsentError);
+    expect(String(error)).toContain('another send has used');
+    expect(fake.sent.map(({ signature }) => signature)).toEqual([first.signature]);
   });
 });
 

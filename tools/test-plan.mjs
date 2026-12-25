@@ -249,6 +249,7 @@ const FIXED = {
     ['query-changed-meanwhile', 'a check goes by what it was given, whatever the app changes while it reads'],
     ['batch-changed-meanwhile', 'each batch takes its accounts and the lists beside them as they were at the call'],
     ['paymaster-changes-its-copy', 'a paymaster that changes the transaction it gets cannot make a signed payment look unsent'],
+    ['signature-of-the-payment-before', 'a wallet that gives an old signature cannot make the first payment look like the second'],
     ['no-field-is-guessed', 'a missing, misspelt or unusable field is refused by every builder, and never written as 0'],
     ['field-table', 'the table of the fields is that of the program'],
     ['unknown-field-of-a-change', 'a misspelt field is refused, not left as it is'],
