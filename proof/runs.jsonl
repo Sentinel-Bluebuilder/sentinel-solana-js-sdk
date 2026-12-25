@@ -107,4 +107,4 @@
 {"date":"2026-12-25","case":"T7/local-session","run":"public run 51773165341, sealed from the net; traffic through the tunnel is not proven","result":"2 of 2 with a real client and node on 0e2769e, 5 of 5 breaks noticed"}
 {"date":"2026-12-25","case":"T6/local-node","run":"public run 51773168794","result":"2 of 2 with a real node on 0e2769e, 7 of 7 breaks noticed"}
 {"date":"2026-12-25","case":"T7/daemon-found","run":"public run 51773171664, a client daemon of 044ee2c for devnet, without money","result":"3 of 3 on 0e2769e, 6 of 6 breaks noticed"}
-{"date":"2026-12-25","case":"T8/webpack-versions","run":"public run 51773174940","result":"success on 0e2769e: each version behaves as the README says"}
+{"date":"2026-12-25","case":"T8/bundle-webpack","run":"public run 51773174940","result":"success on 0e2769e: each version behaves as the README says"}
