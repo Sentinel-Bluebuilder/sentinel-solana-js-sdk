@@ -1,5 +1,5 @@
 status before code|src/tx/rpc-failure.ts|s/if \(rpcCode !== undefined\) return REFUSED_CODES\.includes\(rpcCode\);\n//|tests/tx/rpc-failure.test.ts
--32429 counts as refused|src/tx/rpc-failure.ts|s/const REFUSED_CODES: readonly number\[\] = \[/const REFUSED_CODES: readonly number[] = [-32429,/|tests/tx/rpc-failure.test.ts
+-32429 counts as refused|src/door/rpc-error.ts|s/const REFUSED_CODES: readonly number\[\] = \[/const REFUSED_CODES: readonly number[] = [-32429,/|tests/tx/rpc-failure.test.ts
 closed port not seen|src/door/rpc-attempt.ts|s/'connect', //|tests/tx/rpc-failure.test.ts
 unhealthy server not transient|src/tx/rpc-failure.ts|s/ \x7c\x7c rpcCode === RPC_NODE_UNHEALTHY//|tests/tx/rpc-failure.test.ts
 wrong network passes|src/tx/network.ts|s/if \(genesisHash !== expected\)/if (false)/|tests/tx/rpc-failure.test.ts tests/tx/inflight.test.ts
