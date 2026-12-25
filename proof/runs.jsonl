@@ -118,3 +118,4 @@
 {"date":"2026-12-25","case":"suite","run":"public run 51851090100, the whole suite twice on each system","result":"d37c83e: Linux 6150, macOS 6150, Windows 5960 passed, 0 failed"}
 {"date":"2026-12-25","case":"H5/fresh-read","run":"worker B, payment path, read at bb9cda8, checked again at d37c83e","result":"b: 0 finds on d37c83e"}
 {"date":"2026-12-25","case":"H5/fresh-read","run":"worker A, payment path, read at bb9cda8; without its comments the JavaScript of d37c83e is the same","result":"a: 0 finds on d37c83e"}
+{"date":"2026-12-25","case":"T8/environments","run":"public run 51853005126","result":"success on d37c83e"}
