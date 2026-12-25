@@ -14,8 +14,26 @@ the record of an unclear payment is dropped for what is behind it|examples/brows
 the record of a refused payment stays|examples/browser-journal.ts|s/error instanceof UnsentError \S\S //|tests/tx/browser-journal.test.ts
 the record of a refused later try stays|examples/browser-journal.ts|s/ \S\S error instanceof RetryFailedError//|tests/tx/browser-journal.test.ts
 a node may count what it likes|examples/pay-as-you-go.ts|s/  payer\.audit\(.*?\);\n//s|tests/nodeapi/pay-as-you-go.test.ts
-the node keeps what was signed ahead|examples/pay-as-you-go.ts|s/if \(last\.issue\) await/if (!last) await/|tests/nodeapi/pay-as-you-go.test.ts
-a refused voucher counts as paid|examples/pay-as-you-go.ts|s/    return false;\n//|tests/nodeapi/pay-as-you-go.test.ts
-a busy node is asked again at once|examples/pay-as-you-go.ts|s/await wait\(WAIT_AFTER_REFUSAL_MS\);\n    return/await wait(0);\n    return/|tests/nodeapi/pay-as-you-go.test.ts
-the session stays open when the last voucher is refused|examples/pay-as-you-go.ts|s/      reason = error;\n/      throw error;\n/|tests/nodeapi/pay-as-you-go.test.ts
-the last voucher is sent only once|examples/pay-as-you-go.ts|s/const LAST_TRIES = 3;/const LAST_TRIES = 1;/|tests/nodeapi/pay-as-you-go.test.ts
+the node keeps what was signed ahead|examples/pay-as-you-go.ts|s/last\.issue \x7c\x7c //|tests/nodeapi/pay-as-you-go.test.ts
+what was used without a voucher is not paid at the end|examples/pay-as-you-go.ts|s/ \x7c\x7c last\.cumulative > payer\.paid//|tests/nodeapi/pay-as-you-go.test.ts
+the last voucher grows with each try|examples/pay-as-you-go.ts|s/last \?\?= payer/last = payer/|tests/nodeapi/pay-as-you-go.test.ts
+a voucher without an answer counts as paid|examples/pay-as-you-go.ts|s/  const sentAt = performance\.now\(\);\n/  const sentAt = performance.now();\n  payer.recordIssued(cumulative);\n/|tests/nodeapi/pay-as-you-go.test.ts
+a node that failed is asked again at once|examples/pay-as-you-go.ts|s/      await wait\(WAIT_AFTER_FAILURE_MS\);/      await wait(0);/|tests/nodeapi/pay-as-you-go.test.ts
+the last step is tried only once|examples/pay-as-you-go.ts|s/const LAST_TRIES = 3;/const LAST_TRIES = 1;/|tests/nodeapi/pay-as-you-go.test.ts
+a lost answer ends the session|examples/pay-as-you-go.ts|s/    throw new NoAnswerError\([^\n]+/    throw error;/|tests/nodeapi/pay-as-you-go.test.ts
+a refusal that stays is tried again|examples/pay-as-you-go.ts|s/    if \(isRefusal && [^\n]+\n//|tests/nodeapi/pay-as-you-go.test.ts
+a busy node ends the session|examples/pay-as-you-go.ts|s/isRefusal && error\.code !== 'rate_limited'/isRefusal/|tests/nodeapi/pay-as-you-go.test.ts
+an error inside the node ends the session|examples/pay-as-you-go.ts|s/ && error\.httpStatus < HTTP_INTERNAL_SERVER_ERROR//|tests/nodeapi/pay-as-you-go.test.ts
+the vouchers wait for the other answer|examples/pay-as-you-go.ts|s/(        askedAt = performance\.now\(\);)[^\n]*\n(        await askNode\(running\);)/$2\n$1/|tests/nodeapi/pay-as-you-go.test.ts
+a call may hang as long as it likes|examples/pay-as-you-go.ts|s/\{ signal: AbortSignal\.timeout\(ANSWER_MS\) \}/{}/|tests/nodeapi/pay-as-you-go.test.ts
+a silent node is asked for ever|examples/pay-as-you-go.ts|s/silentMs > \(/silentMs < 0 * (/|tests/nodeapi/pay-as-you-go.test.ts
+a silent node is given up although credit is left|examples/pay-as-you-go.ts|s/payer\.spentPaid\(usage\(\)\) \? SILENT_SPENT_MS : SILENT_MS/SILENT_SPENT_MS/|tests/nodeapi/pay-as-you-go.test.ts
+only used credit ends the asking|examples/pay-as-you-go.ts|s/const SILENT_MS = 300_000;/const SILENT_MS = Infinity;/|tests/nodeapi/pay-as-you-go.test.ts
+a node that wants too much gets a last voucher|examples/pay-as-you-go.ts|s/if \(isHonest\) await/await/|tests/nodeapi/pay-as-you-go.test.ts
+a session that ends with an error stays open|examples/pay-as-you-go.ts|s/isHonest = !OVERCHARGES\.some\([^\n]+/isHonest = false;/|tests/nodeapi/pay-as-you-go.test.ts
+nobody hears that the last step failed|examples/pay-as-you-go.ts|s/  console\.warn\(failure, reason\);\n//|tests/nodeapi/pay-as-you-go.test.ts
+a channel is closed one second too early|examples/get-deposits-back.ts|s/< closeStartedAt \+ waitSeconds/< closeStartedAt + waitSeconds - 1n/|tests/chain/get-deposits-back.test.ts
+a channel is closed one second later than it can be|examples/get-deposits-back.ts|s/< closeStartedAt \+ waitSeconds/<= closeStartedAt + waitSeconds/|tests/chain/get-deposits-back.test.ts
+the balance stays with the program|examples/get-deposits-back.ts|s/found\.value\.balance > 0n/found.value.balance < 0n/|tests/chain/get-deposits-back.test.ts
+a stream waits like a channel with vouchers|examples/get-deposits-back.ts|s/if \(mode !== POSITION_MODE_STREAM && /if (/|tests/chain/get-deposits-back.test.ts
+the last end is named in place of the first|examples/get-deposits-back.ts|s/end < first/end > first/|tests/chain/get-deposits-back.test.ts
