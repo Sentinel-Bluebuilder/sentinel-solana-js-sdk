@@ -250,6 +250,7 @@ const FIXED = {
     ['batch-changed-meanwhile', 'each batch takes its accounts and the lists beside them as they were at the call'],
     ['paymaster-changes-its-copy', 'a paymaster that changes the transaction it gets cannot make a signed payment look unsent'],
     ['signature-of-the-payment-before', 'a wallet that gives an old signature cannot make the first payment look like the second'],
+    ['transport-of-the-app-asks-two-servers', 'a transport of the app that asks two clients of this SDK makes one payment, and never tells it as unsent'],
     ['transport-of-the-app-follows-a-redirect', 'with a transport of the app no failed send counts as never sent, so a redirect cannot make two payments'],
     ['redirect-of-a-send', 'a server that takes a payment and answers with a redirect gets no second one'],
     ['too-many-calls-with-an-answer', 'a 429 that carries an answer is not repeated, so a payment that landed never looks unsent'],

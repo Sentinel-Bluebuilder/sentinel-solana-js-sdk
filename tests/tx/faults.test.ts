@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
 import type { DoorTransport } from '../../src/door/door.js';
+import { ownTransports } from '../../src/door/rpc-attempt.js';
 import { defaultRpcConfig, newClient } from '../../src/door/rpc.js';
 import {
   BlockhashExpiredError,
@@ -177,6 +178,8 @@ describe.concurrent('a send that is refused', () => {
       dials += 1;
       return nobody.transport(request);
     };
+    // It asks one server for each call, so its errors are as good as those of the client.
+    ownTransports.add(transport);
     const sender = newSender({ retries: 1 }, { client: { transport } });
     check(await failure(sender.send(signer, [transfer(signer.address, signer.address)]))).toBeInstanceOf(UnsentError);
     check(dials).toBe(2);

@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { findCause } from '../../src/core/wrap-error.js';
 import type { DoorTransport } from '../../src/door/door.js';
+import { ownTransports } from '../../src/door/rpc-attempt.js';
 import { RpcError, RpcRefusedError } from '../../src/door/rpc-error.js';
 import { defaultRpcConfig, newClient } from '../../src/door/rpc.js';
 import {
@@ -83,6 +84,7 @@ function onSend(
     const ask = (): Promise<unknown> => fake.client.transport(request);
     return (request.payload as { method: string }).method === 'sendTransaction' ? act(ask) : ask();
   }) as DoorTransport;
+  ownTransports.add(transport);
   return { client: { transport } };
 }
 

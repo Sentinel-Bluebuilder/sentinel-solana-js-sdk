@@ -13,8 +13,8 @@ const LAST_GENERAL_KIT_CODE = 99;
 
 /** What is known about a failed call: the HTTP status and the JSON-RPC code. */
 export interface RpcFailure {
-  readonly httpStatus?: number;
-  readonly rpcCode?: number;
+  readonly httpStatus?: number | undefined;
+  readonly rpcCode?: number | undefined;
 }
 
 /** Tells whether the server does not offer the method at all. */
@@ -25,8 +25,8 @@ export function isMethodNotFound(error: unknown): boolean {
 /**
  * Tells whether a failed send proves that nothing was forwarded to the cluster. Every other error leaves the outcome
  * open. Not proof, on purpose:
- * - an error that is not typed by the client of this SDK: a transport of the app may have followed a redirect, and then
- *   another server says no, or cannot be reached, while the first one has the transaction;
+ * - an error that is not typed by the client of this SDK. For the errors of the client itself the caller has to know that
+ *   only one server was asked, see `ownTransports`;
  * - -32002: the server ran its own check, and "already been processed" in it means that the transaction landed;
  * - -32429 inside a 200 answer: no standard says what the server did with the request before.
  *
@@ -35,9 +35,8 @@ export function isMethodNotFound(error: unknown): boolean {
  * that it left this request alone.
  */
 export function isRefused(error: unknown): boolean {
-  const typed = causesOf(error).find((cause) => cause instanceof RpcError || cause instanceof RpcLostError);
-  if (typed instanceof RpcLostError) return typed.neverConnected;
-  return typed !== undefined && REFUSED_CODES.includes(typed.code ?? typed.status ?? 0);
+  const told = causesOf(error).find((cause) => cause instanceof RpcError || cause instanceof RpcLostError);
+  return told instanceof RpcLostError ? told.neverConnected : REFUSED_CODES.includes(told?.code ?? told?.status ?? 0);
 }
 
 /** Tells whether the same call may work a little later. */
@@ -65,8 +64,8 @@ export function namesBlockhash(error: unknown): boolean {
 /** Reads the typed parts of an error; the text of an error decides nothing. The code counts before the status. */
 export function readRpcFailure(error: unknown): RpcFailure {
   for (const cause of causesOf(error)) {
-    if (cause instanceof RpcError) return known({ httpStatus: cause.status, rpcCode: cause.code });
-    if (cause instanceof RpcLostError) return known({ httpStatus: cause.status });
+    if (cause instanceof RpcError) return { httpStatus: cause.status, rpcCode: cause.code };
+    if (cause instanceof RpcLostError) return { httpStatus: cause.status };
     if (isSolanaError(cause, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR)) return { httpStatus: cause.context.statusCode };
     if (isSolanaError(cause)) {
       const code: number = cause.context.__code;
@@ -78,13 +77,6 @@ export function readRpcFailure(error: unknown): RpcFailure {
 
 function isTimeout(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'TimeoutError';
-}
-
-function known({ httpStatus, rpcCode }: { [Key in keyof RpcFailure]: RpcFailure[Key] | undefined }): RpcFailure {
-  return {
-    ...(httpStatus !== undefined && { httpStatus }),
-    ...(rpcCode !== undefined && { rpcCode }),
-  };
 }
 
 /** Kit has a text of its own for some codes and keeps the words of the server beside it. */

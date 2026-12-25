@@ -12,6 +12,7 @@ import { guardLog, type Log } from '../core/guard-log.js';
 import { abortable, sleep } from '../core/wait.js';
 import { inStep, messageOf, wrapError } from '../core/wrap-error.js';
 import type { DoorTransport } from '../door/door.js';
+import { ownTransports } from '../door/rpc-attempt.js';
 import { RpcRefusedError } from '../door/rpc-error.js';
 import { DISTRIBUTOR_PROGRAM_ADDRESS } from '../generated/distributor/index.js';
 import { withLane } from '../lane/lane.js';
@@ -133,7 +134,10 @@ export interface SendOptions {
 
 /** What a sender works with. */
 export interface SenderOptions {
-  /** The client of `newClient` or `connect`. With any other, no failed send counts as never sent; it is followed. */
+  /**
+   * The client of `newClient` or `connect`. With any other, also one that asks two such clients, no failed send counts as
+   * never sent: its signature is followed.
+   */
   readonly client: { readonly transport: DoorTransport };
   readonly config?: Partial<TxConfig>;
   readonly distributorId?: Address;
@@ -396,10 +400,11 @@ function finalError({ error, sent }: Failure, everSent: boolean, label: string |
 }
 
 /**
- * Tells whether a failed send proves that nothing was forwarded. After a stop by the app the error can be the one that
+ * Tells whether a failed send proves that nothing was forwarded. With a transport of the app nothing proves it. After a stop by the app the error can be the one that
  * the app gave to `abort`, so only the door is believed: it alone knows that the call never went out.
  */
-function isNeverSent(error: unknown, signal: AbortSignal | undefined): boolean {
+function isNeverSent(error: unknown, { signal, transport }: SendContext): boolean {
+  if (!ownTransports.has(transport)) return false;
   if (signal?.aborted !== true) return isRefused(error);
   return error instanceof RpcRefusedError && error.reason === 'cancelled' && error !== signal.reason;
 }
@@ -450,7 +455,7 @@ async function sendOnce(job: Job, beforeSend: SendOptions['beforeSend']): Promis
     await limitedRpc(context).sendTransaction(raw, options).send(abortable(signal));
   } catch (error) {
     // Refused: nothing was forwarded, so the transaction cannot land, unless a paymaster has it too.
-    if (isNeverSent(error, signal) && paymaster === undefined) {
+    if (isNeverSent(error, context) && paymaster === undefined) {
       const again = isTransient(error);
       const cause = again ? new TransientRpcError(error) : error;
       return { again, error: wrapError('sending transaction', cause), sent: false };

@@ -22,6 +22,12 @@ const HIDDEN = '***';
  */
 const MIN_KEY_LENGTH = 8;
 
+/**
+ * The transports made here. Only their errors can prove that a send never went out: one of an app may ask two servers, and
+ * then the refusal of the second hides that the first has the transaction.
+ */
+export const ownTransports = new WeakSet();
+
 /** Where a request goes, and how long it may take. */
 export interface AttemptConfig {
   /** For one request, not for a whole call with its repeats. */

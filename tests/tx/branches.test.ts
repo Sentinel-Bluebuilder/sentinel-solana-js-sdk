@@ -634,22 +634,23 @@ describe('T4/redirect-of-a-send', () => {
   );
 });
 
-describe('T4/transport-of-the-app-follows-a-redirect', () => {
-  const SECOND = ['nobody', '429', '402', '-32602', '-32003'] as const;
-  const WAYS = ['with the door', 'without the door', 'bare'] as const;
+const SECOND = ['nobody', '429', '402', '-32602', '-32003'] as const;
 
-  /** The server behind the redirect. It never had the payment that it refuses. */
-  async function secondServer(answer: (typeof SECOND)[number]): Promise<{ close: () => void; url: string }> {
-    const server = createServer((_, response) => {
-      const code = Number(answer);
-      if (code > 0) response.statusCode = code;
-      response.end(code > 0 ? '' : `{"jsonrpc":"2.0","id":"1","error":{"code":${answer},"message":"no"}}`);
-    });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}/`;
-    if (answer === 'nobody') await new Promise((resolve) => server.close(resolve));
-    return { close: () => server.close(), url };
-  }
+/** A second server. It never had the payment that it refuses. */
+async function secondServer(answer: (typeof SECOND)[number]): Promise<{ close: () => void; url: string }> {
+  const server = createServer((_, response) => {
+    const code = Number(answer);
+    if (code > 0) response.statusCode = code;
+    response.end(code > 0 ? '' : `{"jsonrpc":"2.0","id":"1","error":{"code":${answer},"message":"no"}}`);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}/`;
+  if (answer === 'nobody') await new Promise((resolve) => server.close(resolve));
+  return { close: () => server.close(), url };
+}
+
+describe('T4/transport-of-the-app-follows-a-redirect', () => {
+  const WAYS = ['with the door', 'without the door', 'bare'] as const;
 
   it.each(SECOND.flatMap((second) => WAYS.map((way) => ({ second, way }))))(
     'Kit $way, second address: $second: one payment',
@@ -676,4 +677,71 @@ describe('T4/transport-of-the-app-follows-a-redirect', () => {
       }
     },
   );
+});
+
+describe('T4/transport-of-the-app-asks-two-servers', () => {
+  const lost = { arrives: true } as const;
+
+  /** Both are clients of this SDK, and each one tells the truth, but only about its own server. */
+  async function failover(second: (typeof SECOND)[number], useDoor: boolean): Promise<Failover> {
+    const setup = await setUp();
+    const { close, url } = await secondServer(second);
+    const [one, two] = [setup.fake.url, url].map(
+      (address) => newClient({ ...defaultRpcConfig('localnet'), url: address, useDoor }).transport,
+    ) as [DoorTransport, DoorTransport];
+    newBlockhashEachTry(setup.fake);
+    setup.fake.fault = (method, call) => (method === 'sendTransaction' && call === 1 ? lost : undefined);
+    return { ...setup, close, one, two };
+  }
+
+  const isSend = (request: Parameters<DoorTransport>[0]): boolean =>
+    (request.payload as { method: string }).method === 'sendTransaction';
+
+  interface Failover extends Setup {
+    readonly close: () => void;
+    readonly one: DoorTransport;
+    readonly two: DoorTransport;
+  }
+
+  const ways: Readonly<Record<string, (both: Failover) => DoorTransport>> = {
+    'at once': ({ one, two }) =>
+      ((request) => (isSend(request) ? Promise.any([two(request), one(request)]) : one(request))) as DoorTransport,
+    'in turn': ({ one, two }) =>
+      ((request) => (isSend(request) ? one(request).catch(() => two(request)) : one(request))) as DoorTransport,
+  };
+  const cases = Object.keys(ways).flatMap((way) =>
+    SECOND.flatMap((second) => [true, false].map((useDoor) => ({ second, useDoor, way }))),
+  );
+
+  it.each(cases)(
+    '$way, second server: $second, door $useDoor: one payment',
+    { timeout: 30_000 },
+    async ({ second, useDoor, way }) => {
+      const both = await failover(second, useDoor);
+      const transport = ways[way]?.(both) ?? both.one;
+      const sender = both.newSender({ confirmTimeoutMs: 3_000, retries: 1 }, { client: { transport } });
+      const end: unknown = await sender.send(both.signer, payMyself(both)).catch((error: unknown) => error);
+      both.close();
+      if (end instanceof Error) expect(end).toBeInstanceOf(IndeterminateError);
+      else expect(end).toMatchObject({ signature: both.fake.signatures[0] });
+      expect(both.fake.signatures).toHaveLength(1);
+    },
+  );
+
+  it('a stop between the two: the second one never had it, but the first one has', async () => {
+    const both = await failover('-32602', true);
+    const stop = new AbortController();
+    const transport = ((request) =>
+      isSend(request)
+        ? both.one(request).catch(() => {
+            stop.abort(enough);
+            return both.two(request);
+          })
+        : both.one(request)) as DoorTransport;
+    const sending = both.newSender({}, { client: { transport } });
+    const error = await failure(sending.send(both.signer, payMyself(both), { signal: stop.signal }));
+    both.close();
+    expect(error).toBeInstanceOf(IndeterminateError);
+    expect(error).toHaveProperty('signature', both.fake.signatures[0]);
+  });
 });

@@ -1,4 +1,5 @@
 import type { DoorRequest, DoorTransport } from '../door/door.js';
+import { ownTransports } from '../door/rpc-attempt.js';
 
 /**
  * How urgent a call to the chain server is. It matters only while calls have to queue.
@@ -15,5 +16,7 @@ export function laneOf(request: DoorRequest): Lane {
 /** The same transport with every call in the given lane. The outermost lane wins. */
 export function withLane(transport: DoorTransport, lane: Lane): DoorTransport {
   // A payment made by a background job is still a payment, so a lane that is already set stays.
-  return (request) => transport({ lane, ...request });
+  const inLane: DoorTransport = (request) => transport({ lane, ...request });
+  if (ownTransports.has(transport)) ownTransports.add(inLane);
+  return inLane;
 }

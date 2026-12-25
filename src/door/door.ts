@@ -18,6 +18,7 @@ import {
   withRandomPart,
 } from './door-rest.js';
 import type { Caller, Leaving, Random } from './door-rest.js';
+import { ownTransports } from './rpc-attempt.js';
 import { REFUSED_CODES, RpcError, RpcLostError, RpcRefusedError } from './rpc-error.js';
 
 /** The door gives its own answer first: only the door knows whether the call went out. */
@@ -183,7 +184,7 @@ interface RefusedCall {
 
 /** Passes every call through a door. */
 export function createDoorTransport(parts: DoorTransportParts): DoorTransport {
-  return async <TResponse>(request: DoorRequest) => {
+  const transport = async <TResponse>(request: DoorRequest): Promise<RpcResponse<TResponse>> => {
     const { caller, release } = callerOf(request);
     try {
       const ended = await (parts.off === true ? callOutside(parts, request, caller) : call(parts, request, caller));
@@ -193,6 +194,8 @@ export function createDoorTransport(parts: DoorTransportParts): DoorTransport {
       release();
     }
   };
+  ownTransports.add(transport);
+  return transport;
 }
 
 /** The door for an address. */

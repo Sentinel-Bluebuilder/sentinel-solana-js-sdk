@@ -113,4 +113,8 @@ a redirect of a send is followed|src/door/rpc-attempt.ts|s/redirect: 'manual',//
 a failed send of a foreign transport is proof|src/door/door.ts|s/parts\.isForeign !== true/true/|tests/tx/branches.test.ts
 nobody says that the transport is foreign|src/door/rpc.ts|s/isForeign = options\.transport !== undefined/isForeign = false/|tests/tx/branches.test.ts
 a time limit of a foreign transport is not told|src/door/door.ts|s/const timedOut = cause instanceof RpcLostError && cause\.timedOut;/const timedOut = false;/|tests/door/rpc.test.ts
-a code of a bare transport is proof|src/tx/rpc-failure.ts|s/  return typed !== undefined && REFUSED/  if (typed === undefined) return REFUSED_CODES.includes(readRpcFailure(error).rpcCode ?? 0);\n  return REFUSED/|tests/tx/branches.test.ts
+the errors of any transport are proof|src/tx/tx.ts|s/if \(!ownTransports\.has\(transport\)\) return false;//|tests/tx/branches.test.ts
+a lane takes the mark away|src/lane/lane.ts|s/if \(ownTransports\.has\(transport\)\) ownTransports\.add\(inLane\);//|tests/tx/faults.test.ts
+a lane marks every transport|src/lane/lane.ts|s/if \(ownTransports\.has\(transport\)\) //|tests/tx/branches.test.ts
+the client of this SDK has no mark|src/door/door.ts|s/  ownTransports\.add\(transport\);\n//|tests/tx/branches.test.ts
+a code of a bare transport is proof|src/tx/rpc-failure.ts|s/told\?\.code \?\?/told?.code ?? readRpcFailure(error).rpcCode ??/|tests/tx/rpc-failure.test.ts

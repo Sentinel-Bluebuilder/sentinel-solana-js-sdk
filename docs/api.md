@@ -779,8 +779,8 @@ interface ClientOptions {
    * Carries every call in place of `fetch`: for a proxy, or for the app's own server. It must never send a
    * `sendTransaction` twice or to a second server: one of them may refuse what the other has taken, and the refusal
    * would read as proof that nothing was sent. For the same reason it must not try again by itself after a failure,
-   * and must not follow a redirect. Kit's own transport does follow one, so no failed send counts as never sent here: its
-   * signature is followed until it lands or can no longer land.
+   * and must not follow a redirect. Kit's own transport does follow one, so a send that went out and failed never counts
+   * as never sent here: its signature is followed until it lands, can no longer land, or the time to confirm is up.
    */
   readonly transport?: RpcTransport;
 }
@@ -936,7 +936,10 @@ What a sender works with.
 
 ```typescript
 interface SenderOptions {
-  /** The client of `newClient` or `connect`. With any other, no failed send counts as never sent; it is followed. */
+  /**
+   * The client of `newClient` or `connect`. With any other, also one that asks two such clients, no failed send counts as
+   * never sent: its signature is followed.
+   */
   readonly client: { readonly transport: DoorTransport };
   readonly config?: Partial<TxConfig>;
   readonly distributorId?: Address;

@@ -1,4 +1,4 @@
-status before code|src/tx/rpc-failure.ts|s/typed\.code \?\? typed\.status/typed.status ?? typed.code/|tests/tx/rpc-failure.test.ts
+status before code|src/tx/rpc-failure.ts|s/told\?\.code \?\? told\?\.status/told?.status ?? told?.code/|tests/tx/rpc-failure.test.ts
 -32429 counts as refused|src/door/rpc-error.ts|s/const REFUSED_CODES: readonly number\[\] = \[/const REFUSED_CODES: readonly number[] = [-32429,/|tests/tx/rpc-failure.test.ts
 closed port not seen|src/door/rpc-attempt.ts|s/'connect', //|tests/tx/rpc-failure.test.ts
 unhealthy server not transient|src/tx/rpc-failure.ts|s/ \x7c\x7c rpcCode === RPC_NODE_UNHEALTHY//|tests/tx/rpc-failure.test.ts

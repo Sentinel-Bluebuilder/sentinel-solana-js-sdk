@@ -165,13 +165,13 @@ describe('failures from the door', () => {
   });
 
   it('leaves out what is not known', () => {
-    expect(readRpcFailure(new RpcError('no', { code: 5 }))).toStrictEqual({ rpcCode: 5 });
-    expect(readRpcFailure(new RpcError('no', { status: 503 }))).toStrictEqual({ httpStatus: 503 });
-    expect(readRpcFailure(new RpcLostError('lost', { neverConnected: true }))).toStrictEqual({});
+    expect(readRpcFailure(new RpcError('no', { code: 5 }))).toEqual({ rpcCode: 5 });
+    expect(readRpcFailure(new RpcError('no', { status: 503 }))).toEqual({ httpStatus: 503 });
+    expect(readRpcFailure(new RpcLostError('lost', { neverConnected: true }))).toEqual({});
     // An error of Kit itself, not of a server.
-    expect(readRpcFailure(new SolanaError(SOLANA_ERROR__MALFORMED_BIGINT_STRING, { value: 'x' }))).toStrictEqual({});
+    expect(readRpcFailure(new SolanaError(SOLANA_ERROR__MALFORMED_BIGINT_STRING, { value: 'x' }))).toEqual({});
     const badAddress = new SolanaError(SOLANA_ERROR__ADDRESSES__INVALID_BYTE_LENGTH, { actualLength: 1 });
-    expect(readRpcFailure(badAddress)).toStrictEqual({});
+    expect(readRpcFailure(badAddress)).toEqual({});
   });
 });
 

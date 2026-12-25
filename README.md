@@ -224,8 +224,9 @@ A node on a private address, such as one on your own computer, is refused. For t
 given twice: to the client and to `newNodeTransport`. The connections to the chain server are those of the runtime's
 `fetch`, and the SDK cannot close them. A caller who needs that gives a transport of its own. The
 clients of the SDK follow no redirect, so give the last address of a server: the first one may have taken a payment
-already. A transport of your own may follow one, as Kit's does. So with it a send that fails is never taken as unsent:
-the SDK follows its signature until it lands or can no longer land, which takes longer.
+already. A transport of your own may follow one, as Kit's does, or ask a second server. So with it a send that went out and
+failed is never taken as unsent: the SDK follows its signature until it lands, can no longer land, or the time to confirm
+is up, which takes longer.
 
 ## Bundlers
 

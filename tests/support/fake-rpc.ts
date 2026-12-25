@@ -13,7 +13,7 @@ import {
 import type { Address, CompiledTransactionMessage, Transaction } from '@solana/kit';
 
 import type { DoorTransport } from '../../src/door/door.js';
-import { createAttempt, fetchTransport } from '../../src/door/rpc-attempt.js';
+import { createAttempt, fetchTransport, ownTransports } from '../../src/door/rpc-attempt.js';
 
 const BLOCKHASH_BYTES = 32;
 const VALID_BLOCKS = 150;
@@ -92,7 +92,9 @@ export class FakeRpc {
   /** The transport of this SDK without the door: what the tests of the Go package use. */
   get client(): { readonly transport: DoorTransport } {
     const attempt = createAttempt({ timeoutMs: 30_000, url: this.url }, fetchTransport(this.url));
-    return { transport: async ({ payload, signal }) => (await attempt({ payload, signal })).body as never };
+    const transport: DoorTransport = async ({ payload, signal }) => (await attempt({ payload, signal })).body as never;
+    ownTransports.add(transport);
+    return { transport };
   }
 
   /** Each signature that was sent, once. */
