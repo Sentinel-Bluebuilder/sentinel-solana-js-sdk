@@ -59,6 +59,18 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: ../app
 
+      # T13/release-dry-run: packed twice, then installed into an empty folder, first without the peers of ./daemon.
+      - name: Make the release without publishing it
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          install=(npm install --ignore-scripts --no-audit --no-fund "--before=$NEWEST")
+          node tools/dry-run.mjs pack ../release
+          (cd ../release && "${install[@]}" ./package.tgz typescript@6.0 @types/node@22)
+          node tools/dry-run.mjs look ../release | tee -a "$GITHUB_STEP_SUMMARY"
+          (cd ../release && "${install[@]}" @bufbuild/protobuf@2 @connectrpc/connect@2 @connectrpc/connect-node@2)
+          node tools/dry-run.mjs look ../release | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Install the bundlers and two browsers
         id: tools
         if: ${{ !cancelled() }}

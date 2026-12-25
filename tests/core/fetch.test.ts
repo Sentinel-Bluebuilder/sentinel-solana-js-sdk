@@ -169,7 +169,10 @@ describe('the options of a read', () => {
       reader.fetchMaybeBatch([A], options),
       reader.find([], options),
     ];
-    for (const read of reads) await expect(read).rejects.toThrow('invalid configuration: minContextSlt is not known');
+    // All at once: one that waits for its turn would be an error that nobody handles.
+    await Promise.all(
+      reads.map((read) => expect(read).rejects.toThrow('invalid configuration: minContextSlt is not known')),
+    );
     expect(fake.requests).toEqual([]);
     await expect(reader.fetch(A, { minContextSlot: undefined, signal: undefined })).resolves.toHaveProperty(
       'address',

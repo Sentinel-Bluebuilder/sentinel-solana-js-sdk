@@ -207,6 +207,7 @@ const FIXED = {
     ['find-skips-other-signer', 'a channel with another voucher signer is never offered'],
   ],
   T4: [
+    ['killed-process', 'an app that is killed around its send and started again pays exactly once, and keeps no record'],
     ['settle-while-sending', 'a record is settled only after its send has ended; before that, two payments could land'],
     ['subscription-that-exists', 'a named error with the subscription in it; nothing is signed'],
     ['close-a-running-subscription', 'refused by the time of the chain, unless the caller says so'],
@@ -304,6 +305,7 @@ const FIXED = {
     ['channel-search-fails', 'an error, never "none"; nothing is paid'],
     ['node-delisted-before-payment', 'refused; nothing is paid'],
     ['own-transport', 'a transport given by the caller carries every call, so a proxy can be used'],
+    ['preview-without-key', 'what a payment takes is told for an owner of whom only the address is known: no signature, nothing sent'],
   ],
   T5: [
     ['grant-life-cycle', 'a grant is opened, used and closed on devnet'],
@@ -403,6 +405,7 @@ const FIXED = {
     ['redaction', 'no error, log or stack shows a key or an RPC URL secret'],
     ['fuzz-parsers', 'error, event, peer URL, ticket, metadata, voucher'],
     ['package-contents', 'dist, licence and README only'],
+    ['release-dry-run', 'packed twice alike; installed alone, each entry point loads, types are strict, the list fits'],
     ['parts', 'the list of a release has each part with version, licence, checksum and a decision'],
   ],
   T14: [

@@ -370,9 +370,9 @@ describe('new Client', () => {
 describe('the options of a read', () => {
   it('a name that is not known is refused', async () => {
     const options = { minContextSlt: 5n } as object;
-    for (const read of [client.accountInfos([ANY], options), client.config(options), client.checkMint(options)]) {
-      await expect(read).rejects.toThrow('minContextSlt is not known');
-    }
+    const reads = [client.accountInfos([ANY], options), client.config(options), client.checkMint(options)];
+    // All at once: one that waits for its turn would be an error that nobody handles.
+    await Promise.all(reads.map((read) => expect(read).rejects.toThrow('minContextSlt is not known')));
     expect(fake.requests).toEqual([]);
   });
 });

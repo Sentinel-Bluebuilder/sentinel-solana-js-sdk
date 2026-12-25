@@ -13,12 +13,12 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | Area | State | Names | Verified | Go vectors | Tested | Exists |
 |---|---|---|---|---|---|---|
 | auth | Verified (Go vectors) | 17 | 12 | 5 | 0 | 0 |
-| daemon | Tested | 33 | 27 | 0 | 6 | 0 |
+| daemon | Tested | 33 | 32 | 0 | 1 | 0 |
 | distributor | Verified | 23 | 23 | 0 | 0 | 0 |
 | dvpn | Verified | 108 | 108 | 0 | 0 | 0 |
 | dvpn/filters | Verified | 138 | 138 | 0 | 0 | 0 |
 | helpers | Tested | 13 | 12 | 0 | 1 | 0 |
-| keys | Tested | 3 | 1 | 0 | 2 | 0 |
+| keys | Verified | 3 | 3 | 0 | 0 | 0 |
 | node-transport | Verified | 1 | 1 | 0 | 0 | 0 |
 | nodeapi | Tested | 20 | 18 | 0 | 2 | 0 |
 | paymaster | Verified | 4 | 4 | 0 | 0 | 0 |
@@ -31,7 +31,7 @@ The state of an area is that of its weakest name. Types, constants and errors ar
 | session | Verified (Go vectors) | 9 | 3 | 6 | 0 | 0 |
 | tx | Verified | 5 | 5 | 0 | 0 | 0 |
 | voucher | Verified (Go vectors) | 4 | 3 | 1 | 0 | 0 |
-| **all** | | 465 | 441 | 12 | 12 | 0 |
+| **all** | | 465 | 448 | 12 | 5 | 0 |
 
 ## Used in README.md and the examples, and not Verified
 
@@ -39,7 +39,7 @@ Nothing.
 
 ## Ids of the test plan
 
-1088 ids, 91 open: no test file has them. 460 are there only as a pattern, such as `T3/$name`.
+1091 ids, 91 open: no test file has them. 460 are there only as a pattern, such as `T3/$name`.
 
 - T1: 4: `T1/go/paymaster/integration/TestSender_Send_OpensAndClosesGrantWithoutSOL`, `T1/go/program/integration/TestClient_OpenNodeAndDiscover`, `T1/go/tx/integration/TestSend_ConfirmsOverWebsocket`, `T1/go/tx/integration/TestSend_WithFixedPriorityFee`
 - T2: 35: `T2/dvpn/account/Channel`, `T2/dvpn/address/Channel`, `T2/dvpn/account/Config`, `T2/dvpn/address/Config`, `T2/dvpn/account/Grant`, `T2/dvpn/address/Grant`, `T2/dvpn/account/Lease`, `T2/dvpn/address/Lease`, `T2/dvpn/account/Node`, `T2/dvpn/address/Node`, `T2/dvpn/account/NodeUnbonding`, `T2/dvpn/address/NodeUnbonding`, `T2/dvpn/account/Plan`, `T2/dvpn/address/Plan`, `T2/dvpn/account/Provider`, `T2/dvpn/address/Provider`, `T2/dvpn/account/ProviderUnbonding`, `T2/dvpn/address/ProviderUnbonding`, `T2/dvpn/account/Subscription`, `T2/dvpn/address/Subscription`, `T2/dvpn/account/User`, `T2/dvpn/address/User`, `T2/distributor/account/ClaimBitmap`, `T2/distributor/address/ClaimBitmap`, `T2/distributor/account/Config`, `T2/distributor/address/Config`, `T2/distributor/account/Roots`, `T2/distributor/address/Roots`, `T2/distributor/account/ScheduleBuffer`, `T2/distributor/address/ScheduleBuffer`, `T2/distributor/account/VestingState`, `T2/distributor/address/VestingState`, `T2/paid-seconds-edges`, `T2/priority-fee-edges`, `T2/transaction-v1-message`
@@ -83,13 +83,13 @@ Nothing.
 |---|---|---|---|---|---|
 | `Daemon.client.getSession` | Verified | T7/every-call<br>T7/errors<br>T7/local-session<br>and 1 more | the service of the daemon is another one<br>and 3 more | T7/StartSession, T7/WatchSession, T7/GetSession, T7/StopSession, T7/live-daemon, T5/sweep (2026-12-24, devnet, daemon of public run 51581394248, own network namespaces) | – |
 | `Daemon.client.listChannels` | Verified | T7/every-call<br>T7/live-daemon | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
-| `Daemon.client.listSessions` | Verified | T7/every-call<br>T7/daemon-found<br>T7/daemon-folders<br>and 1 more | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
+| `Daemon.client.listSessions` | Verified | T7/every-call<br>T7/daemon-found<br>T7/daemon-folders<br>and 1 more | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 2 more | – |
 | `Daemon.client.listTickets` | Verified | T7/every-call<br>T7/errors<br>T7/live-daemon | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
 | `Daemon.client.startSession` | Verified | T7/every-call<br>T7/calls<br>T7/local-session<br>and 1 more | the service of the daemon is another one<br>and 3 more | T7/StartSession, T7/WatchSession, T7/GetSession, T7/StopSession, T7/live-daemon, T5/sweep (2026-12-24, devnet, daemon of public run 51581394248, own network namespaces) | – |
 | `Daemon.client.stopSession` | Verified | T7/every-call<br>T7/local-session<br>T7/live-daemon | the service of the daemon is another one<br>and 3 more | T7/StartSession, T7/WatchSession, T7/GetSession, T7/StopSession, T7/live-daemon, T5/sweep (2026-12-24, devnet, daemon of public run 51581394248, own network namespaces) | – |
 | `Daemon.client.watchSession` | Verified | T7/every-call<br>T7/errors<br>T7/watch<br>and 4 more | the service of the daemon is another one<br>and 3 more | T7/StartSession, T7/WatchSession, T7/GetSession, T7/StopSession, T7/live-daemon, T5/sweep (2026-12-24, devnet, daemon of public run 51581394248, own network namespaces) | – |
-| `Daemon.close` | Verified | T7/errors<br>T7/watch<br>T7/daemon-that-hangs<br>and 6 more | close leaves the connection open<br>and 2 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
-| `Daemon.daemon.getVersion` | Verified | T7/every-call<br>T7/calls<br>T7/errors<br>and 4 more | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
+| `Daemon.close` | Verified | T7/errors<br>T7/watch<br>T7/daemon-that-hangs<br>and 6 more | close leaves the connection open<br>and 2 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 2 more | – |
+| `Daemon.daemon.getVersion` | Verified | T7/every-call<br>T7/calls<br>T7/errors<br>and 4 more | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 2 more | – |
 | `Daemon.node.closeNodeSession` | Verified | T7/every-call<br>T7/live-daemon | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
 | `Daemon.node.getNodeInfo` | Verified | T7/every-call<br>T7/local-session<br>T7/live-daemon<br>and 1 more | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
 | `Daemon.node.getNodeSession` | Verified | T7/every-call<br>T7/local-session<br>T7/live-daemon | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
@@ -107,13 +107,13 @@ Nothing.
 | `Daemon.provider.listRosterNodes` | Verified | T7/every-call<br>T7/live-daemon | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
 | `Daemon.provider.probeNow` | Verified | T7/every-call<br>T7/live-daemon | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
 | `Daemon.provider.removeRosterNodes` | Verified | T7/every-call<br>T7/live-daemon | the service of the daemon is another one<br>and 3 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
-| `connectDaemon` | Verified | T7/every-call<br>T7/surface<br>T7/calls<br>and 10 more | the options of a daemon are not looked at<br>and 4 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 1 more | – |
-| `endpointOf` | Tested | T1/go/daemon/instance/instance/TestStateRoot<br>T2/find-endpoint<br>T7/daemon-found<br>and 1 more | endpointOf names another file<br>and 1 more | – | a real run |
-| `findEndpoint` | Tested | T2/find-endpoint<br>T7/daemon-found<br>T7/daemon-folders | – | – | a red proof, a real run |
-| `listInstances` | Tested | T1/go/daemon/instance/instance/TestList<br>T7/daemon-found<br>T7/daemon-folders | listInstances does not sort<br>and 2 more | – | a real run |
-| `parseTag` | Tested | T1/go/daemon/instance/instance/TestParse<br>T7/daemon-found<br>T7/daemon-folders | parseTag takes a leading zero<br>and 1 more | – | a real run |
-| `roleOf` | Tested | T1/go/daemon/instance/instance/TestTag<br>T7/daemon-found<br>T7/daemon-folders | roleOf takes a provider for a node | – | a real run |
-| `stateRoot` | Tested | T1/go/daemon/instance/instance/TestStateRoot<br>T7/daemon-found<br>T7/daemon-folders | stateRoot names another folder on Linux<br>and 1 more | – | a real run |
+| `connectDaemon` | Verified | T7/every-call<br>T7/surface<br>T7/calls<br>and 10 more | the options of a daemon are not looked at<br>and 4 more | T7/live-daemon, T6/live-ticket (2026-12-24, devnet, public Go daemon from public run 51581394248)<br>T7/live-daemon (2026-12-24, devnet, tools/test-daemon.sh, public daemon build 51581394248)<br>and 2 more | – |
+| `endpointOf` | Verified | T1/go/daemon/instance/instance/TestStateRoot<br>T2/find-endpoint<br>T7/daemon-found<br>and 1 more | endpointOf names another file<br>and 1 more | T7/daemon-found (2026-12-25, public run 51741174672, a client daemon of 044ee2c for devnet, without money) | – |
+| `findEndpoint` | Tested | T2/find-endpoint<br>T7/daemon-found<br>T7/daemon-folders | – | T7/daemon-found (2026-12-25, public run 51741174672, a client daemon of 044ee2c for devnet, without money) | a red proof |
+| `listInstances` | Verified | T1/go/daemon/instance/instance/TestList<br>T7/daemon-found<br>T7/daemon-folders | listInstances does not sort<br>and 2 more | T7/daemon-found (2026-12-25, public run 51741174672, a client daemon of 044ee2c for devnet, without money) | – |
+| `parseTag` | Verified | T1/go/daemon/instance/instance/TestParse<br>T7/daemon-found<br>T7/daemon-folders | parseTag takes a leading zero<br>and 1 more | T7/daemon-found (2026-12-25, public run 51741174672, a client daemon of 044ee2c for devnet, without money) | – |
+| `roleOf` | Verified | T1/go/daemon/instance/instance/TestTag<br>T7/daemon-found<br>T7/daemon-folders | roleOf takes a provider for a node | T7/daemon-found (2026-12-25, public run 51741174672, a client daemon of 044ee2c for devnet, without money) | – |
+| `stateRoot` | Verified | T1/go/daemon/instance/instance/TestStateRoot<br>T7/daemon-found<br>T7/daemon-folders | stateRoot names another folder on Linux<br>and 1 more | T7/daemon-found (2026-12-25, public run 51741174672, a client daemon of 044ee2c for devnet, without money) | – |
 
 ## distributor
 
@@ -421,9 +421,9 @@ Nothing.
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `create` | Tested | T7/daemon-found<br>T5/key-files-with-go<br>a disk that is full<br>and 7 more | the folder of a saved key is not synced<br>and 21 more | – | a real run |
-| `load` | Verified | T7/local-session<br>T5/key-files-with-go<br>T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>and 17 more | the folder of a saved key is not synced<br>and 31 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 8 more | – |
-| `save` | Tested | T5/key-files-with-go<br>T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>a disk that is full<br>and 6 more | the folder of a saved key is not synced<br>and 25 more | – | a real run |
+| `create` | Verified | T7/daemon-found<br>T5/key-files-with-go<br>a disk that is full<br>and 7 more | the folder of a saved key is not synced<br>and 21 more | T7/daemon-found (2026-12-25, public run 51741174672, a client daemon of 044ee2c for devnet, without money)<br>T5/key-files-with-go (2026-12-25, public run 51741480995) | – |
+| `load` | Verified | T7/local-session<br>T5/key-files-with-go<br>T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>and 17 more | the folder of a saved key is not synced<br>and 31 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 9 more | – |
+| `save` | Verified | T5/key-files-with-go<br>T1/go/diskfile/diskfile/TestWritesNeverEmptyTheOldFile<br>a disk that is full<br>and 6 more | the folder of a saved key is not synced<br>and 25 more | T5/key-files-with-go (2026-12-25, public run 51741480995) | – |
 
 ## node-transport
 
@@ -600,11 +600,11 @@ Nothing.
 
 | Name | State | Tests | Red proof | Real run | Missing |
 |---|---|---|---|---|---|
-| `Sender.preview` | Verified | T3/cost-preview<br>T5/dvpn/market<br>T13/redaction: the chain server: %s<br>and 5 more | the names of a sender are not looked at<br>and 7 more | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
+| `Sender.preview` | Verified | T3/cost-preview<br>T5/dvpn/market<br>T13/redaction: the chain server: %s<br>and 6 more | the names of a sender are not looked at<br>and 7 more | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
 | `Sender.rentPayer` | Verified | T5/dvpn/market<br>T4/log-that-throws: a log that %s<br>Sender.rentPayer (T1/go/tx/paymaster/TestSender_RentPayer)<br>and 3 more | rentPayer is always the signer | T5/dvpn/market (2026-12-24, devnet)<br>T5/dvpn/market (2026-12-24, devnet) | – |
-| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 74 more | the names of a sender are not looked at<br>and 34 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
+| `Sender.send` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 75 more | the names of a sender are not looked at<br>and 34 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
 | `Sender.settle` | Verified | T5/grant-life-cycle<br>T11/soak-24h<br>T13/redaction: the chain server: %s<br>and 4 more | settle asks without looking at the network<br>and 2 more | T5/grant-life-cycle (2026-12-24, devnet) | – |
-| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 83 more | the names of a sender are not looked at<br>and 36 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
+| `new Sender` | Verified | T3/receiver-without-token-account<br>T3/rent-from-chain<br>T3/cost-preview<br>and 84 more | the names of a sender are not looked at<br>and 36 more | T5/grant-life-cycle (2026-12-24, devnet)<br>T6/live-session (2026-12-24, devnet)<br>and 14 more | – |
 
 ## voucher
 

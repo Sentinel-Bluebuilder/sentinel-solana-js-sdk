@@ -1,0 +1,8 @@
+killed: the payment is recorded only after the send|src/tx/tx.ts|s/    await record\(beforeSend, inFlightOf\(prepared\)\);\n//; s/(  let slot: bigint;\n  try \{\n)/  await record(beforeSend, inFlightOf(prepared));\n$1/|tests/tx/killed-process.test.ts
+killed: the record has no signed bytes|src/tx/tx.ts|s/record\(beforeSend, inFlightOf\(prepared\)\)/record(beforeSend, { ...inFlightOf(prepared), raw: undefined } as never)/|tests/tx/killed-process.test.ts
+killed: settle does not send the bytes again|src/tx/inflight.ts|s/  await inStep\(\x60sending [^\n]+\n//|tests/tx/killed-process.test.ts
+killed: a payment that landed counts as expired|src/tx/inflight.ts|s/state: status\.state \}/state: 'expired' }/|tests/tx/killed-process.test.ts
+killed: a payment that the chain does not show counts as expired|src/tx/inflight.ts|s/if \(isExpired\(height, lastValidBlockHeight, status\)\)/if (status.state !== 'pending')/|tests/tx/killed-process.test.ts
+killed: an expired payment stays unclear|src/tx/inflight.ts|s/if \(isExpired\(height, lastValidBlockHeight, status\)\) [^\n]+\n//|tests/tx/killed-process.test.ts
+killed: an expiry is believed without a look at the account|tests/tx/killed-process-app.ts|s/ \x7c\x7c \(outcome\.state === 'expired' && \(await isPaid\(outcome\.slot\)\)\)//|tests/tx/killed-process.test.ts
+killed: two processes may pay at the same time|tests/tx/killed-process-app.ts|s/port: Number\(lockPort\)/port: 0/|tests/tx/killed-process.test.ts

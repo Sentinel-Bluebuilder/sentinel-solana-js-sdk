@@ -400,6 +400,7 @@
 3f2b0bda1c7d|src/generated/dvpn/events/providerFeesSwept.ts|s/if \(containsBytes/if (!containsBytes/|tests/generated/events.test.ts
 3f2bbd872511|src/sdk/check.ts|s/grant\.value\.allowance < amount/grant.value.allowance < 0n/|tests/sdk/sdk.test.ts tests/chain/channels.test.ts tests/chain/check-agrees.test.ts tests/chain/coverage.test.ts tests/chain/governance.test.ts tests/chain/grants.test.ts tests/chain/leases.test.ts tests/chain/nodes.test.ts tests/chain/subscriptions.test.ts
 3fca29370e89|src/tx/prepare.ts|s/signature !== undefined &&//|tests/tx/prepare.test.ts
+4040893b5a3e|tools/dry-run.mjs|s/is\.get\(path\) !== sum/false/|tests/package/dry-run.test.ts
 40b45038d95d|src/api/peer-dialer.ts|s/a\.length - b\.length/a.length + b.length/|tests/api/node-transport.test.ts
 40b6d69c72fc|src/program/program.ts|s/\{64\}/*/|tests/program/program.test.ts tests/generated/vectors.test.ts
 40c7a2a126fb|src/auth/ticket.ts|s/(\['version', getU8Codec\(\)\],\n\s*)\['provider'(.*?)\['node'/${1}["node"${2}["provider"/s|tests/auth/ticket.test.ts tests/generated/vectors.test.ts
@@ -407,6 +408,7 @@
 41f87afed476|src/program/client.ts|s/AccountRole\.WRITABLE/AccountRole.READONLY/|tests/program/client.test.ts tests/chain/sending.test.ts tests/chain/channels.test.ts
 42189e5528ea|src/tx/rpc-failure.ts|s/\? \{ notConnected: true \}/? {}/|tests/tx/faults.test.ts
 423444a09201|src/core/fetch.ts|s/slot >= least/slot > least/|tests/core/fetch.test.ts tests/program/client.test.ts
+42680cceb021|tools/dry-run.mjs|s/if \(!is\.has\(path\)\) found\.push\([^\n]*/if (!is.has(path)) continue;/|tests/package/dry-run.test.ts
 427154b52499|src/tx/prepare.ts|s/signatures: orderSignatures\(\{ \.\.\.transaction, signatures: signed\.signatures \}\)/signatures: signed.signatures/|tests/tx/prepare.test.ts
 42bedf0f4362|src/core/wrap-error.ts|s/    if \(current instanceof AggregateError\)[^\n]*\n//|tests/core/wrap-error.test.ts
 42f777abd747|tools/parts.mjs|s/part\.hashes === undefined/part.hashes === null/|tests/package/parts.test.ts
@@ -1402,6 +1404,7 @@ ee39f5981e23|src/sdk/check.ts|s/!live\(node, config, now\)/false/|tests/sdk/sdk.
 ee6c14f364f9|src/door/door-rest.ts|s/error\.timedOut \x7c\x7c error\.neverConnected/error.neverConnected/|tests/door/door-rest.test.ts
 eea8d428a0c0|src/version/version.ts|s/  checkAddress\('mint', mint\);\n//|tests/version/version.test.ts
 eec8d048cb0e|src/version/version.ts|s/  checkAddress\('programId', programId\);\n//|tests/version/version.test.ts
+eef3cb963d44|tools/dry-run.mjs|s/if \(!wanted\.has\(path\)\) found/if (path === '') found/|tests/package/dry-run.test.ts
 eef6a5affbbc|src/generated/dvpn/filters/config.ts|s/(function configTreasuryFilter\(.*?offset: )(\d+)/$1 . ($2 + 1)/es|tests/generated/filters.test.ts
 ef11a41b09e1|src/key/key.ts|s/    await syncDirectory\(path\);\n  \} catch/    await Promise.resolve();\n  } catch/|tests/key/key-on-disk.test.ts
 ef24f8baa49c|src/api/validated-transport.ts|s/      discard\(response\);\n//|tests/api/validated-transport.test.ts

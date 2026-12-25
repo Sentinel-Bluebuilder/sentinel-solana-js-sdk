@@ -1,0 +1,3 @@
+a simulation asks the owner for a signature|src/tx/prepare.ts|s/const transaction = compileTransaction\(probe\);/const transaction = await partiallySignTransactionMessageWithSigners(probe);/|tests/tx/preview-without-key.test.ts
+a preview wants all that a send wants|src/tx/preview.ts|s/import \{ estimate, simulate,/import { estimate, prepare, simulate,/; s/(await estimate\(job\);)/$1\n  await prepare(job);/|tests/tx/preview-without-key.test.ts
+the server is told to look at the signatures|src/tx/prepare.ts|s/replaceRecentBlockhash: true/sigVerify: true/|tests/tx/preview-without-key.test.ts
