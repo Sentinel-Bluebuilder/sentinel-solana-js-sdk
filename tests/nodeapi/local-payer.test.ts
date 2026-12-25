@@ -50,6 +50,8 @@ interface Paid {
     readonly port: number;
     readonly public_key: string;
   };
+  /** Of this session only: a node keeps the key of an ended one for a while, and refuses it for the next. */
+  readonly privateKey: string;
   readonly sessionId: string;
   /** Every amount that was signed and sent. */
   readonly vouchers: bigint[];
@@ -59,7 +61,6 @@ let chain: LocalChain;
 let flood: ChildProcess | undefined;
 let node: LocalDaemon | undefined;
 let nodeAddress: Address;
-let wireGuard: { readonly privateKey: string; readonly publicKey: string };
 
 const inClient = (file: string, ...args: readonly string[]): string =>
   execFileSync('ip', ['netns', 'exec', CLIENT_NAMESPACE ?? '', file, ...args], { encoding: 'utf8' });
@@ -127,16 +128,19 @@ async function openPaid(basis: Basis): Promise<Paid> {
   payer.setVoucherRate(settlement.voucherRatePerSecond ?? 0n);
   const cumulative = payer.opening(0n, block);
   const { signature } = await sign(signer, channelMessage(channel, openedAt, cumulative));
+  const privateKey = execFileSync('wg', ['genkey'], { encoding: 'utf8' });
+  const publicKey = execFileSync('wg', ['pubkey'], { encoding: 'utf8', input: privateKey }).trim();
   const opened = await api.openSession({
     credential: { channel, type: 'channel' },
-    peer: { payload: { public_key: wireGuard.publicKey }, type: 'wireguard' },
+    peer: { payload: { public_key: publicKey }, type: 'wireguard' },
     terms,
     voucher: { cumulative, signature },
   });
   payer.recordIssued(cumulative);
   vouchers.push(cumulative);
   const { sessionId } = opened;
-  return { api, channel, openedAt, payer, peer: opened.peer.payload as Paid['peer'], sessionId, vouchers };
+  const peer = opened.peer.payload as Paid['peer'];
+  return { api, channel, openedAt, payer, peer, privateKey, sessionId, vouchers };
 }
 
 /** What the node has cashed of a channel, once it was told to. */
@@ -146,7 +150,7 @@ async function redeemed(channel: Address): Promise<bigint> {
 }
 
 /** The own end of the tunnel. Its address goes to nobody but the node. */
-function openTunnel({ peer }: Paid): void {
+function openTunnel({ peer, privateKey }: Paid): void {
   if (inClient('ip', '-o', 'link').includes(DEVICE)) inClient('ip', 'link', 'del', DEVICE);
   inClient('ip', 'link', 'add', DEVICE, 'type', 'wireguard');
   const key = ['private-key', '/dev/stdin'];
@@ -154,7 +158,7 @@ function openTunnel({ peer }: Paid): void {
   // Through a pipe: wg cannot open the input that Node gives to a program.
   const set = ['sh', '-c', 'cat | wg "$@"', 'wg', 'set', DEVICE, ...key, 'peer', peer.public_key, ...end];
   const args = ['netns', 'exec', CLIENT_NAMESPACE ?? '', ...set];
-  execFileSync('ip', args, { input: wireGuard.privateKey });
+  execFileSync('ip', args, { input: privateKey });
   const own = peer.addresses.find((one) => !one.includes(':')) ?? '';
   inClient('ip', 'addr', 'add', own, 'dev', DEVICE);
   inClient('ip', 'link', 'set', DEVICE, 'mtu', String(peer.mtu), 'up');
@@ -183,11 +187,6 @@ describe.skipIf(LAB_DAEMON === undefined || CLIENT_NAMESPACE === undefined)(
   () => {
     beforeAll(async () => {
       chain = await openLocalChain();
-      const privateKey = execFileSync('wg', ['genkey'], { encoding: 'utf8' });
-      wireGuard = {
-        privateKey,
-        publicKey: execFileSync('wg', ['pubkey'], { encoding: 'utf8', input: privateKey }).trim(),
-      };
       await startNode();
     }, 240_000);
 

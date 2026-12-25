@@ -2,6 +2,7 @@
 // Run it with Node 22.12 or later, after `npm run build`:
 //   node --experimental-strip-types examples/open-session.ts <key file> <WireGuard public key>
 // The key file is one of `solana-keygen`, with SOL and tokens of devnet. `wg genkey | wg pubkey` makes a WireGuard key.
+// Make a new WireGuard key for each session: a node refuses one that it still holds for another session, as `conflict`.
 import type { Address } from '@solana/kit';
 import { connect, defaultRpcConfig, live, newSentinel, Sender, session, voucher } from 'sentinel-solana-js-sdk';
 import { findChannelPda, LISTING_STATUS_LISTED } from 'sentinel-solana-js-sdk/dvpn';

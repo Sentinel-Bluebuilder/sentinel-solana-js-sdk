@@ -109,3 +109,5 @@
 {"date":"2026-12-25","case":"T7/daemon-found","run":"public run 51773171664, a client daemon of 044ee2c for devnet, without money","result":"3 of 3 on 0e2769e, 6 of 6 breaks noticed"}
 {"date":"2026-12-25","case":"T8/bundle-webpack","run":"public run 51773174940","result":"success on 0e2769e: each version behaves as the README says"}
 {"date":"2026-12-25","case":"T9/mutation","run":"public run 51776403613","result":"success on 0e2769e: 94.6 %, 6073 of 6418 in 64 files, lowest src/core/guard-log.ts 85.7"}
+{"date":"2026-12-25","case":"T5/kora","run":"public run 51824343939","result":"success with a real Kora on a local chain, on b09e366"}
+{"date":"2026-12-25","case":"T5/local-chain","run":"public run 51823851226","result":"success on b09e366"}
