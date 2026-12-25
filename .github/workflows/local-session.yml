@@ -1,5 +1,5 @@
 # T7/local-session: a session between a real client and a real node, on a new local chain with the program as it runs on
-# devnet. Runs only in the public test repository, by hand. Every key is made in the run and the money comes from the local
+# devnet; and T6/local-payer: a real node that is paid by the SDK while a session runs. Runs only in the public test repository, by hand. Every key is made in the run and the money comes from the local
 # faucet, so there is no secret.
 #
 # The chain, the node and the test are in one network namespace, the client is in a second one behind it. The only way out
@@ -48,7 +48,7 @@ defaults:
 jobs:
   session:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       # A branch can move; only a full hash names one source.
       - run: '[[ "$SOURCE" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]'
@@ -158,6 +158,8 @@ jobs:
             "SENTINEL_LOCAL_CLIENT=sdk-client" "SENTINEL_LOCAL_HOST=$HOST_ADDRESS")
           "${inside[@]}" npx --no-install vitest run tests/daemon/local-session.test.ts
           "${inside[@]}" node tools/breaks.mjs 1 1 "$GITHUB_WORKSPACE/breaks" tests/daemon/local-session-breaks.txt
+          "${inside[@]}" npx --no-install vitest run tests/nodeapi/local-payer.test.ts
+          "${inside[@]}" node tools/breaks.mjs 1 1 "$GITHUB_WORKSPACE/breaks-payer" tests/nodeapi/local-payer-breaks.txt
       - name: What the chain said
         if: ${{ failure() }}
         run: sudo tail -n 100 "$RUNNER_TEMP/validator.log" "$RUNNER_TEMP/ledger/validator.log" || true
@@ -172,6 +174,8 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: breaks-local-session
-          path: breaks/
+          path: |
+            breaks/
+            breaks-payer/
           if-no-files-found: ignore
           retention-days: 7

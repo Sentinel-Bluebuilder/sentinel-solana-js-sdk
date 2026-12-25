@@ -1,0 +1,4 @@
+# Breaks that a session which is paid while it runs has to notice; the workflow local-session runs them.
+# 1: no voucher after the first one. 2: the last voucher does not take back what was signed ahead.
+1|src/session/payer.ts|s/return \{ cumulative, issue \};/return { cumulative, issue: false };/|tests/nodeapi/local-payer.test.ts
+2|src/session/payer.ts|s/issue: cumulative > this\.#settled && cumulative < this\.#paid/issue: false/|tests/nodeapi/local-payer.test.ts
