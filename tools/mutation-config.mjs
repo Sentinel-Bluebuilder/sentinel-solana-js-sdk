@@ -4,6 +4,8 @@ import { writeFileSync } from 'node:fs';
 import process from 'node:process';
 
 const LIMIT_MS = 20_000;
+/** For all tests of a file without a change, where 5 is the default: those of the sender alone take 3. */
+const FIRST_RUN_MINUTES = 30;
 const [processes, source, ...tests] = process.argv.slice(2);
 if (!/^[1-9]\d*$/.test(processes ?? '') || !source || tests.length === 0)
   throw new Error('usage: node tools/mutation-config.mjs <processes> <source file> <test files...>');
@@ -19,6 +21,7 @@ const stryker = {
   checkers: [],
   concurrency: Number(processes),
   coverageAnalysis: 'perTest',
+  dryRunTimeoutMinutes: FIRST_RUN_MINUTES,
   ignoreStatic: false,
   jsonReporter: { fileName: 'reports/mutation.json' },
   mutate: [source],
