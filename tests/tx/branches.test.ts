@@ -558,6 +558,31 @@ describe('T4/too-many-calls-with-an-answer', () => {
   );
 });
 
+describe('T4/too-many-calls-one-by-one', () => {
+  it.each([429, -32600, -32601, -32602])(
+    'a send refused with the code %i is repeated by the door, without a try of the sender',
+    async (code) => {
+      const setup = await setUp();
+      const { fake, newSender, signer } = setup;
+      const body = `{"jsonrpc":"2.0","id":"1","error":{"code":${String(code)},"message":"no"}}`;
+      fake.fault = (method, call) => (method === 'sendTransaction' && call === 1 ? { body, status: 429 } : undefined);
+      const client = newClient({ ...defaultRpcConfig('localnet'), url: fake.url });
+      const receipt = await newSender({ retries: 0 }, { client }).send(signer, payMyself(setup));
+      expect(fake.signatures).toEqual([receipt.signature]);
+      expect(fake.calls('sendTransaction')).toBe(2);
+    },
+  );
+
+  it('a read that is answered is not asked again, whatever the status', async () => {
+    const { fake } = await setUp();
+    const body = '{"jsonrpc":"2.0","id":"1","result":7}';
+    fake.fault = (method) => (method === 'getSlot' ? { body, status: 429 } : undefined);
+    const { rpc } = newClient({ ...defaultRpcConfig('localnet'), url: fake.url });
+    await expect(rpc.getSlot().send()).resolves.toBe(7n);
+    expect(fake.calls('getSlot')).toBe(1);
+  });
+});
+
 describe('T4/paid-first-with-an-answer', () => {
   const RESULT = '{"jsonrpc":"2.0","id":"1","result":7}';
   const PROCESSED = '{"jsonrpc":"2.0","id":"1","error":{"code":-32002,"message":"already been processed"}}';
