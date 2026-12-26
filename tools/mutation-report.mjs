@@ -13,6 +13,19 @@ const LARGER_OR_SMALLER = /\b(\w+) [<>] (\w+) \? (?:\1 : \2|\2 : \1)(?![\w.(])/g
 const NAME_LIST =
   /^const (\w+): Readonly<Record<keyof \w+, true>> = \{(?:\s*(?:\w+: true|\.\.\.\w+)(?:,|(?=\s*\})))*\s*\};$/gm;
 
+/** The names that `changer` of src/sdk/build.ts gets beside the fields that may stay. It hands them to checkNames only. */
+const OTHER_NAMES = /(\bchanger\(client, [\w.]+, \{\n\s+others: )\{ (?:\w+: true(?:, | (?=\})))+\},\n\s+unchanged: \{/g;
+const CHANGER = /^import \{[^}]*\bchanger\b[^}]*\} from '\.\/build\.js';$/m;
+
+/** Where those names stand, in a file that has `changer` from the SDK. */
+function otherNames(text) {
+  if (!CHANGER.test(text)) return [];
+  return [...text.matchAll(OTHER_NAMES)].map(({ 0: whole, 1: before, index }) => {
+    const start = index + before.length;
+    return { end: start + whole.slice(before.length).indexOf('}'), start };
+  });
+}
+
 /**
  * Where the lists of names stand. checkNames reads only the names, so no test can notice that a value is false. If one
  * list of the file is used for anything else, none of them counts: it could have its values from another one.
@@ -40,7 +53,7 @@ function isSame({ location: { end, start }, mutatorName, replacement }, text) {
   if (mutatorName !== 'BooleanLiteral' || replacement !== 'false') return false;
   if (line.slice(from, end.column - 1) !== 'true' || !/\w: $/.test(line.slice(0, from))) return false;
   const at = text.split('\n', start.line - 1).join('\n').length + (start.line > 1 ? 1 : 0) + from;
-  return nameLists(text).some((list) => list.start < at && at < list.end);
+  return [...nameLists(text), ...otherNames(text)].some((list) => list.start < at && at < list.end);
 }
 
 function report(path) {
@@ -69,7 +82,9 @@ function report(path) {
       const { end, start } = location;
       const first = lines[start.line - 1];
       const before =
-        start.line === end.line ? first.slice(start.column - 1, end.column - 1) : `${first.slice(start.column - 1)} ...`;
+        start.line === end.line
+          ? first.slice(start.column - 1, end.column - 1)
+          : `${first.slice(start.column - 1)} ...`;
       const note = status === 'NoCoverage' ? ' (no test comes here)' : '';
       console.log(`  ${start.line}: ${mutatorName}: ${before}  =>  ${replacement.replaceAll('\n', ' ')}${note}`);
     }
@@ -82,6 +97,9 @@ function selftest() {
   const use = 'checkNames(options, NAMES);\n';
   const short = 'const NAMES: Readonly<Record<keyof Options, true>> = { a: true, b: true };\n';
   const more = 'const MORE: Readonly<Record<keyof Other, true>> = {\n  ...NAMES,\n  b: true,\n};\n';
+
+  const taken = "import { builder, changer } from './build.js';\n";
+  const change = 'x: changer(client, dvpn.getX, {\n  others: { a: true, b: true },\n  unchanged: { uri: null },\n}),\n';
 
   /** Counts the changes of a `true` in the text that are said to change nothing. */
   const counted = (text, replacement = 'false', mutatorName = 'BooleanLiteral') =>
@@ -108,6 +126,11 @@ function selftest() {
     'not one of another type': counted(list.replace(', true>', ', boolean>') + use) === 0,
     'not one with another value in it': counted(list.replace('a: true', 'a: true, b: false') + use) === 0,
     'not another change of the same place': counted(list + use, 'null') + counted(list + use, 'false', 'Other') === 0,
+    'the names beside the fields that stay': counted(taken + change) === 2,
+    'not those of another function with that name': counted(change) === 0,
+    'not the fields that stay': counted(taken + change.replace('uri: null', 'uri: true')) === 2,
+    'not a list of another function': counted(taken + change.replace('changer(', 'builder(')) === 0,
+    'not one with another value beside the names': counted(taken + change.replace('b: true', 'b: false')) === 0,
     'the larger of two': compared('a > b ? a : b') && !compared('a > b ? a : c'),
   }).filter(([, isRight]) => !isRight);
   for (const [name] of wrong) console.log(`  WRONG  ${name}`);
