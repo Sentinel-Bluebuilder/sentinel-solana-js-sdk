@@ -1,6 +1,6 @@
 // Devnet and the public Go daemon in all its roles on this computer. This SDK opens the node, the provider and the plan,
 // controls the daemons, asks for a ticket, opens sessions and signs vouchers; the Go side checks and redeems them.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 
@@ -27,6 +27,10 @@ import { AT, KEY_FILE, Live, nowSeconds, PROGRAM } from '../support/live.js';
 const CLIENT_NAMESPACE = process.env['SENTINEL_LAB_CLIENT'];
 /** Where the client finds the node. */
 const HOST = process.env['SENTINEL_LAB_HOST'] ?? '127.0.0.1';
+/** Sends about 5 MB a second through the tunnel to an address of nobody. */
+const FLOOD = `const socket = require('node:dgram').createSocket('udp4'); const packet = Buffer.alloc(1200);
+setInterval(() => { for (let i = 0; i < 42; i += 1) socket.send(packet, 9, '198.51.100.1', () => undefined); }, 10);`;
+const FLOOD_BYTES = 130_000_000n;
 const NODE_PORT = 28_443;
 const PLAN_PRICE = 1_000_000n;
 const PRICES = { channelPricePerGb: 1_000_000n, channelPricePerHour: 3_600n, leasePricePerHour: 3_600n };
@@ -169,7 +173,7 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     expect(value).toMatchObject({ ...PRICES, status: dvpn.LISTING_STATUS_LISTED });
   });
 
-  it('T6/nodeapi/*/live, T7/ListNodeSessions, T7/GetNodeSession, T7/CloseNodeSession, T7/ListPositions, T7/ListRedemptions, T7/RedeemNow: a session by vouchers, which the node redeems', async () => {
+  it('T6/nodeapi/*/live, T7/ListNodeSessions, T7/GetNodeSession, T7/CloseNodeSession, T7/ListPositions: a session by vouchers, and the node takes nothing for what it did not deliver', async () => {
     const { owner, sdk, signer } = live;
     const { api, metadata } = await nodeClient();
     const { settlement } = metadata;
@@ -209,14 +213,9 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
     expect(told.at(-1)).toEqual({ data: { reason: nodeapi.REASON_OPERATOR }, name: nodeapi.EVENT_CLOSED });
     expect((await api.getSession(opened.sessionId)).status).not.toBe('active');
     const { signatures } = await node.redeemNow({});
-    process.stdout.write(`redeemed by the node: ${signatures.join(' ')}\n`);
-    expect(signatures.length).toBeGreaterThan(0);
-    const redeemed = await eventually(
-      async () => (await sdk.read.channels.fetch(channel)).value.redeemed,
-      (amount) => amount > 0n,
-    );
-    expect(redeemed).toBe(2n * block);
-    expect((await node.listRedemptions({})).redemptions.flatMap(({ subjects }) => subjects)).toContain(channel);
+    // It holds both vouchers, and nothing went through the tunnel.
+    expect(signatures).toEqual([]);
+    expect((await sdk.read.channels.fetch(channel)).value.redeemed).toBe(0n);
   });
 
   it('T6/providerapi/*/live, T7/AddRosterNodes, T7/ListRosterNodes, T7/RemoveRosterNodes, T7/ListLeases, T7/ListIssuedTickets, T7/ProbeNow, T7/KeepNow: a plan, its nodes, a ticket, and a session for it', async () => {
@@ -310,7 +309,7 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
   });
 
   it.skipIf(CLIENT_NAMESPACE === undefined)(
-    'T7/StartSession, T7/WatchSession, T7/GetSession, T7/StopSession: traffic through a real tunnel',
+    'T7/StartSession, T7/WatchSession, T7/GetSession, T7/StopSession, T7/ListRedemptions, T7/RedeemNow: traffic through a real tunnel, and the node redeems it',
     async () => {
       const { client: api } = client.api;
       const { node } = nodeDaemon.api;
@@ -347,6 +346,29 @@ describe.skipIf(KEY_FILE === undefined || DAEMON_FILE === undefined)('T7/live-da
       expect(used?.usage?.txBytes).toBeGreaterThan(0n);
       expect((await node.getNodeSession({ id })).session).toMatchObject({ id, status: 'active', subject: channel });
       expect((await api.listChannels({})).channels).toContainEqual(expect.objectContaining({ address: channel }));
+
+      // Enough for a voucher of one block, which is the least that the node can redeem.
+      const flood = spawn('ip', ['netns', 'exec', CLIENT_NAMESPACE ?? '', process.execPath, '-e', FLOOD], {
+        stdio: 'inherit',
+      });
+      const usage = async (): Promise<bigint> => {
+        const { session: now } = await api.getSession({ id });
+        return (now?.usage?.rxBytes ?? 0n) + (now?.usage?.txBytes ?? 0n);
+      };
+      try {
+        await expect.poll(usage, { interval: 2_000, timeout: 90_000 }).toBeGreaterThan(FLOOD_BYTES);
+      } finally {
+        flood.kill('SIGKILL');
+      }
+      const { signatures } = await eventually(
+        () => node.redeemNow({}),
+        ({ signatures: sent }) => sent.length > 0,
+      );
+      process.stdout.write(`redeemed by the node: ${signatures.join(' ')}\n`);
+      const { redeemed } = (await live.sdk.read.channels.fetch(channel as Address)).value;
+      expect(redeemed).toBeGreaterThan(0n);
+      expect(redeemed).toBeLessThanOrEqual(session.owed('per_gb', PRICES.channelPricePerGb, await usage()));
+      expect((await node.listRedemptions({})).redemptions.flatMap(({ subjects }) => subjects)).toContain(channel);
 
       const stopped = await api.stopSession({ id });
       expect(stopped).toMatchObject({ dnsRevertFailed: false, killSwitchReleased: true });
