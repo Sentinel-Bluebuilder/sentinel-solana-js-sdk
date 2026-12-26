@@ -179,6 +179,7 @@ describe('namesBlockhash', () => {
   it('needs the words of a server that answered with a code', async () => {
     expect(namesBlockhash(await failure(await serve(code(-32002))))).toBe(true);
     expect(namesBlockhash(await failure(await serve(code(0))))).toBe(true);
+    expect(namesBlockhash(await failure(await serve(code(0)), false))).toBe(true);
     const refused = new RpcError('Blockhash not found', { code: -32002 });
     expect(namesBlockhash(new Error('sending', { cause: refused }))).toBe(true);
     expect(namesBlockhash(new RpcError('account not found', { code: -32002 }))).toBe(false);

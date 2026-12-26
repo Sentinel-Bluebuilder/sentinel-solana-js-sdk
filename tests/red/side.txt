@@ -7,7 +7,7 @@ side: the comparison finds no difference|tests/side/side.ts|s/ours\.get\(field\)
 side: a row that is not needed passes|tests/side/side.ts|s/named\.filter\(\(field\) => !different\.includes\(field\)\)/named.filter(() => false)/|tests/side/sending.test.ts
 side: an unknown payment is not sent again when it is asked about|src/tx/inflight.ts|s/  await inStep\(`sending \$\{signature\} again`[^\n]+\n//|tests/side/sending.test.ts
 side: a recorded payment expires one block too early|src/tx/confirm.ts|s/height\.blockHeight > lastValidBlockHeight && status/height.blockHeight >= lastValidBlockHeight && status/|tests/side/sending.test.ts
-side: a payment expires by a height that is not final|src/tx/confirm.ts|s/getEpochInfo\(\{ commitment: 'finalized' \}\)/getEpochInfo({ commitment: 'confirmed' })/|tests/side/sending.test.ts
+side: a payment expires by a height that is not final|src/tx/confirm.ts|s/getEpochInfo\(\{ commitment: 'finalized' \}\)/getEpochInfo({ commitment: 'confirmed' })/|tests/tx/confirm.test.ts
 side: a payment that landed and failed counts as unknown|src/tx/inflight.ts|s/ \S\S status\.state === 'failed'\) return/) return/|tests/side/sending.test.ts
 side: a payment is sent again after its last valid height|src/tx/inflight.ts|s/ \S\S height\.blockHeight > lastValidBlockHeight( \S\S raw)/$1/|tests/side/sending.test.ts
 side: a name that is given twice is taken|src/api/schema.ts|s/  if \(repeated !== undefined\)[^\n]+\n//|tests/side/api.test.ts

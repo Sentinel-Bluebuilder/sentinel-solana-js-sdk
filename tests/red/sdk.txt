@@ -1,4 +1,4 @@
-changer without the fields that stay|src/sdk/build.ts|s/missing: unchanged/missing: FIELDS/|tests/sdk/sdk.test.ts
+changer without the fields that stay|src/sdk/build.ts|s/missing: unchanged/missing: {}/|tests/sdk/sdk.test.ts
 changer forgets what is given|src/sdk/build.ts|s/\{ input, missing: unchanged/{ input: { ...input, ...unchanged }, missing: unchanged/|tests/sdk/sdk.test.ts
 an escrow of zero passes|src/sdk/check.ts|s/if \(escrow <= 0n\)/if (false)/|tests/sdk/sdk.test.ts
 another token passes|src/sdk/check.ts|s/value\.mint !== client\.network\.mint/false/|tests/sdk/sdk.test.ts
@@ -27,7 +27,7 @@ the plan may be delisted|src/sdk/check.ts|s/plan\.value\.status !== dvpn\.LISTIN
 the channel id is always the same|src/sdk/check.ts|s/crypto\.getRandomValues\((new Uint8Array\(CHANNEL_ID_BYTES\))\)/$1/|tests/sdk/sdk.test.ts
 the batch accounts are missing|src/sdk/build.ts|s/remainingAccounts\(input\.subjects\)\)/[])/|tests/sdk/sdk.test.ts
 the rent goes to the signer|src/sdk/build.ts|s/rentPayer \?\? signer/signer ?? rentPayer/|tests/sdk/sdk.test.ts
-the vault is missing|src/sdk/build.ts|s/vault: await client\.vaultAddress\(\)/vault: mint/|tests/sdk/sdk.test.ts
+the vault is missing|src/sdk/build.ts|s/vault: await client\.vaultAddress\(\)/vault: client.network.mint/|tests/sdk/sdk.test.ts
 a missing token account passes with credit|src/sdk/check.ts|s/if \(wallet === undefined\) throw[^\n]*/if (wallet === undefined) return;/|tests/sdk/sdk.test.ts
 a weak voucher key passes|src/sdk/check.ts|s/ \x7c\x7c isSmallOrder\([^\n]*\{/) {/|tests/sdk/sdk.test.ts
 the sign bit hides a weak key|src/auth/ed25519.ts|s/WITHOUT_SIGN = 0x7f/WITHOUT_SIGN = 0xff/|tests/sdk/sdk.test.ts
