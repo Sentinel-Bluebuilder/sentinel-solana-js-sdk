@@ -135,3 +135,4 @@
 {"date":"2026-12-26","case":"T2/vectors, T5/key-files-with-go","run":"public run 51871233648","result":"19 files written by Go have the checksums of those here; 4 of 4 with the real Go SDK, 4 of 4 breaks noticed, on d37c83e"}
 {"date":"2026-12-26","case":"T6/local-node","run":"public run 51873236544","result":"2 of 2 with a real node on d37c83e, 7 of 7 breaks noticed"}
 {"date":"2026-12-26","case":"T7/live-daemon, T7/RedeemNow, T7/ListRedemptions, T6/nodeapi/releaseTickets","network":"devnet","run":"public run 51873160810, daemon of 044ee2c in all three roles","result":"8 of 8 on d37c83e; after 130 MB of real traffic the node redeemed no more than it had delivered"}
+{"date":"2026-12-26","case":"T5/side-by-side-random","run":"public run 51870101087, seed 506757139","result":"10,000 random inputs for each function, and 10,000 random answers of the APIs in all: the same as Go on d37c83e"}
