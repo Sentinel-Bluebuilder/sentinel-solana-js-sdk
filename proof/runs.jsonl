@@ -143,3 +143,4 @@
 {"date":"2026-12-26","case":"T13/advisories","run":"public run 51876084029","result":"53 parts, 0 accepted reports, 0 problems on d37c83e"}
 {"date":"2026-12-26","case":"T5/side-by-side-private","run":"laptop, 07:01 UTC, Linux, the public Go SDK of 044ee2c","result":"12 of 12 on d37c83e; where the two differ, the difference has a name and a reason"}
 {"date":"2026-12-26","case":"T5/sweep","network":"devnet","run":"laptop, 06:54 UTC, Linux, the spare test wallet","result":"1 of 1 on d37c83e: closed 6 channels, 3 leases, 3 nodes and 3 providers"}
+{"date":"2026-12-26","case":"H3/go-named-tests","run":"read by the lead against the public Go SDK of 044ee2c","result":"276 of 276 read on 25 December; the lines changed since then in 10 files read again on 26 December, on d37c83e; 72 more have a reason"}
