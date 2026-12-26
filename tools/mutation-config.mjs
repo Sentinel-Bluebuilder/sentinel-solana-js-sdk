@@ -14,7 +14,13 @@ if (!/^[1-9]\d*$/.test(processes ?? '') || !source || tests.length === 0)
 const vitest = { test: { include: tests, testTimeout: 10_000 } };
 writeFileSync(
   'vitest.mutation.config.ts',
-  `import { defineConfig } from 'vitest/config';\nexport default defineConfig(${JSON.stringify(vitest)});\n`,
+  [
+    "import { defineConfig } from 'vitest/config';",
+    // The name of the package has to mean src here too.
+    "import base from './vitest.config.ts';",
+    `export default defineConfig({ resolve: base.resolve, ...${JSON.stringify(vitest)} });`,
+    '',
+  ].join('\n'),
 );
 const stryker = {
   allowEmpty: true,
