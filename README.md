@@ -6,6 +6,30 @@ on [`@solana/kit`](https://github.com/anza-xyz/kit). It has no code that opens a
 **Pre-release, work in progress, devnet only, not for production.** Every name can still change, and there is no package
 on npm yet.
 
+## State of the tests
+
+On 26 December 2026, for the code in `src/` as it is here. The work has ended with these points open.
+
+**Shown by tests:** every exported name of the Go SDK is here or has a reason, except server code and tunnels. The whole suite
+passed twice each on Linux, macOS and Windows. All 47 instructions of the program have landed. 10,000 random inputs for each compared
+function gave the same as Go. All 1,992 deliberate mistakes in the code were noticed. On a line that loses packets and is cut,
+with the app killed 422 times, 1,000 payments were each paid once.
+
+**Not complete:**
+
+- 24 hours of payments in one piece on this code. 257 payments in 8.5 hours are done, none lost and none paid twice, the longest
+  piece 3.6 hours. A full day with 720 payments passed on an earlier version, before the last changes of the payer.
+- Small random changes to the code: 64 of 69 files are done, and 94 % of the changes were noticed. The four largest files that send
+  payments are missing. One file was under the goal of 85 %; its new tests are not measured.
+- The changes that no test noticed are judged only in part.
+
+**Not tested:**
+
+- All tests green on a second date, on any system.
+- A real browser wallet, such as Phantom or Solflare. Only a test wallet with the same interface was used.
+- Somebody who has never seen the code building an app from this page.
+- Buying from a provider of somebody else on devnet. No offer there could be paid. It works with a provider of our own.
+
 ## What it does
 
 | Import                                      | For                                                                      | Runs in       |
