@@ -4,7 +4,7 @@ import type { RpcTransport } from '@solana/kit';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createAttempt } from '../../src/door/rpc-attempt.js';
-import { RpcError, RpcLostError } from '../../src/door/rpc-error.js';
+import { REFUSED_CODES, RpcError, RpcLostError } from '../../src/door/rpc-error.js';
 import { connect, defaultRpcConfig, newClient, redactUrl, validateRpcConfig } from '../../src/door/rpc.js';
 import type { RpcConfig } from '../../src/door/rpc.js';
 import { InvalidConfigError } from '../../src/validate/validate.js';
@@ -282,6 +282,22 @@ describe('T4/own-transport', () => {
     },
   );
 
+  it.each([true, false])('a send that is answered is told as that (door %s)', async (useDoor) => {
+    const server = await rpcServer(reply(200, good));
+    const transport = createDefaultRpcTransport({ url: server.url });
+    const client = newClient({ ...server.config, useDoor }, { transport });
+    await expect(client.transport({ payload: SEND })).resolves.toMatchObject({ result: 42n });
+    expect(server.arrivals).toHaveLength(1);
+  });
+
+  it('a send without an answer is lost, and its time is not said to be up', async () => {
+    const transport: RpcTransport = () => Promise.reject(new TypeError('fetch failed'));
+    const error = await failure(
+      newClient(localnet('http://gone.example.org'), { transport }).transport({ payload: SEND }),
+    );
+    expect(error).toMatchObject({ name: 'RpcLostError', neverConnected: false, timedOut: false });
+  });
+
   it('ends at the time limit also when it does not look at the signal', async () => {
     const transport: RpcTransport = () => new Promise(() => undefined);
     const config = { ...localnet('http://deaf.example.org'), timeoutMs: 50 };
@@ -293,6 +309,32 @@ describe('T4/own-transport', () => {
     const transport = (() => Promise.resolve(JSON.parse(rpcError(-32002)) as unknown)) as RpcTransport;
     const client = newClient(localnet('http://own.example.org'), { transport });
     expect(await failure(client.transport({ payload: READ }))).toMatchObject({ code: -32002, name: 'RpcError' });
+  });
+});
+
+describe('the parts of an error', () => {
+  it('names the codes after which the server has forwarded nothing', () => {
+    expect(REFUSED_CODES).toEqual([429, -32602, -32600, -32601, -32003]);
+  });
+
+  it.each([
+    [0, 0],
+    [5, 5],
+    [-1, undefined],
+    [Number.NaN, undefined],
+    [undefined, undefined],
+  ])('a wait of %s ms that the server asks for is kept as %s', (retryAfterMs, kept) => {
+    expect(new RpcError('no', { retryAfterMs }).retryAfterMs).toBe(kept);
+  });
+});
+
+describe('a configuration that cannot work', () => {
+  it('is refused before anything is connected', () => {
+    expect(() => connect({ ...defaultRpcConfig('devnet'), wsUrl: 'nowhere' })).toThrow('wsUrl url');
+    const config = { ...defaultRpcConfig('devnet'), commitment: 'processed' } as unknown as RpcConfig;
+    expect(() => {
+      validateRpcConfig(config);
+    }).toThrow('commitment oneof=confirmed finalized');
   });
 });
 
