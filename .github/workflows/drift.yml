@@ -24,6 +24,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      # T12/first-result: the first thing that a new user does on devnet, with the package as it is built.
+      - run: |
+          set -euo pipefail
+          npm run build
+          node --experimental-strip-types examples/first.ts | tee "$RUNNER_TEMP/first.txt"
+          echo "listed nodes: $(grep --count --extended-regexp '^[1-9A-HJ-NP-Za-km-z]{32,44}$' "$RUNNER_TEMP/first.txt")"
+        shell: bash
       - run: npx vitest run tests/drift --maxWorkers=1
         env:
           SENTINEL_DRIFT: '1'

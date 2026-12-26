@@ -51,6 +51,12 @@ describe('T10/api-report', { timeout: 60_000 }, () => {
 });
 
 describe('T12/example', () => {
+  it('the first result of the README is examples/first.ts, which the public runs start on devnet', () => {
+    const [, code] = /^\/\/ .*\n([\s\S]*)$/.exec(readFileSync('examples/first.ts', 'utf8')) ?? [];
+    expect(code).toContain('console.log(address)');
+    expect(readFileSync('README.md', 'utf8')).toContain(`\`\`\`ts\n${code ?? ''}\`\`\``);
+  });
+
   it.each(examples)('%s is short and uses only what the package offers', (path) => {
     const text = readFileSync(path, 'utf8');
     expect(text.split('\n').length).toBeLessThanOrEqual(EXAMPLE_LINES);
